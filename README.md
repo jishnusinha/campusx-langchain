@@ -4,7 +4,15 @@ Premium React documentation companion for the CampusX **Generative AI using Lang
 
 ## Live site
 
-After GitHub Pages is enabled: **https://jishnusinha.github.io/campusx-langchain/**
+**https://jishnusinha.github.io/campusx-langchain/**
+
+### Enable GitHub Pages (one-time)
+
+1. Open [Settings → Pages](https://github.com/jishnusinha/campusx-langchain/settings/pages)
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**
+3. Branch: **gh-pages** / folder: **/ (root)** → Save
+
+Pushing to `main` rebuilds and updates the site automatically.
 
 ## Local development
 
