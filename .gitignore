@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+.env
+.env.*
+!.env.example
+_pdf_extract.txt
+_pdf_clean.txt
+_sections/
+*.pdf
+
+*.log
+.vite/
+*.tsbuildinfo
+
