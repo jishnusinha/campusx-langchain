@@ -1,6 +1,6 @@
 # CampusX LangChain Notes
 
-Premium React documentation companion for the CampusX **Generative AI using LangChain** playlist.
+Premium React documentation companion for the CampusX **Generative AI using LangChain** playlist, plus a 28-chapter **Advanced RAG Engineering** curriculum.
 
 ## Live site
 

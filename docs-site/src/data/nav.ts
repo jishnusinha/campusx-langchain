@@ -1,3 +1,5 @@
+export type NavChapter = { id: string; label: string }
+
 export type NavItem = {
   id: string
   path: string
@@ -6,9 +8,10 @@ export type NavItem = {
   group: string
   video: string
   description: string
+  chapters?: NavChapter[]
 }
 
-export const navItems: NavItem[] = [
+export const campusNavItems: NavItem[] = [
   {
     id: '01',
     path: '/introduction',
@@ -164,6 +167,125 @@ export const navItems: NavItem[] = [
   },
 ]
 
+export const advancedNavItems: NavItem[] = [
+  {
+    id: 'AR',
+    path: '/advanced-rag',
+    title: 'Advanced RAG Overview',
+    short: 'Overview',
+    group: 'Advanced RAG Engineering',
+    video: '28 chapters',
+    description: 'Curriculum map, interview matrix, and how to use the advanced RAG lab.',
+  },
+  {
+    id: 'A',
+    path: '/advanced-rag/fundamentals',
+    title: 'Module A — Fundamentals and diagnosis',
+    short: 'A · Fundamentals',
+    group: 'Advanced RAG Engineering',
+    video: 'Ch. 1–2',
+    description: 'Naive RAG failures, shared lab corpus, and a measured baseline.',
+    chapters: [
+      { id: 'ch-1', label: '1. Why naive RAG is not enough' },
+      { id: 'ch-2', label: '2. Shared lab baseline' },
+    ],
+  },
+  {
+    id: 'B',
+    path: '/advanced-rag/indexing',
+    title: 'Module B — Indexing and chunking',
+    short: 'B · Indexing',
+    group: 'Advanced RAG Engineering',
+    video: 'Ch. 3–7',
+    description: 'Chunking, parent-child, contextual indexing, metadata, RAPTOR and ANN.',
+    chapters: [
+      { id: 'ch-3', label: '3. Chunking strategies' },
+      { id: 'ch-4', label: '4. Parent-child retrieval' },
+      { id: 'ch-5', label: '5. Contextual & late chunking' },
+      { id: 'ch-6', label: '6. Metadata, filters and ANN' },
+      { id: 'ch-7', label: '7. Hierarchical RAPTOR' },
+    ],
+  },
+  {
+    id: 'C',
+    path: '/advanced-rag/retrieval',
+    title: 'Module C — Retrieval and context',
+    short: 'C · Retrieval',
+    group: 'Advanced RAG Engineering',
+    video: 'Ch. 8–11',
+    description: 'Hybrid search, RRF, reranking, ColBERT and context compression.',
+    chapters: [
+      { id: 'ch-8', label: '8. Sparse, dense, hybrid' },
+      { id: 'ch-9', label: '9. RRF, fusion and MMR' },
+      { id: 'ch-10', label: '10. Reranking and ColBERT' },
+      { id: 'ch-11', label: '11. Compression & budgets' },
+    ],
+  },
+  {
+    id: 'D',
+    path: '/advanced-rag/query',
+    title: 'Module D — Query transformation',
+    short: 'D · Query',
+    group: 'Advanced RAG Engineering',
+    video: 'Ch. 12–15',
+    description: 'Rewriting, RAG-Fusion, HyDE, decomposition and routing.',
+    chapters: [
+      { id: 'ch-12', label: '12. Rewrite and step-back' },
+      { id: 'ch-13', label: '13. Multi-query & RAG-Fusion' },
+      { id: 'ch-14', label: '14. HyDE' },
+      { id: 'ch-15', label: '15. Decomposition & routing' },
+    ],
+  },
+  {
+    id: 'E',
+    path: '/advanced-rag/intelligent',
+    title: 'Module E — Intelligent RAG',
+    short: 'E · Intelligent',
+    group: 'Advanced RAG Engineering',
+    video: 'Ch. 16–21',
+    description: 'Adaptive, CRAG, Self-RAG, agentic LangGraph, conversational and GraphRAG.',
+    chapters: [
+      { id: 'ch-16', label: '16. Adaptive RAG' },
+      { id: 'ch-17', label: '17. Corrective RAG' },
+      { id: 'ch-18', label: '18. Self-RAG' },
+      { id: 'ch-19', label: '19. Agentic RAG / LangGraph' },
+      { id: 'ch-20', label: '20. Conversational RAG' },
+      { id: 'ch-21', label: '21. GraphRAG' },
+    ],
+  },
+  {
+    id: 'F',
+    path: '/advanced-rag/beyond-text',
+    title: 'Module F — Beyond plain text',
+    short: 'F · Beyond text',
+    group: 'Advanced RAG Engineering',
+    video: 'Ch. 22–23',
+    description: 'Multimodal PDFs, tables, charts and structured SQL RAG.',
+    chapters: [
+      { id: 'ch-22', label: '22. Multimodal RAG' },
+      { id: 'ch-23', label: '23. SQL and structured data' },
+    ],
+  },
+  {
+    id: 'G',
+    path: '/advanced-rag/production',
+    title: 'Module G — Production RAG',
+    short: 'G · Production',
+    group: 'Advanced RAG Engineering',
+    video: 'Ch. 24–28',
+    description: 'Grounding, evaluation, security, observability and the capstone.',
+    chapters: [
+      { id: 'ch-24', label: '24. Grounding & citations' },
+      { id: 'ch-25', label: '25. Evaluation' },
+      { id: 'ch-26', label: '26. Security' },
+      { id: 'ch-27', label: '27. Serving & observability' },
+      { id: 'ch-28', label: '28. Enterprise capstone' },
+    ],
+  },
+]
+
+export const navItems: NavItem[] = [...campusNavItems, ...advancedNavItems]
+
 export const navGroups = [
   'Foundations',
   'Core Building Blocks',
@@ -171,6 +293,7 @@ export const navGroups = [
   'RAG Pipeline',
   'RAG Applications',
   'Agents & Tools',
+  'Advanced RAG Engineering',
 ] as const
 
 export function getItemByPath(path: string) {

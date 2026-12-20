@@ -10,19 +10,31 @@ export function Layout() {
 
   useEffect(() => {
     setOpen(false)
+    if (location.hash) {
+      const id = decodeURIComponent(location.hash.slice(1))
+      window.requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+      return
+    }
     window.scrollTo(0, 0)
-  }, [location.pathname])
+  }, [location.pathname, location.hash])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return navItems
-    return navItems.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.short.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.video.toLowerCase().includes(q),
-    )
+    return navItems.filter((item) => {
+      const haystack = [
+        item.title,
+        item.short,
+        item.description,
+        item.video,
+        ...(item.chapters?.map((chapter) => chapter.label) ?? []),
+      ]
+        .join(' ')
+        .toLowerCase()
+      return haystack.includes(q)
+    })
   }, [query])
 
   const grouped = navGroups
@@ -60,15 +72,31 @@ export function Layout() {
           <div className="nav-group" key={group}>
             <div className="nav-group-title">{group}</div>
             {items.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-                onClick={() => setOpen(false)}
-              >
-                <span className="nav-index">{item.id}</span>
-                <span>{item.short}</span>
-              </NavLink>
+              <div key={item.path}>
+                <NavLink
+                  to={item.path}
+                  end={item.path === '/advanced-rag'}
+                  className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                  onClick={() => setOpen(false)}
+                >
+                  <span className="nav-index">{item.id}</span>
+                  <span>{item.short}</span>
+                </NavLink>
+                {current?.path === item.path && item.chapters ? (
+                  <div className="nav-chapters">
+                    {item.chapters.map((chapter) => (
+                      <a
+                        key={chapter.id}
+                        href={`#${chapter.id}`}
+                        className="nav-chapter"
+                        onClick={() => setOpen(false)}
+                      >
+                        {chapter.label}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             ))}
           </div>
         ))}

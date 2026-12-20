@@ -748,6 +748,132 @@ input {
   color: var(--accent-deep);
 }
 
+.nav-chapters {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.15rem 0.35rem 0.55rem 2.05rem;
+}
+
+.nav-chapter {
+  display: block;
+  padding: 0.28rem 0.45rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.nav-chapter:hover {
+  background: rgba(15, 118, 110, 0.08);
+  color: var(--accent-deep);
+}
+
+.markdown-doc {
+  margin-top: 0.5rem;
+}
+
+.md-h1 {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  margin: 1.6rem 0 0.8rem;
+}
+
+.md-h2 {
+  margin: 2.2rem 0 0.85rem;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  scroll-margin-top: calc(var(--top-h) + 1rem);
+}
+
+.md-h3 {
+  margin: 1.45rem 0 0.55rem;
+  font-size: 1.12rem;
+  letter-spacing: -0.01em;
+}
+
+.md-p,
+.md-list {
+  color: var(--ink-soft);
+  font-size: 1.02rem;
+}
+
+.md-p {
+  margin: 0 0 1rem;
+}
+
+.md-list {
+  margin: 0 0 1.1rem;
+  padding-left: 1.25rem;
+}
+
+.md-list li {
+  margin-bottom: 0.45rem;
+}
+
+.md-list li::marker {
+  color: var(--accent);
+}
+
+.md-check {
+  list-style: none;
+  padding: 0.4rem 0 0.8rem;
+  margin: 0 0 1.1rem;
+}
+
+.md-check li {
+  padding: 0.35rem 0;
+  color: var(--ink-soft);
+}
+
+.md-hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 1.6rem 0;
+}
+
+.inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: #eef3f7;
+  padding: 0.08rem 0.35rem;
+  border-radius: 6px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 1rem 0 1.4rem;
+}
+
+.table-wrap .compare-table {
+  margin: 0;
+  min-width: 520px;
+}
+
+.mermaid-figure {
+  padding: 1.1rem 0.8rem 1rem;
+}
+
+.mermaid-svg {
+  display: flex;
+  justify-content: center;
+}
+
+.mermaid-svg svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.mermaid-loading,
+.mermaid-fallback {
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -811,5 +937,17 @@ input {
 
   .pager .next {
     text-align: left;
+  }
+
+  .md-h2 {
+    font-size: 1.35rem;
+  }
+
+  .table-wrap .compare-table {
+    min-width: 100%;
+  }
+
+  .mermaid-svg svg {
+    max-width: 100%;
   }
 }

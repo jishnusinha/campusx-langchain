@@ -81,11 +81,32 @@ function highlightPython(code: string) {
   })
 }
 
+function highlightBash(code: string) {
+  return code.split('\n').map((line, lineIdx) => {
+    if (line.trim().startsWith('#')) {
+      return (
+        <span key={lineIdx} className="tok-com">
+          {line}
+          {'\n'}
+        </span>
+      )
+    }
+    return (
+      <span key={lineIdx}>
+        {line}
+        {'\n'}
+      </span>
+    )
+  })
+}
+
 export function CodeBlock({ code, language = 'python', title }: Props) {
   const [copied, setCopied] = useState(false)
   const highlighted = useMemo(() => {
-    if (language === 'python') return highlightPython(code.trim())
-    return `${code.trim()}\n`
+    const trimmed = code.trim()
+    if (language === 'python') return highlightPython(trimmed)
+    if (language === 'bash' || language === 'shell') return highlightBash(trimmed)
+    return `${trimmed}\n`
   }, [code, language])
 
   async function copy() {

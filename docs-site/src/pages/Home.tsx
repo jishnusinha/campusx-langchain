@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { navItems } from '../data/nav'
+import { advancedNavItems, campusNavItems } from '../data/nav'
 import { FlowDiagram } from '../components/Diagram'
 
 export default function Home() {
@@ -20,6 +20,9 @@ export default function Home() {
           <Link className="btn btn-ghost" to="/rag">
             Jump to RAG
           </Link>
+          <Link className="btn btn-ghost" to="/advanced-rag">
+            Advanced RAG Engineering
+          </Link>
         </div>
       </section>
 
@@ -29,18 +32,39 @@ export default function Home() {
           { label: 'Chains / LCEL', tone: 'accent' },
           { label: 'RAG Pipeline', tone: 'warm' },
           { label: 'Tools & Agents', tone: 'accent' },
+          { label: 'Advanced RAG', tone: 'ink' },
         ]}
-        caption="The playlist path: foundations → orchestration → retrieval → agency"
+        caption="The playlist path, then the 28-chapter Advanced RAG Engineering curriculum"
       />
 
       <section className="section" id="curriculum">
-        <h2>Full curriculum map</h2>
+        <h2>CampusX curriculum map</h2>
         <p>
           These pages follow Videos 1–18 of the CampusX playlist. Read in order for the first pass,
           or jump to any topic when you need a refresher before building.
         </p>
         <div className="topic-grid">
-          {navItems.map((item) => (
+          {campusNavItems.map((item) => (
+            <Link key={item.path} to={item.path} className="topic-card">
+              <div className="num">
+                {item.id} · {item.video}
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="section" id="advanced-rag">
+        <h2>Advanced RAG Engineering</h2>
+        <p>
+          After the CampusX RAG lessons, this independent 28-chapter module covers indexing,
+          hybrid retrieval, query transformation, feedback-driven RAG, multimodal and SQL sources,
+          evaluation, security and an enterprise capstone.
+        </p>
+        <div className="topic-grid">
+          {advancedNavItems.map((item) => (
             <Link key={item.path} to={item.path} className="topic-card">
               <div className="num">
                 {item.id} · {item.video}
