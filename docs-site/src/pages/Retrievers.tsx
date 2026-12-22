@@ -221,6 +221,11 @@ compressed = compression_retriever.invoke("What is photosynthesis?")`}
             },
           ]}
         />
+        <Callout type="tip" title="Go further">
+          Parent-document retrieval, hybrid search, RRF, MMR tuning and reranking are taught with both
+          custom Python and industry retrievers in{' '}
+          <a href={`${import.meta.env.BASE_URL}advanced-rag/retrieval`}>Advanced RAG Module C</a>.
+        </Callout>
       </Section>
 
       <DocPager path="/retrievers" />

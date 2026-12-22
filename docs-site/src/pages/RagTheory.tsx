@@ -207,7 +207,9 @@ context = "\\n\\n".join(d.page_content for d in docs)`}
         </table>
         <Callout type="tip" title="Next up">
           Video 15 implements this architecture end-to-end as <strong>YouTube Chat</strong>—a RAG app over
-          video transcripts with a single LCEL chain.
+          video transcripts with a single LCEL chain. After that baseline, continue with{' '}
+          <a href={`${import.meta.env.BASE_URL}advanced-rag`}>Advanced RAG Engineering</a> for chunking,
+          hybrid search, reranking, evaluation and production patterns.
         </Callout>
       </Section>
 

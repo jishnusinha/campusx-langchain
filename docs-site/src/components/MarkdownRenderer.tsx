@@ -26,8 +26,16 @@ function renderInline(text: string): ReactNode[] {
       if (link) {
         const href = link[2]
         const external = href.startsWith('http')
+        const resolved =
+          !external && href.startsWith('/')
+            ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}${href}`
+            : href
         nodes.push(
-          <a key={key++} href={href} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>
+          <a
+            key={key++}
+            href={resolved}
+            {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+          >
             {link[1]}
           </a>,
         )
@@ -83,6 +91,12 @@ function renderBlock(block: Block, index: number, hideFirstH1: boolean, isFirstH
         <h3 key={index} id={block.id} className="md-h3">
           {renderInline(block.text)}
         </h3>
+      )
+    case 'h4':
+      return (
+        <h4 key={index} id={block.id} className="md-h4">
+          {renderInline(block.text)}
+        </h4>
       )
     case 'p': {
       const callout = calloutFromParagraph(block.text)

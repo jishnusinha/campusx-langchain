@@ -246,6 +246,11 @@ print(len(docs))`}
             campusx-official/langchain-text-splitters
           </a>
         </Callout>
+        <Callout type="tip" title="Go further">
+          Token-aware, heading-aware, semantic and sentence-window chunking — including from-scratch
+          NumPy walkthroughs and library splitters — are covered in{' '}
+          <a href={`${import.meta.env.BASE_URL}advanced-rag/indexing`}>Advanced RAG Module B</a>.
+        </Callout>
       </Section>
 
       <DocPager path="/text-splitters" />

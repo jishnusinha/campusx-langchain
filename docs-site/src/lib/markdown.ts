@@ -2,6 +2,7 @@ export type Block =
   | { type: 'h1'; text: string; id: string }
   | { type: 'h2'; text: string; id: string }
   | { type: 'h3'; text: string; id: string }
+  | { type: 'h4'; text: string; id: string }
   | { type: 'p'; text: string }
   | { type: 'ul'; items: string[] }
   | { type: 'ol'; items: string[] }
@@ -79,6 +80,12 @@ export function parseMarkdown(source: string): Block[] {
     if (trimmed.startsWith('## ')) {
       const text = trimmed.slice(3)
       blocks.push({ type: 'h2', text, id: slugify(text) })
+      i += 1
+      continue
+    }
+    if (trimmed.startsWith('#### ')) {
+      const text = trimmed.slice(5)
+      blocks.push({ type: 'h4', text, id: slugify(text) })
       i += 1
       continue
     }

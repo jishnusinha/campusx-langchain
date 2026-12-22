@@ -13,4 +13,7 @@ _sections/
 *.log
 .vite/
 *.tsbuildinfo
+_upgrade/
+__pycache__/
+*.pyc
 

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:docs": "node scripts/check-advanced-rag.mjs && node scripts/check-mermaid.mjs"
   },
   "dependencies": {
     "mermaid": "^13.0.0",

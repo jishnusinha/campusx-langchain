@@ -213,6 +213,11 @@ print(main_chain.invoke("Can you summarize the video in five bullet points?"))`}
             </tr>
           </tbody>
         </table>
+        <Callout type="tip" title="Continue after the playlist project">
+          The YouTube Chat baseline is the starting point. The 28-chapter{' '}
+          <a href={`${import.meta.env.BASE_URL}advanced-rag`}>Advanced RAG Engineering</a> curriculum
+          shows how to add hybrid retrieval, citations, evaluation and production serving.
+        </Callout>
       </Section>
 
       <DocPager path="/rag-project" />

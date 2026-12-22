@@ -10,10 +10,12 @@ export default function AdvancedOverview() {
       <DocHero
         kicker="Advanced RAG Engineering"
         title="From naive retrieval to production-grade RAG"
-        subtitle="A 28-chapter extension for learners who already know embeddings, vector stores, LCEL and basic RAG. The full curriculum — explanations, diagrams, lab code, exercises, interview checks and the enterprise capstone — is preserved below."
+        subtitle="A 28-chapter extension for learners who already know embeddings, vector stores, LCEL and basic RAG. Each technique is taught twice: first from scratch in Python, then with industry libraries and search engines. Diagrams, lab code, exercises, interview checks and the enterprise capstone remain below."
         toc={[
           { id: 'curriculum-map', label: 'Curriculum map' },
+          { id: 'two-ways-to-learn-every-technique', label: 'Two learning approaches' },
           { id: 'interview-revision-matrix', label: 'Interview matrix' },
+          { id: 'industry-tool-selection-guide', label: 'Tool selection guide' },
           { id: 'reading-list-and-official-references', label: 'References' },
         ]}
       />

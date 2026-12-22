@@ -3,11 +3,37 @@
 **A beginner-friendly extension to CampusX LangChain Notes**  
 Repository: [jishnusinha/campusx-langchain](https://github.com/jishnusinha/campusx-langchain)  
 Audience: learners who know Python, embeddings, vector databases, LangChain Documents, LCEL, and basic RAG.  
-Purpose: teach the missing concepts with diagrams, worked examples, code, failure modes, exercises, interview questions, and an end-to-end capstone. This is an independent supplementary curriculum, not a claim that these topics are part of the original CampusX videos.
+Purpose: teach the missing concepts with diagrams, worked examples, code, failure modes, exercises, interview questions, and an end-to-end capstone. This is an independent supplementary curriculum, not a claim that these topics are part of the original CampusX videos. Each major technique is taught from scratch and then mapped to industry libraries or services.
 
 > **How to use this document:** Read in order. Each chapter builds on one small fictional company knowledge base. Copy Python blocks into notebooks or files; install the dependencies noted in the setup or chapter. Mermaid diagrams are source diagrams renderable by GitHub and Mermaid-capable Markdown viewers; every diagram also has a plain-language explanation. The accompanying Cursor prompt explains how to integrate this curriculum into the existing React site.
 >
 > Code convention: **Runnable core** means a complete snippet given the shared setup in Chapter 2 and any explicitly named predecessor snippets. **Illustrative** means an adapter or abbreviated algorithm that needs the named model, service, or implementation before it can run. Cloud examples require your own credentials and incur costs. Do not use real confidential data in a learning notebook. Version-sensitive APIs should be checked against installed package documentation. No benchmark result is claimed to have been measured.
+
+
+## Two ways to learn every technique
+
+This curriculum now teaches every retrieval idea twice.
+
+**Approach A — from scratch.** You write a small Python version so you can see the algorithm: how sentences are grouped, how BM25 scores terms, how reciprocal ranks are added, and why a parent ID is stored on a child chunk.
+
+**Approach B — industry practice.** You then implement the same idea with a maintained library, search engine, or vector database. Production engineers rarely reimplement BM25 or HNSW. They still need to know what those tools do, because a library call that you cannot explain is a black box.
+
+Do not skip Approach A. The custom snippets in each chapter are teaching tools. They are not a requirement that every production system be written by hand.
+
+```mermaid
+flowchart LR
+  A[Naive RAG failure] --> B[Understand the algorithm]
+  B --> C[From-scratch Python]
+  C --> D[Library or database API]
+  D --> E[Measure retrieval quality]
+  E --> F[Choose the simplest adequate design]
+```
+
+**How to read the diagram:** A failure appears first. You then learn the algorithm, implement it yourself, map that work onto an industry API, and only then decide whether the extra complexity improved measured quality.
+
+Shared lab objects used throughout, defined in Chapter 2: `docs`, `public_docs`, `allowed_docs`, `embeddings`, `llm`, `store`, `dense`, `build_store`, `unique`, `format_docs`, `answer`, `prompt`, and `answer_chain`. Later chapters also introduce helpers such as `tokenize`, `sparse_search`, `hybrid`, `rerank`, `grade`, and `select_context`. If a snippet uses one of those names, it expects the earlier chapter to have already run.
+
+Python ideas that appear often — list comprehensions, `enumerate`, `zip`, `sorted(..., key=...)`, NumPy shapes, broadcasting, `keepdims=True`, and `@` — are explained the first time they appear. Later chapters point back to that explanation.
 
 ## Curriculum map
 
@@ -79,6 +105,110 @@ Not every application needs every component. The feedback loop adds latency and 
 
 **Interview check:** Why is a correct LLM answer alone not evidence that retrieval is good? It could be guessed from model parameters. Evaluate retrieval and generation separately.
 
+
+### Dual-path deep dive: diagnosing naive RAG
+
+#### A. What is it?
+
+Naive RAG is the simplest retrieval-augmented pipeline: split documents, embed the pieces, search by vector similarity, paste the top chunks into a prompt, and ask a model to answer. Advanced RAG is not a single product. It is a toolbox for the places where that simple pipeline fails.
+
+#### B. Why do we need it?
+
+Suppose an employee asks, "What is the 2026 leave policy for contractors in India?" A naive retriever may return the 2025 India employee rule, the US employee rule, or a chunk that states the employee allowance but cuts off the contractor exception. The language model then writes a fluent but wrong answer. The failure is in retrieval or indexing, not in the model's grammar.
+
+#### C. Real-world analogy
+
+A librarian who always hands you the three nearest books by cover color will sometimes bring a related book from the wrong year or country. Advanced RAG is the set of extra library practices: catalogs, filters, keyword indexes, and a second reader who checks whether the chosen pages actually answer the question.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[User query] --> F[Diagnose the failing stage]
+  F --> I[Indexing problem]
+  F --> R[Retrieval problem]
+  F --> C[Context or generation problem]
+  I --> T[Choose a chunking or metadata technique]
+  R --> S[Choose sparse, dense, hybrid or rerank]
+  C --> G[Choose compression, citations or abstention]
+```
+
+**How to read the diagram:** Start with the user question. Decide whether the evidence was never stored, was stored but not found, or was found but poorly used. Only then pick a technique.
+
+#### E. From-scratch implementation
+
+The original baseline later in Chapter 2 is the from-scratch diagnostic lab. Before changing the pipeline, write down the question, the expected source IDs, and the IDs actually returned. That small record is enough to tell coverage failures from ranking failures.
+
+#### F. Prerequisites and dependencies
+
+No extra packages are required for this diagnosis chapter. You need the fictional handbook facts from Chapter 2 and a way to print retrieved document IDs. No external API call is required to classify a failure, although later baseline runs use embeddings and a chat model.
+
+#### G. Detailed code walkthrough
+
+There is no new function in this chapter. The important habit is to inspect `d.metadata["id"]` for each retrieved `Document`. A `Document` is LangChain's standard container: `page_content` holds the text, and `metadata` is a dictionary of facts such as `id`, `source`, `year`, and `access`.
+
+#### H. Step-by-step dry run
+
+Question: "How many leave days do India employees receive in 2026?"
+
+1. Expected evidence ID: `hr-26`.
+2. If the retriever returns `hr-25`, the failure is a stale-version ranking problem.
+3. If it returns `hr-us`, the failure is a missing country filter.
+4. If it returns nothing relevant, the failure is coverage or a poor query.
+
+#### I. Expected output
+
+Illustrative, not a measured benchmark: a correct diagnosis names the failing stage and the next technique. A correct LLM answer with the wrong retrieved IDs is still a retrieval failure.
+
+#### J. Industry implementation
+
+Industry teams start with a LangChain retriever, not a custom search loop:
+
+```python
+# Requires Chapter 2 objects: store
+retriever = store.as_retriever(search_type="similarity", search_kwargs={"k": 4})
+hits = retriever.invoke("How many leave days do India employees receive in 2026?")
+print([d.metadata["id"] for d in hits])
+```
+
+`as_retriever()` wraps a vector store in LangChain's retriever interface. `invoke` accepts a string query and returns `Document` objects. Internally the store still embeds the query and searches its index. The retriever interface matters because later tools such as hybrid ensembles and rerankers expect that same `invoke` method.
+
+Install range used in this course: `langchain-core` current 1.x with `langchain-openai`. Official retriever docs: [LangChain retrievers](https://docs.langchain.com/oss/python/langchain/retrieval).
+
+#### K. From scratch vs industry implementation
+
+| Concern | From scratch | Industry retriever |
+|---|---|---|
+| Lines of code | A search loop plus prompt assembly | A few configuration lines after the index exists |
+| Development complexity | High if you also write storage | Lower for a baseline |
+| Maintainability | You own every edge case | Library upgrades still need testing |
+| Customization | Complete | Bound by the store and retriever API |
+| Scalability | Fine for a notebook corpus | Persistent stores and services scale further |
+| Performance | Depends on your loop | Depends on the chosen index, not the wrapper |
+| Infrastructure | None beyond Python | Optional persistent vector database |
+| Suitable use cases | Learning and debugging | Application baselines |
+
+A library wrapper is not automatically faster. Speed comes from the index, hardware, and candidate size.
+
+#### L. When to use and when not to use
+
+Use a naive baseline first. Do not add hybrid search, agents, or GraphRAG until you have recorded which queries fail and why.
+
+#### M. Production considerations
+
+A learning prototype can keep documents in memory. A production system needs persistent storage, authorization, versioning, and separate retrieval evaluation. Measure Recall@k before replacing the embedding model or adding an agent loop.
+
+#### N. Interview preparation
+
+1. **Why can a correct answer still hide bad retrieval?** The model may guess from training data. Evaluate retrieved IDs separately from generated text.
+2. **What is the first question after a RAG failure?** Which stage failed: ingestion, indexing, retrieval, context construction, or generation?
+
+#### O. Official references
+
+- [LangChain retrieval](https://docs.langchain.com/oss/python/langchain/retrieval)
+- [Azure RAG information retrieval](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval)
+
+
 ## 2. Shared lab: reproduce the baseline
 
 ### Setup
@@ -90,10 +220,10 @@ python -m venv .venv
 # Linux/macOS:
 source .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -U langchain-core langchain-openai langchain-text-splitters langgraph langchain
+python -m pip install -U langchain-core langchain-openai langchain-text-splitters langgraph langchain langchain-classic
 python -m pip install -U rank-bm25 sentence-transformers numpy pydantic tiktoken networkx pillow
 # Optional chapters:
-python -m pip install -U langchain-chroma ragas openai langsmith
+python -m pip install -U langchain-chroma langchain-community ragas openai langsmith fastapi uvicorn
 ```
 
 Set `OPENAI_API_KEY` as an environment variable when using OpenAI. Never hard-code it. Examples default to `gpt-4o-mini` and `text-embedding-3-small`; change the model via environment variables if unavailable to your account. Local sentence-transformer examples may download model files on first use.
@@ -197,6 +327,157 @@ flowchart LR
 
 ---
 
+
+### Dual-path deep dive: the shared lab
+
+#### A. What is it?
+
+The shared lab is a tiny fictional company handbook plus a few helper functions. Every later chapter reuses this corpus so examples stay comparable.
+
+#### B. Why do we need it?
+
+If every chapter invents a new dataset, you cannot tell whether a new technique helped. A shared baseline makes improvements measurable.
+
+#### C. Real-world analogy
+
+This is a training binder on one desk. Everyone in the course looks up the same fictional policies, so a later change in retrieval can be compared with the first attempt.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  A[Fictional handbook records] --> B[Document objects with IDs and ACLs]
+  B --> C[Public-only subset]
+  C --> D[Embeddings]
+  D --> E[In-memory vector store]
+  Q[Question] --> F[Dense retriever]
+  E --> F --> G[Evidence with IDs]
+  G --> H[Grounded answer chain]
+```
+
+**How to read the diagram:** Documents are created first. Only public records are indexed for the default learner. A question is retrieved, then answered from those IDs.
+
+#### E. From-scratch implementation
+
+The Chapter 2 snippet is the from-scratch lab. Read it as a sequence of named objects, not as magic.
+
+#### F. Prerequisites and dependencies
+
+- Packages: `langchain-core`, `langchain-openai`, and later `langchain-text-splitters`, `langgraph`, `rank-bm25`, `sentence-transformers`, `numpy`, `pydantic`, `tiktoken`.
+- Environment: `OPENAI_API_KEY`. Optional: `EMBEDDING_MODEL`, `CHAT_MODEL`.
+- External API calls: embedding the handbook and generating an answer.
+- `InMemoryVectorStore` is a learning store. It disappears when the process ends.
+
+Updated install for later industry snippets, still optional until those chapters:
+
+```bash
+python -m pip install -U langchain langchain-core langchain-openai langchain-text-splitters
+python -m pip install -U langchain-classic langchain-chroma langgraph
+python -m pip install -U rank-bm25 sentence-transformers numpy pydantic tiktoken networkx
+```
+
+`langchain-classic` is required for several retrievers that moved out of the main `langchain` package in LangChain 1.x. `langchain-community` still provides `BM25Retriever`, but that package is no longer the preferred long-term home; this course therefore teaches both `rank-bm25` and the LangChain wrapper.
+
+#### G. Detailed code walkthrough
+
+`def doc(...)` builds one `Document`. The helper keeps IDs and access labels consistent.
+
+The list `docs = [...]` is a list comprehension's cousin: a literal list of function calls. Each call returns one handbook record.
+
+`allowed_docs(role)` uses a **list comprehension**:
+
+```python
+return [d for d in docs if d.metadata["access"] in {"all", role}]
+```
+
+Read it as: "for each document `d` in `docs`, keep `d` if its access label is public or matches this role." The `{...}` braces here make a **set**, which is a collection of unique values. `in` then asks whether the label is one of those values.
+
+`public_docs = allowed_docs("learner")` is the authorized corpus for a learner role. The following loop asserts that no restricted record leaked into that list.
+
+`embeddings = OpenAIEmbeddings(...)` creates the embedding client. `llm = ChatOpenAI(...)` creates the chat client. Both read the API key from the environment.
+
+`build_store(items)` constructs an `InMemoryVectorStore`, adds documents with stable IDs, and returns the store. `store = build_store(public_docs)` is the default index. `dense = store.as_retriever(search_kwargs={"k": 4})` is the default dense retriever.
+
+`unique(items)` walks retrieved documents and keeps the first document for each ID. The `set` named `seen` remembers IDs already kept.
+
+`format_docs(items)` is a generator inside `str.join`. For each document it builds a labeled block, then joins the blocks with blank lines. That serialized text becomes the evidence section of the prompt.
+
+`ChatPromptTemplate.from_messages` builds a reusable prompt. The `|` operator is LangChain Expression Language, or LCEL: `prompt | llm | StrOutputParser()` means "fill the prompt, call the model, then convert the message to a string."
+
+`answer(question, evidence)` refuses empty evidence, otherwise it invokes that chain.
+
+#### H. Step-by-step dry run
+
+1. Nine public records are created; `eng-private` is excluded from `public_docs`.
+2. The store embeds those public records.
+3. The question about 2026 India leave is embedded and compared with stored vectors.
+4. Up to four documents return. `hr-26` should be among them if retrieval is working.
+5. The answer chain should say 20 days and cite `hr-26`. Ranking can vary by embedding model.
+
+#### I. Expected output
+
+Model-dependent: the printed ID list should include `hr-26` for the sample question. This course does not claim a measured ranking. If `hr-25` or `hr-us` ranks first, record that as a baseline failure rather than editing the expected policy.
+
+#### J. Industry implementation
+
+A persistent local store is the first industry step beyond memory:
+
+```python
+# pip install langchain-chroma
+from langchain_chroma import Chroma
+
+persistent = Chroma.from_documents(
+    documents=public_docs,
+    embedding=embeddings,
+    collection_name="handbook-public",
+    persist_directory="./chroma-handbook",
+    ids=[d.metadata["id"] for d in public_docs],
+)
+persistent_retriever = persistent.as_retriever(search_kwargs={"k": 4})
+print([d.metadata["id"] for d in persistent_retriever.invoke(
+    "How many leave days do India employees receive in 2026?"
+)])
+```
+
+Chroma stores vectors and metadata on disk in `persist_directory`. `as_retriever()` still returns the same LangChain retriever interface. Internally the collection uses an approximate nearest-neighbor index rather than a Python list. This example needs the Chapter 2 `public_docs` and `embeddings` objects and an embedding API call.
+
+For a server database, the same handbook IDs can later move to Qdrant, pgvector, or Pinecone. The application should keep stable document IDs either way.
+
+Official docs: [Chroma LangChain integration](https://docs.langchain.com/oss/python/integrations/vectorstores/chroma), [In-memory store concepts](https://docs.langchain.com/oss/python/langchain/retrieval).
+
+#### K. From scratch vs industry implementation
+
+| Concern | In-memory lab store | Persistent Chroma or vector DB |
+|---|---|---|
+| Lines of code | Short helper functions | Similar application code, extra persistence config |
+| Development complexity | Lowest | Slightly higher |
+| Maintainability | Fine for notebooks | Needed once many people share an index |
+| Customization | Easy to inspect | Depends on the database |
+| Scalability | Process memory | Disk or a service |
+| Performance | Fast on nine documents | Matters as the corpus grows |
+| Infrastructure | None | Local folder or hosted service |
+| Suitable use cases | Learning | Shared or restarted applications |
+
+#### L. When to use and when not to use
+
+Use the in-memory lab while learning. Switch to a persistent store when the index must survive a restart or be shared. Do not send confidential documents to a hosted embedding API unless that provider is approved.
+
+#### M. Production considerations
+
+Never hard-code API keys. Keep tenant and ACL metadata on every record. An in-memory demo is not a multi-user service. Log retrieved IDs, not only final answers.
+
+#### N. Interview preparation
+
+1. **What is the difference between a vector store and a retriever?** A store indexes and searches. A retriever is the interface that turns a query into documents. `as_retriever()` connects the two.
+2. **Why keep stable document IDs?** Citations, evaluation, deletes, and permission checks all need an ID that does not change when text is re-embedded.
+
+#### O. Official references
+
+- [LangChain Document and retrieval](https://docs.langchain.com/oss/python/langchain/retrieval)
+- [LCEL / Runnable interface](https://docs.langchain.com/oss/python/langchain/models)
+- [LangChain v1 migration](https://docs.langchain.com/oss/python/migrate/langchain-v1)
+
+
 # Module B — Advanced indexing and chunking
 
 ## 3. Structure-aware, token-based, semantic and sentence-window chunking
@@ -292,6 +573,223 @@ print(sentence_window(sentences, 1))
 
 **Interview check:** Does larger overlap always improve RAG? No; it may increase recall at boundaries but inflate storage and redundant retrieval.
 
+
+### Dual-path deep dive: chunking
+
+#### A. What is it?
+
+Chunking splits a long document into smaller passages that can be embedded and retrieved. Structure-aware chunking follows headings. Token-aware chunking respects a model tokenizer. Semantic chunking starts a new passage when neighboring sentences stop meaning the same thing. Sentence-window retrieval indexes one sentence and returns its neighbors.
+
+#### B. Why do we need it?
+
+If a 40-page handbook is stored as one vector, a question about contractor leave is compared with an average of many unrelated policies. If chunks are tiny, the retrieved sentence "Contractors follow their signed contracts" may arrive without the surrounding rule. Chunking is the compromise between those two failures.
+
+#### C. Real-world analogy
+
+Think of a student organizing notes. Headings keep each subject together. Token limits are like a page size. Semantic grouping is like starting a new page when the topic changes. A sentence window is like highlighting one line and also copying the line above and below.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  D[Source document] --> H[Heading or sentence split]
+  H --> S[Candidate chunks]
+  S --> E[Embed chunks]
+  E --> I[Index]
+  Q[User query] --> R[Retrieve matching chunk]
+  I --> R --> W[Optional sentence-window expansion]
+  W --> C[Context for the LLM]
+```
+
+**How to read the diagram:** The document is split before embedding. Retrieval finds a chunk. Sentence-window retrieval may then expand that match with neighboring sentences before generation.
+
+#### E. From-scratch implementation
+
+The original splitters, `semantic_groups`, and `sentence_window` functions above are the from-scratch lab. The explanation below is the quality bar for the rest of the course.
+
+#### F. Prerequisites and dependencies
+
+- `langchain-text-splitters` for Markdown and token-aware splitters.
+- `tiktoken` because the existing example uses `cl100k_base`.
+- `numpy` and the Chapter 2 `embeddings` object for semantic grouping.
+- Semantic grouping makes an embedding API call. The sentence-window function does not.
+- Input to `semantic_groups` is a list of sentence strings. Output is a list of chunk strings.
+
+#### G. Detailed code walkthrough
+
+**Markdown heading split.** `MarkdownHeaderTextSplitter` receives pairs such as `("#", "section")`. Each pair says: when you see this heading marker, store the heading text under this metadata key. `strip_headers=False` keeps the heading line in the chunk text.
+
+**Token-aware recursive split.** `RecursiveCharacterTextSplitter.from_tiktoken_encoder` still tries paragraphs, then lines, then words, but it measures length with a tokenizer instead of raw characters. `chunk_size=100` and `chunk_overlap=15` are token counts, not word counts.
+
+**Semantic grouping, line by line.**
+
+`if not sentences: return []` handles an empty list so later indexing does not crash.
+
+`embeddings.embed_documents(sentences)` accepts a list of strings and returns a list of vectors, one vector per sentence. Each vector is a list of floating-point numbers.
+
+`np.array(..., dtype=float)` turns that list of lists into a two-dimensional NumPy array. If there are 4 sentences and each embedding has 1536 numbers, the shape is `(4, 1536)`. Rows are sentences. Columns are embedding dimensions.
+
+`np.linalg.norm(vec, axis=1, keepdims=True)` computes the length, or magnitude, of each row. `axis=1` means "operate across the columns of each row." `keepdims=True` keeps the result as a column of shape `(4, 1)` instead of a flat `(4,)` vector. That shape is required for broadcasting: NumPy can divide every value in a row by that row's magnitude.
+
+`np.maximum(..., 1e-12)` replaces a zero magnitude with a tiny number so division by zero cannot occur.
+
+`vec /= ...` means "divide `vec` by that value and store the result back in `vec`." After this step each row has length 1. This is L2 normalization.
+
+`groups = [[sentences[0]]]` starts the first chunk with the first sentence.
+
+`for i in range(1, len(sentences)):` visits every later sentence. `range(1, 4)` yields 1, 2, 3.
+
+`vec[i-1] @ vec[i]` is a dot product of two normalized vectors. For unit vectors, the dot product equals cosine similarity: 1 means the same direction, 0 means unrelated directions.
+
+`distance = 1 - float(...)` converts similarity into cosine distance. A small distance means the sentences are similar.
+
+`if distance > threshold:` starts a new group when neighboring sentences are too different. Raising the threshold therefore creates **fewer** boundaries and **larger** chunks. Lowering the threshold creates more, smaller chunks.
+
+`groups[-1]` means "the last group in the list." Negative indexing counts from the end: `-1` is last, `-2` is second to last.
+
+`groups[-1].append(sentences[i])` adds the current sentence to the current group.
+
+`" ".join(g)` concatenates the sentences in a group into one chunk string.
+
+**Sentence window.** `sentences[max(0, index-radius):index+radius+1]` is a slice. The start cannot go below 0. The stop index is exclusive, so `+1` includes the right neighbor.
+
+#### H. Step-by-step dry run
+
+Use four hypothetical 2-dimensional unit vectors so the arithmetic is visible:
+
+| Sentence | Vector |
+|---|---|
+| A Employees receive annual leave. | `[1.0, 0.0]` |
+| B Contractors have different terms. | `[0.8, 0.6]` |
+| C API tokens expire after sixty minutes. | `[0.0, 1.0]` |
+| D Rotate credentials regularly. | `[0.2, 0.98]` after normalization of a nearby direction |
+
+Distances:
+
+- A to B: `1 - (1.0*0.8 + 0.0*0.6) = 0.20`
+- B to C: `1 - (0.8*0.0 + 0.6*1.0) = 0.40`
+- C to D: `1 - (0.0*0.2 + 1.0*0.98) = 0.02`
+
+With `threshold=0.35`:
+
+1. Start group `[A]`.
+2. Distance 0.20 is not greater than 0.35, so B joins: `[A, B]`.
+3. Distance 0.40 is greater than 0.35, so a new group starts and C joins: `[C]`.
+4. Distance 0.02 keeps D with C: `[C, D]`.
+
+If the threshold is raised to `0.50`, B-to-C no longer splits, and all four sentences stay in one chunk. If the threshold is lowered to `0.10`, A and B also split.
+
+These vectors are teaching numbers, not embeddings from a real model.
+
+#### I. Expected output
+
+For the sentence-window example, `sentence_window(sentences, 1)` is deterministic:
+
+`The company has a 2026 leave policy. India employees receive 20 days. Contractors follow their signed contracts.`
+
+Semantic grouping output is model-dependent because it uses real embeddings.
+
+#### J. Industry implementation
+
+**Structure and token splitters** are established library tools:
+
+```python
+from langchain_text_splitters import (
+    MarkdownHeaderTextSplitter,
+    RecursiveCharacterTextSplitter,
+    TokenTextSplitter,
+)
+
+sections = MarkdownHeaderTextSplitter(
+    headers_to_split_on=[("#", "section"), ("##", "subsection")],
+    strip_headers=False,
+).split_text(md)
+token_chunks = TokenTextSplitter(
+    encoding_name="cl100k_base", chunk_size=100, chunk_overlap=15
+).split_documents(sections)
+```
+
+`TokenTextSplitter` encodes text to tokens, slices token IDs, and decodes them back to strings. `RecursiveCharacterTextSplitter.from_tiktoken_encoder` is usually preferable when you also want paragraph-aware splits.
+
+**Semantic chunking libraries** are related, not identical, to the teaching function:
+
+```python
+# Experimental / unmaintained package. Learning only.
+# pip install langchain-experimental
+from langchain_experimental.text_splitter import SemanticChunker
+
+chunker = SemanticChunker(
+    embeddings,
+    breakpoint_threshold_type="percentile",
+    breakpoint_threshold_amount=95,
+)
+docs_out = chunker.create_documents([
+    "Employees receive annual leave. Contractors have different terms. "
+    "API tokens expire after sixty minutes. Rotate credentials regularly."
+])
+```
+
+LangChain's official chunking guide currently describes `SemanticChunker` as living in the unmaintained `langchain-experimental` package and recommends recursive or structure-aware splitting for new work. The teaching function uses a **fixed distance threshold**. `SemanticChunker` more often uses a **percentile or standard-deviation breakpoint** over the document's own distance distribution, and it can embed buffered groups of sentences rather than one sentence at a time.
+
+LlamaIndex provides a maintained alternative with a similar research origin:
+
+```python
+# pip install llama-index-core llama-index-embeddings-openai
+from llama_index.core import Document as LIDocument
+from llama_index.core.node_parser import SemanticSplitterNodeParser
+from llama_index.embeddings.openai import OpenAIEmbedding
+
+parser = SemanticSplitterNodeParser(
+    buffer_size=1,
+    breakpoint_percentile_threshold=95,
+    embed_model=OpenAIEmbedding(),
+)
+nodes = parser.get_nodes_from_documents([
+    LIDocument(text="Employees receive annual leave. Contractors have different terms. "
+                    "API tokens expire after sixty minutes. Rotate credentials regularly.")
+])
+print([node.get_content() for node in nodes])
+```
+
+LlamaIndex uses cosine **dissimilarity** and a percentile threshold. A lower `breakpoint_percentile_threshold` creates more nodes. That is a different control from the teaching function's fixed `threshold=0.35`.
+
+Sentence-window retrieval is a natural LlamaIndex pattern: parse sentences, store neighboring text in metadata, retrieve the sentence node, then replace the node text with the window before generation.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching functions | Library splitters |
+|---|---|---|
+| Lines of code | Short and inspectable | Shorter application code |
+| Development complexity | You handle sentences, vectors, and joins | You configure parameters |
+| Maintainability | Fine for study | Better for a shared codebase |
+| Customization | Complete | Limited to exposed thresholds |
+| Scalability | Embeds every sentence yourself | Same embedding cost, less glue |
+| Performance | Dominated by embedding calls | Same, unless the library batches better |
+| Infrastructure | NumPy plus an embedding client | Extra package; experimental packages may be unmaintained |
+| Suitable use cases | Understanding boundaries | Production defaults: recursive or heading-aware first |
+
+#### L. When to use and when not to use
+
+Start with recursive or heading-aware splitting. Use semantic chunking only when fixed sizes cut across ideas and the corpus lacks reliable structure. Use sentence windows for precise lookups that still need neighboring qualifications. Do not use semantic chunking as the default just because it sounds advanced.
+
+#### M. Production considerations
+
+Semantic chunking embeds the corpus at ingest time, which costs money and must be repeated if the embedding model changes. Store chunk IDs, source IDs, and offsets. Evaluate Recall@k after any chunk-size change. Overlap and windows can retrieve the same policy twice; deduplicate before generation.
+
+#### N. Interview preparation
+
+1. **Why normalize vectors before the dot product?** After L2 normalization, the dot product equals cosine similarity, so distance can be computed as `1 - similarity`.
+2. **If the teaching threshold increases, do chunks get smaller or larger?** Larger, because a split happens only when distance is greater than the threshold.
+3. **Does LangChain `SemanticChunker` use the exact teaching algorithm?** No. It is a related semantic breakpoint method, and the package is experimental or unmaintained. Prefer maintained splitters unless you have measured a need.
+
+#### O. Official references
+
+- [LangChain chunking guide](https://docs.langchain.com/oss/python/langchain/chunking)
+- [langchain-text-splitters](https://reference.langchain.com/python/langchain-text-splitters)
+- [LlamaIndex SemanticSplitterNodeParser](https://developers.llamaindex.ai/python/framework/module_guides/loading/node_parsers/modules/)
+- [Greg Kamradt text-splitting notebook](https://github.com/FullStackRetrieval-com/RetrievalTutorials)
+
+
 ## 4. Parent-child and small-to-big retrieval
 
 A child chunk is a search unit; its parent is the larger passage shown to the model. Searching a small fragment improves precision; fetching its parent restores definitions, exceptions, and source details. Unlike overlap alone, this decouples search granularity from synthesis granularity.
@@ -337,6 +835,145 @@ Keep the parent store consistent with child updates and permission checks. Do no
 **Exercise:** Compare search using the parent text alone vs children then parents; measure parent-level hit rate and returned tokens.
 
 **Interview check:** How does parent retrieval differ from sentence-window retrieval? Parent mapping may follow explicit document sections; windows typically use local neighbors around a matched sentence.
+
+
+### Dual-path deep dive: parent-child and multi-vector retrieval
+
+#### A. What is it?
+
+Parent-child retrieval searches small child chunks, then returns the larger parent passage that those children came from. Multi-vector retrieval stores several searchable representations of the same parent, such as a summary or generated questions, and still returns the original parent as evidence.
+
+#### B. Why do we need it?
+
+A contractor-leave sentence may match the query, but the model also needs the surrounding policy. Indexing only the full parent can bury that sentence among unrelated text. Searching children and expanding to parents separates "easy to find" from "complete enough to answer."
+
+#### C. Real-world analogy
+
+A library catalog points to a precise index card. The librarian then fetches the whole chapter, not only the card. Multi-vector retrieval is like filing the same chapter under its title, a short summary, and several likely questions.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  P[Parent documents] --> S[Split into children]
+  S --> E[Embed child chunks]
+  E --> V[Child vector database]
+  Q[User query] --> R[Search child chunks]
+  V --> R --> I[Read parent IDs]
+  I --> F[Fetch original parent documents]
+  F --> C[Construct LLM context]
+```
+
+**How to read the diagram:** Indexing writes children, not parents, into the vector database. Retrieval finds children, reads `parent_id`, and returns parents to the model.
+
+#### E. From-scratch implementation
+
+The manual parent store above is the from-scratch lab. It depends on Chapter 2 `public_docs`, `Document`, and `build_store`.
+
+#### F. Prerequisites and dependencies
+
+- Chapter 2 objects: `public_docs`, `build_store`, `Document`.
+- `RecursiveCharacterTextSplitter` from `langchain_text_splitters`.
+- Building `child_index` embeds children, so an embedding API call occurs.
+- Input: a question string. Output: parent `Document` objects.
+
+#### G. Detailed code walkthrough
+
+`parents = {d.metadata["id"]: d for d in public_docs}` is a **dictionary comprehension**. For each document it stores `id -> Document`. Later, a parent ID can be turned back into the full document in one lookup.
+
+The nested loops are:
+
+```python
+for parent_id, p in parents.items():
+    for i, text in enumerate(child_splitter.split_text(p.page_content)):
+        print(parent_id, i, text)
+```
+
+The outer loop visits each parent. `parents.items()` yields `(key, value)` pairs. The inner loop splits that parent's text. `enumerate(...)` yields `(0, first_chunk)`, `(1, second_chunk)`, and so on. The number `i` becomes part of the child ID. The teaching print is only there so the nested loops are a complete, inspectable snippet; the original lab appends child documents instead.
+
+`metadata={**p.metadata, "parent_id": parent_id, "id": f"{parent_id}:{i}"}` copies the parent metadata with `**` unpacking, then adds the parent pointer and a unique child ID. Later keys overwrite earlier ones, which is why the child `id` replaces the parent `id`.
+
+`retrieve_parents` searches children, then builds parent IDs with `dict.fromkeys(...)`. That function keeps insertion order and drops duplicates, which a set would not guarantee in older mental models and which a list would not do automatically.
+
+`return [parents[i] for i in ids]` looks up each unique parent.
+
+#### H. Step-by-step dry run
+
+Suppose parent `hr-26` splits into:
+
+- `hr-26:0` employee leave sentence
+- `hr-26:1` contractor sentence
+
+Query: "contractor leave". If search returns `hr-26:1` and then `hr-26:0`, the parent ID list becomes `["hr-26"]` after deduplication. The model receives the full `hr-26` passage, not only the contractor sentence.
+
+#### I. Expected output
+
+Illustrative: `retrieve_parents("contractor leave")` should include `hr-26` if that parent is retrieved. Exact child ranking is model-dependent. The from-scratch function itself is deterministic once child search results are known.
+
+#### J. Industry implementation
+
+`ParentDocumentRetriever` lives in `langchain-classic` after LangChain 1.x. Classification: established library integration, with an in-memory docstore that you should replace for production.
+
+```python
+# pip install langchain-classic langchain-chroma langchain-text-splitters
+from langchain_classic.retrievers import ParentDocumentRetriever
+from langchain_classic.storage import InMemoryStore
+from langchain_chroma import Chroma
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+child_store = Chroma(
+    collection_name="handbook-children",
+    embedding_function=embeddings,
+)
+parent_store = InMemoryStore()
+retriever = ParentDocumentRetriever(
+    vectorstore=child_store,
+    docstore=parent_store,
+    child_splitter=RecursiveCharacterTextSplitter(chunk_size=70, chunk_overlap=12),
+)
+retriever.add_documents(public_docs)
+hits = retriever.invoke("contractor leave")
+print([d.metadata.get("id") for d in hits])
+```
+
+What the library handles: child splitting, child indexing, parent storage, child search, parent-ID lookup, and returning parents. What you still manage: persistent docstore choice, ACL checks before parent expansion, parent size limits, and source metadata.
+
+`MultiVectorRetriever` is the maintained sibling for summaries and generated questions. Store generated text only as a search key. Return the original parent as evidence.
+
+Official docs: [ParentDocumentRetriever](https://reference.langchain.com/python/langchain-classic/retrievers/parent_document_retriever/ParentDocumentRetriever).
+
+#### K. From scratch vs industry implementation
+
+| Concern | Manual parent map | ParentDocumentRetriever |
+|---|---|---|
+| Lines of code | Medium | Shorter after setup |
+| Development complexity | You write ID mapping | Library writes the mapping |
+| Maintainability | Clear for teaching | Better if the store APIs stay stable |
+| Customization | Full control of expansion rules | Configured splitters and search kwargs |
+| Scalability | Fine for the lab | Needs a persistent vector store and docstore |
+| Performance | Dominated by child search | Same retrieval work, less glue |
+| Infrastructure | In-memory dictionaries | Vector DB plus document store |
+| Suitable use cases | Learning | Applications that need small-to-big retrieval |
+
+#### L. When to use and when not to use
+
+Use parent-child retrieval when answers need neighboring exceptions. Skip it when each record is already a short, self-contained fact. Do not expand a permitted child into a parent that contains restricted text.
+
+#### M. Production considerations
+
+Keep parent and child indexes in the same version. If a parent is deleted, delete its children. Re-check authorization on the parent, not only on the child. Bound very long parents to a section.
+
+#### N. Interview preparation
+
+1. **Why search children and return parents?** Small chunks retrieve more precisely; parents restore context.
+2. **How is this different from overlap?** Overlap duplicates boundary text in the index. Parent-child keeps search units small and synthesis units large.
+3. **What does the library still not do?** It does not replace your authorization or citation design.
+
+#### O. Official references
+
+- [LangChain v1 migration: retrievers moved to langchain-classic](https://docs.langchain.com/oss/python/migrate/langchain-v1)
+- [ParentDocumentRetriever reference](https://reference.langchain.com/python/langchain-classic/retrievers/parent_document_retriever/ParentDocumentRetriever)
+
 
 ## 5. Contextual retrieval, enrichment and late chunking
 
@@ -396,6 +1033,132 @@ def pool_chunks(token_vectors, spans):
 ```
 
 **Exercise:** Index a chunk beginning "it expires" with and without a title. Compare retrieval for "scoped token expiration." Explain why late chunking requires specialized encoder access.
+
+
+### Dual-path deep dive: contextual retrieval and late chunking
+
+#### A. What is it?
+
+Contextual retrieval adds document-level facts to a chunk before indexing, then returns the original chunk as evidence. Late chunking encodes a longer document first and only afterwards pools the token vectors that belong to each chunk.
+
+#### B. Why do we need it?
+
+The isolated chunk "It lasts 60 minutes" does not say what "it" is. A query about scoped-token expiry may miss that chunk. Adding "Scoped tokens" or the source title makes the indexed text self-contained. Late chunking attacks the same isolation problem inside the embedding model rather than by rewriting text.
+
+#### C. Real-world analogy
+
+Contextual retrieval is like writing the chapter title on every index card. Late chunking is like reading the whole chapter first, then underlining each paragraph, so each underline still remembers the surrounding sentences.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  D[Full source document] --> C[Chunk]
+  D --> X[Chunk context]
+  C --> I[Indexed text]
+  X --> I
+  I --> E[Embed or BM25 index]
+  Q[User query] --> R[Retrieve]
+  E --> R --> O[Return original chunk]
+```
+
+**How to read the diagram:** Extra context is used for search. The original chunk remains the evidence shown to the model.
+
+#### E. From-scratch implementation
+
+The metadata-prefix lab and `pool_chunks` function above are the from-scratch implementations. `pool_chunks` is illustrative: it needs real token vectors from a compatible encoder.
+
+#### F. Prerequisites and dependencies
+
+- Chapter 2: `public_docs`, `build_store`, `embeddings`.
+- Contextual prefixing needs an embedding API call when the enriched store is built.
+- Late chunking needs a model that exposes token vectors and offset maps. Ordinary `embed_documents` calls are not enough.
+- `numpy` is required for pooling.
+
+#### G. Detailed code walkthrough
+
+The enrichment loop copies metadata with `m.copy()` so later edits cannot mutate the original record. The prefix is ordinary string formatting. The search uses enriched text, then `originals[d.metadata["id"]]` restores the canonical passage.
+
+`pool_chunks` checks that each span is a valid half-open range. `np.mean(token_vectors[start:stop], axis=0)` averages token rows into one chunk vector. `axis=0` means "average down the rows, keep one value per column." The result is divided by its magnitude so later cosine search is well-behaved.
+
+#### H. Step-by-step dry run
+
+Chunk text: "Scoped tokens expire after 60 minutes."
+Prefix: "Department: engineering; year: 2026; source: handbook/eng-token.md."
+Indexed text contains both. After retrieval, evidence returned to the LLM is only the original sentence plus its ID.
+
+Late-chunking toy vectors, already contextual:
+
+```text
+token 0..1 belong to chunk A: [1, 0] and [1, 0] -> mean [1, 0]
+token 2..3 belong to chunk B: [0, 1] and [0.2, 0.8]
+```
+
+The pooled vectors still carry information from the encoder's reading of the whole document, which independent chunk embeddings would not.
+
+#### I. Expected output
+
+Prefix enrichment is deterministic. Retrieval ranking remains model-dependent. Late-chunking numbers in this chapter are hypothetical unless you run a compatible encoder.
+
+#### J. Industry implementation
+
+There is no single universal "contextual retrieval" class. The common production architecture is:
+
+1. Generate or assemble chunk context.
+2. Index `context + original chunk` for dense and BM25 search.
+3. Store the original chunk separately for generation and citations.
+
+Anthropic's contextual retrieval write-up popularized LLM-generated chunk context. Treat that as a research-inspired production pattern, not a LangChain one-liner.
+
+Late chunking requires a library or model that actually returns token-level representations, such as some Jina embedding workflows. If your stack only offers one pooled vector per input string, you do not have late chunking. Embedding a longer independent chunk is ordinary chunking.
+
+A practical LangChain composition:
+
+```python
+# Chapter 2: embeddings, public_docs
+from langchain_core.documents import Document
+
+def contextualize(doc: Document) -> Document:
+    m = doc.metadata
+    prefix = f"Title: {m['id']}; department: {m['department']}; year: {m['year']}."
+    return Document(page_content=prefix + "\n" + doc.page_content, metadata={
+        **m, "original": doc.page_content
+    })
+```
+
+The developer still chooses the context recipe, evaluates retrieval, and maps hits back to `original`.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching prefix / pooling | Production pattern |
+|---|---|---|
+| Lines of code | Short | More ingest code |
+| Development complexity | Low for prefixes | Higher for LLM context or token pooling |
+| Maintainability | Easy to inspect | Needs versioned context prompts |
+| Customization | Complete | Depends on encoder access |
+| Scalability | Fine for the lab | Context generation can dominate ingest cost |
+| Performance | Extra tokens in the index | Query-time search cost is similar |
+| Infrastructure | Embedding API | Optional LLM plus compatible encoder |
+| Suitable use cases | Isolated pronouns and missing titles | Corpora with many context-poor chunks |
+
+#### L. When to use and when not to use
+
+Use contextual prefixes when chunks lose titles, entities, or years. Use LLM-generated context only after measuring a retrieval gain. Use late chunking only with a supporting encoder. Do not cite generated context as source evidence.
+
+#### M. Production considerations
+
+Generated context can hallucinate. Keep it out of the citation text. Apply ACLs to both original and enriched records. Recompute context when the parent document changes.
+
+#### N. Interview preparation
+
+1. **Why return the original chunk after contextual search?** The prefix or generated blurb is a retrieval aid, not necessarily source wording.
+2. **Why is ordinary long-chunk embedding not late chunking?** Late chunking pools token vectors after a long-context encode. Independent chunk embeddings never saw neighboring tokens inside the model.
+
+#### O. Official references
+
+- [Anthropic contextual retrieval](https://www.anthropic.com/news/contextual-retrieval)
+- [Late chunking paper](https://arxiv.org/abs/2409.04701)
+
 
 ## 6. Metadata filtering, self-query retrieval, versions and ANN
 
@@ -463,6 +1226,144 @@ ANN recall compares approximate to exact neighbors; task Recall@k compares retri
 
 **Exercise:** Collect questions specifying country, year, and category. Check filter parsing. Test conflicting filters and no eligible results. In a real DB, compare ANN settings against exact search on a held-out subset.
 
+
+### Dual-path deep dive: metadata, self-query and ANN
+
+#### A. What is it?
+
+Metadata filtering keeps only records that match fields such as year, department, tenant, or access. Self-query retrieval asks a model to turn a natural-language question into a search string plus typed filters. Approximate nearest neighbor (ANN) search finds nearby vectors without comparing the query with every stored vector.
+
+#### B. Why do we need it?
+
+The question "2026 HR leave policy" contains both a semantic request and hard constraints. Pure vector search can return a 2025 or finance passage that merely sounds similar. Exact search over millions of vectors can also be too slow.
+
+#### C. Real-world analogy
+
+Metadata filters are the library's "only 2026 HR manuals" shelf rule. Self-query is a clerk who reads your sentence and writes that shelf rule on a slip. ANN is walking to the likely aisle instead of opening every book in the building.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[User query] --> P[Parse typed filters]
+  A[Server authorization] --> F[Eligible records]
+  P --> F
+  P --> S[Semantic search text]
+  F --> N[ANN or exact vector search]
+  S --> N --> R[Filtered candidates]
+```
+
+**How to read the diagram:** Authorization and metadata decide who may be searched. Vector search then ranks only within that eligible set.
+
+#### E. From-scratch implementation
+
+The Pydantic `SearchPlan` lab and `ann_recall` helper above are the from-scratch implementations.
+
+#### F. Prerequisites and dependencies
+
+- `pydantic` and the Chapter 2 `llm`, `allowed_docs`, and `build_store`.
+- Structured output makes an LLM API call.
+- The lab rebuilds a temporary store from eligible documents. Production systems should push filters into the database instead.
+- `ann_recall` needs only two ID lists and no API.
+
+#### G. Detailed code walkthrough
+
+`class SearchPlan(BaseModel)` is a Pydantic model. It declares the allowed fields and types. `Literal["hr", "engineering", "finance"] | None` means the department must be one of those strings or missing. `Field(default=None, ge=2020, le=2035)` rejects years outside that range.
+
+`llm.with_structured_output(SearchPlan)` asks the model to return an object matching that schema rather than free text.
+
+The eligible-document list comprehension keeps a record only when department and year match, treating `None` as "no filter."
+
+`ann_recall` converts both ID lists to sets, counts the intersection, and divides by the exact-list size. `max(1, ...)` avoids division by zero if the exact list is empty.
+
+Type hints such as `role` and `SearchPlan` document expected types. They do not by themselves enforce security.
+
+#### H. Step-by-step dry run
+
+Query: "2026 HR leave policy"
+
+1. Structured plan, illustrative: `query="leave policy"`, `department="hr"`, `year=2026`.
+2. Eligible public records: `hr-26` only, because `hr-25` has year 2025 and `hr-us` is HR but the text is US-specific; the lab filter uses metadata, so `hr-us` would remain if it has year 2026. That is why metadata design matters: country should be a field if country filters are required.
+3. Search runs only on eligible records.
+
+ANN toy example: exact IDs `a,b,c,d`; approximate IDs `a,c,e,d`. Intersection `{a,c,d}` has size 3. Recall = 3/4 = 0.75. This number is calculated, not a vendor benchmark.
+
+#### I. Expected output
+
+`ann_recall(["a", "b", "c", "d"], ["a", "c", "e", "d"])` deterministically prints `0.75`. Structured filter output is model-dependent.
+
+#### J. Industry implementation
+
+Push filters into the database:
+
+```python
+# Chroma metadata filter. Chapter 2 embeddings and public_docs required.
+from langchain_chroma import Chroma
+
+chroma = Chroma.from_documents(public_docs, embeddings, collection_name="handbook-meta")
+hits = chroma.similarity_search(
+    "leave policy",
+    k=3,
+    filter={"$and": [{"department": "hr"}, {"year": 2026}]},
+)
+```
+
+Qdrant uses payload filters on the query. Pinecone uses metadata filters. pgvector typically combines SQL `WHERE` clauses with vector `ORDER BY`. The important production rule is the same: apply authorization and metadata **before or during** nearest-neighbor search, not after a tiny global top-k.
+
+Self-query:
+
+```python
+# pip install langchain-classic lark
+from langchain_classic.retrievers.self_query.base import SelfQueryRetriever
+from langchain_classic.chains.query_constructor.schema import AttributeInfo
+
+metadata_field_info = [
+    AttributeInfo(name="department", description="Handbook department", type="string"),
+    AttributeInfo(name="year", description="Policy year", type="integer"),
+]
+retriever = SelfQueryRetriever.from_llm(
+    llm, chroma, "Fictional company handbook policies", metadata_field_info
+)
+```
+
+If `AttributeInfo` import paths differ by installed classic version, check the installed package. Self-query is a convenience for user-facing filters. It must never invent the authorization filter. The server still injects tenant and ACL constraints.
+
+FAISS, HNSW, and IVF are ANN families. FAISS is a library of indexes. HNSW is a graph index used by many vector databases. IVF searches likely clusters first. Tune them by measuring ANN recall against exact search, plus query latency.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Lab filter then search | Database filters and ANN |
+|---|---|---|
+| Lines of code | Short | Config plus query filters |
+| Development complexity | Easy to see | Need to learn each store's filter syntax |
+| Maintainability | Poor if the corpus grows | Better for production |
+| Customization | Complete | Bound by the store |
+| Scalability | Rebuilds a store per query | Designed for large collections |
+| Performance | Fine for nine docs | ANN trades some recall for speed |
+| Infrastructure | None | Vector DB |
+| Suitable use cases | Teaching typed filters | Real retrieval services |
+
+#### L. When to use and when not to use
+
+Use metadata filters whenever year, tenant, or access changes the correct answer. Use self-query for optional user constraints, not for security. Use ANN when exact search is too slow, and keep an exact baseline for evaluation.
+
+#### M. Production considerations
+
+Never let the model write raw database syntax. Log parsed filters. If no records remain after filtering, abstain rather than dropping the filter. Re-evaluate ANN settings when the corpus or embedding model changes.
+
+#### N. Interview preparation
+
+1. **Why is post-filtering a small top-k dangerous?** The eligible document may never have entered that top-k, and unauthorized text may already have been retrieved.
+2. **ANN recall vs task Recall@k?** ANN recall compares approximate neighbors with exact neighbors. Task recall compares retrieved IDs with human relevance labels.
+
+#### O. Official references
+
+- [SelfQueryRetriever](https://reference.langchain.com/python/langchain-classic/retrievers/self_query/base/SelfQueryRetriever)
+- [Qdrant filtering](https://qdrant.tech/documentation/search/filtering/)
+- [FAISS indexes](https://github.com/facebookresearch/faiss/wiki)
+- [pgvector](https://github.com/pgvector/pgvector)
+
+
 ## 7. Hierarchical retrieval and RAPTOR
 
 Many questions ask for themes across long documents, not one sentence. RAPTOR (Recursive Abstractive Processing for Tree-Organized Retrieval) builds summaries at increasingly abstract levels by embedding, clustering, and summarizing chunks recursively. At query time a search can retrieve evidence from multiple levels. A summary gives broad coverage; leaf nodes retain exact details.
@@ -518,6 +1419,116 @@ A full RAPTOR system recursively clusters embeddings and summarizes clusters unt
 
 ---
 
+
+### Dual-path deep dive: hierarchical retrieval and RAPTOR
+
+#### A. What is it?
+
+Hierarchical retrieval searches both detailed leaves and broader summaries. RAPTOR is a specific research method that embeds chunks, clusters them, summarizes each cluster, and repeats that process to build a tree. Generic parent-child or heading trees are hierarchical, but they are not RAPTOR.
+
+#### B. Why do we need it?
+
+"Summarize policies across departments" is a poor match for one leaf sentence. A department or corpus summary can cover the theme, after which original leaves supply citations.
+
+#### C. Real-world analogy
+
+A textbook has chapter summaries and detailed sections. A broad exam question starts at the summary; a precise question goes to the section. RAPTOR builds those summary layers by grouping similar passages, not only by the author's headings.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  L[Leaf chunks] --> E[Embed]
+  E --> C[Cluster related leaves]
+  C --> S[Summarize each cluster]
+  S --> T[Higher tree nodes]
+  Q[User query] --> R[Search leaves and summaries]
+  T --> R
+  L --> R --> X[Expand summaries to source leaves]
+```
+
+**How to read the diagram:** Summaries are derived index nodes. Answers should still cite original leaves.
+
+#### E. From-scratch implementation
+
+The department-grouped teaching tree above is intentionally not full RAPTOR. It shows summary nodes, `leaf_ids` provenance, and expansion back to originals.
+
+#### F. Prerequisites and dependencies
+
+- Chapter 2: `public_docs`, `llm`, `format_docs`, `build_store`, `unique`.
+- `collections.defaultdict`.
+- Summary creation makes LLM API calls.
+- Input: handbook documents. Output: original leaf documents after expansion.
+
+#### G. Detailed code walkthrough
+
+`defaultdict(list)` creates a dictionary that automatically starts a missing key with an empty list. `groups[d.metadata["department"]].append(d)` can therefore append without a separate "if key missing" check.
+
+The summary loop invokes the model, then appends a derived `Document`. `leaf_ids` records provenance.
+
+`hierarchical_evidence` searches the mixed tree. If a hit is a summary, it expands `leaf_ids`; otherwise it keeps the leaf ID. `unique` removes duplicates when several summaries point at overlapping leaves.
+
+#### H. Step-by-step dry run
+
+Leaves: `hr-26`, `hr-25`, `hr-us` go to group `hr`. The model writes `summary:hr`. Query: "overview of HR rules". If the summary is retrieved, expansion returns the three HR leaves. Query: "E403" should prefer the engineering leaf, not a finance summary.
+
+Summary text is model-dependent. Expansion logic is deterministic once IDs are known.
+
+#### I. Expected output
+
+Illustrative: a broad HR question should be able to recover HR leaf IDs through `summary:hr`. Do not treat a generated summary as a cited source.
+
+#### J. Industry implementation
+
+There is no universal LangChain one-liner that *is* RAPTOR. Options:
+
+- Research implementation: the original RAPTOR code and paper.
+- LlamaIndex recursive / hierarchical retrievers: maintained hierarchy tools, not automatically RAPTOR clustering.
+- Custom business logic: heading trees or department summaries, as in this lab.
+
+```python
+# LlamaIndex hierarchical retrieval is a related maintained pattern.
+# pip install llama-index-core
+# Build a document hierarchy, then retrieve parents of matching nodes.
+# Consult the installed LlamaIndex version; class names have changed over time.
+```
+
+Use the official RAPTOR repository when you need the clustering-and-summary algorithm. Use heading or parent-child trees when the documents already have reliable structure.
+
+Official RAPTOR paper: [arXiv:2401.18059](https://arxiv.org/abs/2401.18059). LlamaIndex retriever docs: [LlamaIndex retrieval](https://docs.llamaindex.ai/en/stable/module_guides/querying/retriever/).
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching hierarchy | RAPTOR or hierarchy libraries |
+|---|---|---|
+| Lines of code | Medium | Higher ingest complexity |
+| Development complexity | Group by a known field | Clustering plus recursive summarization |
+| Maintainability | Easy | Needs provenance and rebuild jobs |
+| Customization | Complete | Paper algorithm or library-specific |
+| Scalability | Fine for departments | Summary generation is expensive |
+| Performance | Extra index nodes | Query can stay cheap if the tree is precomputed |
+| Infrastructure | LLM plus vector store | Same, plus clustering jobs |
+| Suitable use cases | Learning provenance | Long corpora with thematic questions |
+
+#### L. When to use and when not to use
+
+Use hierarchy for broad thematic questions. Prefer ordinary hybrid search for exact codes. Do not call a two-level department summary "RAPTOR."
+
+#### M. Production considerations
+
+Summaries can hallucinate or mix tenants. Inherit the strictest ACL. Rebuild summaries when leaves change. Cite leaves, not derived nodes.
+
+#### N. Interview preparation
+
+1. **RAPTOR vs parent-child?** Parent-child expands original sections. RAPTOR builds clustered abstractive summaries.
+2. **Why store `leaf_ids`?** Provenance lets you cite original records after a summary hit.
+
+#### O. Official references
+
+- [RAPTOR paper](https://arxiv.org/abs/2401.18059)
+- [RAPTOR reference implementation](https://github.com/parthsarthi03/raptor)
+
+
 # Module C — Retrieval and context optimization
 
 ## 8. Sparse, dense and hybrid search
@@ -567,6 +1578,133 @@ Some production engines integrate both directly (e.g., Elasticsearch/OpenSearch,
 **Exercise:** Compare both search modes for `E404`, "permission denied", and "how long before credentials expire?" Observe why their rankings differ.
 
 **Interview check:** Why is vector search insufficient for exact part numbers? Embedding proximity measures general semantic similarity, not exact token equality.
+
+
+### Dual-path deep dive: sparse, dense and hybrid search
+
+#### A. What is it?
+
+Sparse retrieval ranks documents by term overlap, usually with BM25. Dense retrieval ranks documents by embedding similarity. Hybrid retrieval runs both and combines the candidate lists.
+
+#### B. Why do we need it?
+
+"E403" is an exact identifier. "permission denied" is a paraphrase. Dense search can miss the code; BM25 can miss the paraphrase. Hybrid search keeps both signals.
+
+#### C. Real-world analogy
+
+Sparse search is a librarian matching the exact words on a catalog card. Dense search is a librarian who understands that "permission denied" and "access failure" can describe the same problem. Hybrid search asks both librarians and merges their piles.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[User query] --> B[BM25 sparse ranking]
+  Q --> D[Dense vector ranking]
+  C[Indexed handbook] --> B
+  C --> D
+  B --> F[Fusion]
+  D --> F --> H[Hybrid candidates]
+```
+
+**How to read the diagram:** The same query fans out to two retrievers. Fusion happens after both ranked lists exist.
+
+#### E. From-scratch implementation
+
+The `tokenize`, `sparse_search`, and `dense_search` functions above are the from-scratch lab. They require Chapter 2 `public_docs`, `store`, and `re`.
+
+#### F. Prerequisites and dependencies
+
+- `rank-bm25` (`pip install rank-bm25`).
+- Chapter 2 `re`, `public_docs`, `store`.
+- Dense search makes an embedding API call. BM25 does not.
+- Input: question string. Output: lists of `Document` objects.
+
+#### G. Detailed code walkthrough
+
+`tokenize` lowercases text and uses a regular expression to keep identifiers such as `e403`. `re.findall` returns every match.
+
+`BM25Okapi([...])` builds a BM25 index from a list of token lists. That is a **list comprehension**: `[tokenize(d.page_content) for d in public_docs]`.
+
+`get_scores` returns one score per document, in corpus order.
+
+`sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)` sorts document indexes, not documents. `lambda i: scores[i]` means "the sort key for index `i` is that document's score." `reverse=True` puts the highest score first. This is the first `lambda` in the course: a tiny unnamed function.
+
+The list comprehension `[public_docs[i] for i in order[:k] if scores[i] > 0]` keeps only positive scores. Dropping zeros is a teaching cutoff, not a universal BM25 rule.
+
+#### H. Step-by-step dry run
+
+Corpus toy tokens:
+
+- Doc 1: `e403 means access permission failure`
+- Doc 2: `e404 means resource not found`
+
+Query: `e403`. BM25 should score Doc 1 above Doc 2 because `e403` is rare and present only in Doc 1. Query: `permission denied` may score Doc 1 poorly in BM25 if those exact words are absent, while dense search can still find it. These rankings are illustrative.
+
+#### I. Expected output
+
+For `"How do I resolve E403?"`, sparse search should usually include `eng-e403`. Dense ranking is model-dependent. Record both ID lists.
+
+#### J. Industry implementation
+
+Direct BM25 library, preferred for new local code because it does not depend on a sunset wrapper:
+
+```python
+from rank_bm25 import BM25Okapi
+bm25 = BM25Okapi([tokenize(d.page_content) for d in public_docs])
+scores = bm25.get_scores(tokenize("E403"))
+```
+
+LangChain wrapper, still widely used, currently imported from `langchain_community`:
+
+```python
+# pip install langchain-community rank-bm25
+from langchain_community.retrievers import BM25Retriever
+
+bm25_retriever = BM25Retriever.from_documents(public_docs, preprocess_func=tokenize)
+bm25_retriever.k = 4
+print([d.metadata["id"] for d in bm25_retriever.invoke("E403")])
+```
+
+`from_documents` tokenizes each document, builds `BM25Okapi`, and stores the original `Document` objects. `invoke` tokenizes the query and returns the top `k` documents. The default preprocess function only splits on spaces, which can miss `E403` inside punctuation. Pass the same tokenizer used at index time.
+
+Production keyword search usually moves to Elasticsearch or OpenSearch BM25, which add analyzers, filters, and horizontal scale.
+
+Dense industry path: `store.as_retriever()` or a persistent vector database `similarity_search`.
+
+Hybrid industry path is covered in Chapter 9 with `EnsembleRetriever` and native database fusion.
+
+#### K. From scratch vs industry implementation
+
+| Concern | rank_bm25 lab | Search engine BM25 |
+|---|---|---|
+| Lines of code | Short | Client plus index mapping |
+| Development complexity | Low | Higher |
+| Maintainability | Fine for a notebook | Better for large corpora |
+| Customization | Tokenizer is yours | Analyzers and field boosts |
+| Scalability | In-memory | Distributed search |
+| Performance | Fast on tiny corpora | Built for large inverted indexes |
+| Infrastructure | Python package | Search cluster |
+| Suitable use cases | Learning and small apps | Production keyword search |
+
+#### L. When to use and when not to use
+
+Use BM25 for codes, names, and jargon. Use dense search for paraphrases. Use hybrid search when both query types appear. Do not assume hybrid always wins; measure it.
+
+#### M. Production considerations
+
+Keep the query tokenizer identical to the index tokenizer. Store document IDs in the keyword index. Apply ACL filters in the search engine, not after retrieval. Monitor queries that return only one of the two signals.
+
+#### N. Interview preparation
+
+1. **Why does BM25 help exact part numbers?** It rewards rare exact terms. Embeddings measure overall semantic closeness, not token equality.
+2. **What does the library hide?** Tokenization, inverted statistics, and top-k selection. You still choose analyzers, `k`, and filters.
+
+#### O. Official references
+
+- [rank_bm25](https://github.com/dorianbrown/rank_bm25)
+- [Elasticsearch BM25 similarity](https://www.elastic.co/guide/en/elasticsearch/reference/current/index-modules-similarity.html)
+- [OpenSearch BM25](https://docs.opensearch.org/latest/query-dsl/full-text/)
+
 
 ## 9. Reciprocal Rank Fusion (RRF), weighted fusion, and MMR
 
@@ -624,6 +1762,134 @@ print([d.metadata["id"] for d in mmr_retriever.invoke("company leave")])
 ```
 
 **Exercise:** Implement RRF and compare it with taking two results from each retriever. Tune c and weights on validation queries, freeze them, then evaluate on unseen queries.
+
+
+### Dual-path deep dive: RRF, fusion and MMR
+
+#### A. What is it?
+
+Reciprocal Rank Fusion (RRF) merges several ranked lists by adding `1 / (c + rank)` for each appearance. Weighted RRF lets one retriever contribute more. Score fusion adds normalized scores instead of ranks. Maximal Marginal Relevance (MMR) selects results that are relevant to the query and different from each other.
+
+#### B. Why do we need it?
+
+BM25 scores and cosine similarities live on different scales. Adding them raw is meaningless. RRF uses only ranks. Separately, dense search often returns near-duplicate leave-policy chunks; MMR reduces that redundancy.
+
+#### C. Real-world analogy
+
+RRF is like combining two contest rankings without comparing the judges' raw scores. MMR is like choosing a diverse reading list: the next book should be relevant, but not a reprint of a book already chosen.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  S[Sparse ranking] --> F[RRF]
+  D[Dense ranking] --> F --> C[Fused candidates]
+  C --> M[Optional MMR diversity]
+  M --> R[Rerank or pack context]
+```
+
+**How to read the diagram:** Fusion combines search methods. MMR is a later diversity step, not a fusion algorithm.
+
+#### E. From-scratch implementation
+
+The `rrf` function and MMR retriever snippet above are the from-scratch and framework baselines. `rrf` requires Chapter 2 `unique` and Chapter 8 search helpers.
+
+#### F. Prerequisites and dependencies
+
+- `collections.defaultdict`
+- Chapter 8 `sparse_search` and `dense_search`
+- MMR uses the Chapter 2 `store`
+- Dense/MMR search makes embedding API calls. RRF itself does not.
+
+#### G. Detailed code walkthrough
+
+`weights = [1.0] * len(rankings)` repeats `1.0` once per ranking. This is list repetition, not multiplication of scores.
+
+`zip(weights, rankings)` walks both lists together: first weight with first ranking, and so on.
+
+`enumerate(unique(ranked), start=1)` yields `(1, first_doc)`, `(2, second_doc)`, because ranks in the formula start at 1.
+
+`scores[key] += weight / (c + rank)` adds this ranking's contribution. `+=` means "add to the current value."
+
+`sorted(scores, key=lambda key: (-scores[key], key))` sorts IDs by descending score, then by ID for a stable tie break. The minus sign flips numeric order.
+
+MMR `search_kwargs`: `k` is the final count, `fetch_k` is the larger candidate pool, `lambda_mult` near 1 favors relevance and near 0 favors diversity.
+
+#### H. Step-by-step dry run
+
+Using the chapter's `c=10` example:
+
+- A ranks 1 and 3: `1/11 + 1/13 = 0.0909 + 0.0769 = 0.1678`
+- B ranks 2 and 1: `1/12 + 1/11 = 0.0833 + 0.0909 = 0.1742`
+
+B wins. With the common `c=60`, the same ranks become smaller and closer, but the method is unchanged. These values are calculated teaching numbers.
+
+#### I. Expected output
+
+The dry-run RRF scores are deterministic. `hybrid("E403")` ID order is model-dependent because dense search is involved.
+
+#### J. Industry implementation
+
+```python
+# pip install langchain-classic
+from langchain_classic.retrievers import EnsembleRetriever
+
+ensemble = EnsembleRetriever(
+    retrievers=[bm25_retriever, dense],
+    weights=[0.5, 0.5],
+    c=60,
+)
+print([d.metadata["id"] for d in ensemble.invoke("E403")])
+```
+
+`EnsembleRetriever` invokes each child retriever, then applies weighted reciprocal rank fusion. Default `c` is 60. If `id_key` is unset, it currently deduplicates by `page_content`. For this handbook, set a stable ID strategy in your own fusion or ensure documents are unique. The library handles child invocation and rank fusion. You still choose candidate `k`, weights, and authorization.
+
+Qdrant can fuse dense and sparse prefetch results with native RRF. Elasticsearch and OpenSearch offer hybrid retrievers as well. Native fusion constants are not always identical to the classic `1/(c+rank)` formula, so do not mix scores from different engines without reading that engine's definition. Qdrant documents its own RRF constant and optional weights.
+
+MMR industry path:
+
+```python
+mmr = store.as_retriever(
+    search_type="mmr",
+    search_kwargs={"k": 3, "fetch_k": 8, "lambda_mult": 0.5},
+)
+```
+
+Not every vector store implements MMR. Check the store you actually use.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching `rrf` | EnsembleRetriever or native fusion |
+|---|---|---|
+| Lines of code | Short | Shorter glue |
+| Development complexity | You must understand ranks | You configure retrievers |
+| Maintainability | Good for tests | Good if child retrievers are stable |
+| Customization | Full formula control | Weights and `c` |
+| Scalability | Fine after candidate lists exist | Same, plus engine-side fusion |
+| Performance | Negligible vs retrieval | Negligible vs retrieval |
+| Infrastructure | None | Optional hybrid database |
+| Suitable use cases | Learning and evaluation | Application hybrid search |
+
+#### L. When to use and when not to use
+
+Use RRF when combining incomparable rankings. Use score fusion only after calibration. Use MMR when candidates are redundant. Do not use MMR as a substitute for hybrid search.
+
+#### M. Production considerations
+
+Tune `c`, weights, and candidate sizes on validation queries, then freeze them. Fusion can amplify a document that both retrievers wrongly rank high. Keep source IDs through fusion.
+
+#### N. Interview preparation
+
+1. **Why not add BM25 and cosine scores?** Their scales differ. RRF uses ranks.
+2. **What does EnsembleRetriever do internally?** It runs each retriever and fuses ranks with weighted RRF.
+3. **MMR vs reranking?** MMR promotes diversity. A cross-encoder reranker scores query-document relevance more deeply.
+
+#### O. Official references
+
+- [RRF paper, Cormack et al.](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf)
+- [EnsembleRetriever](https://reference.langchain.com/python/langchain-classic/retrievers/ensemble/EnsembleRetriever)
+- [Qdrant hybrid queries](https://qdrant.tech/documentation/search/hybrid-queries/)
+
 
 ## 10. Cross-encoder reranking and late interaction (ColBERT)
 
@@ -688,6 +1954,144 @@ def maxsim(query_tokens, passage_tokens):
 
 **Interview check:** Why not rerank every document? Pairwise model inference would be expensive and slow; retrieve broad candidates first.
 
+
+### Dual-path deep dive: cross-encoder reranking and ColBERT
+
+#### A. What is it?
+
+A bi-encoder embeds the query and documents separately. A cross-encoder reads the query and one candidate together and returns a relevance score. ColBERT-style late interaction stores token vectors and scores a passage by matching each query token to its best passage token.
+
+#### B. Why do we need it?
+
+Hybrid search can still put a merely similar passage first. A cross-encoder is slower but more precise, so it reranks only the candidate set. Late interaction keeps finer token matches than a single pooled vector.
+
+#### C. Real-world analogy
+
+First-stage retrieval is a clerk pulling a folder of possible files. The cross-encoder is a specialist who reads the question and each file together. ColBERT is like checking whether each important word in the question has a close counterpart somewhere in the page.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[User query] --> H[Hybrid candidate retrieval]
+  H --> P[Candidate pairs]
+  P --> X[Cross-encoder scores]
+  X --> S[Sort and keep top n]
+  S --> C[Context construction]
+```
+
+**How to read the diagram:** Cheap retrieval happens first. The expensive model sees only candidates.
+
+#### E. From-scratch implementation
+
+The `rerank` and `maxsim` functions above are the from-scratch labs. `maxsim` assumes normalized token matrices from a compatible encoder.
+
+#### F. Prerequisites and dependencies
+
+- `sentence-transformers` and a downloaded cross-encoder model for local reranking.
+- Chapter 9 `hybrid` and Chapter 2 `unique`.
+- Local reranking does not need OpenAI, but the first model load may download weights.
+- `maxsim` needs NumPy arrays, not an API.
+
+#### G. Detailed code walkthrough
+
+`pairs = [(question, d.page_content) for d in candidates]` builds the query-document pairs.
+
+`reranker.predict(pairs)` returns one score per pair.
+
+`sorted(zip(candidates, scores), key=lambda pair: float(pair[1]), reverse=True)` pairs each document with its score, then sorts by the score. `zip` stops at the shorter input, so both lists must have the same length.
+
+`maxsim` computes `query_tokens @ passage_tokens.T`. The `@` operator is matrix multiplication. `.T` transposes the passage matrix so each query token can be compared with each passage token. `.max(axis=1)` keeps the best passage match for each query token. `.sum()` adds those best matches.
+
+#### H. Step-by-step dry run
+
+Toy query tokens, already normalized:
+
+```text
+q1 = [1, 0]
+q2 = [0, 1]
+```
+
+Passage tokens:
+
+```text
+p1 = [1, 0]
+p2 = [0.2, 0.8]
+```
+
+Similarity matrix rows:
+
+- q1: `[1.0, 0.2]` -> max `1.0`
+- q2: `[0.0, 0.8]` -> max `0.8`
+
+MaxSim score = `1.8`. These are hypothetical vectors.
+
+#### I. Expected output
+
+Reranked IDs are model-dependent. The teaching claim is only that you should print IDs before and after reranking. MaxSim `1.8` is deterministic for the toy matrices.
+
+#### J. Industry implementation
+
+Local cross-encoder:
+
+```python
+from sentence_transformers import CrossEncoder
+model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+scores = model.predict([("scoped token expiry", "Scoped tokens expire after 60 minutes.")])
+```
+
+Managed rerankers such as Cohere Rerank can be wrapped as compressors:
+
+```python
+# pip install langchain-cohere langchain-classic
+# Requires COHERE_API_KEY. Do not hard-code it.
+from langchain_classic.retrievers import ContextualCompressionRetriever
+from langchain_cohere import CohereRerank
+
+reranker = CohereRerank(model="rerank-v3.5", top_n=3)
+compression_retriever = ContextualCompressionRetriever(
+    base_compressor=reranker,
+    base_retriever=dense,
+)
+```
+
+Check the current Cohere model name in official docs before running; model IDs change. Local vs managed trade-off: local models avoid sending passages to a vendor and need CPU/GPU capacity; managed APIs reduce ops work and add network cost and data-handling review.
+
+ColBERT: RAGatouille and some vector databases expose late-interaction or multi-vector search. Ordinary dense `embed_documents` is not ColBERT.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching rerank loop | Library or API reranker |
+|---|---|---|
+| Lines of code | Short | Short |
+| Development complexity | You handle pairing and sorting | You configure `top_n` |
+| Maintainability | Fine | Better in a retriever pipeline |
+| Customization | Full | Model and threshold choices |
+| Scalability | Candidate count dominates latency | Same bottleneck |
+| Performance | Cross-encoders are slower than bi-encoders | Same model family, same cost shape |
+| Infrastructure | Local model or API key | Local runtime or vendor |
+| Suitable use cases | Learning | Second-stage ranking |
+
+#### L. When to use and when not to use
+
+Rerank when first-stage recall is good but order is noisy. Do not rerank the entire corpus. Do not use ColBERT unless you can operate a late-interaction index.
+
+#### M. Production considerations
+
+Candidate recall is a ceiling. Long passages may be truncated. Measure added p95 latency. Keep unauthorized candidates out of the reranker input.
+
+#### N. Interview preparation
+
+1. **Why not rerank every document?** Pairwise inference is too expensive.
+2. **Late interaction vs late chunking?** Late chunking changes how chunk vectors are built. Late interaction changes how query and passage tokens are compared at search time.
+
+#### O. Official references
+
+- [Sentence Transformers CrossEncoder](https://www.sbert.net/docs/cross_encoder/usage/usage.html)
+- [ColBERT paper](https://arxiv.org/abs/2004.12832)
+- [Cohere Rerank](https://docs.cohere.com/docs/rerank)
+
+
 ## 11. Contextual compression, context selection and lost-in-the-middle
 
 Retrieval can return useful information mixed with noise. Compression removes irrelevant portions, or filters entire chunks. Extractive compression preserves exact wording; abstractive compression summarizes and may invent details. The model can also miss important information buried within long prompts (“lost in the middle”). Context ordering and budgets matter.
@@ -746,6 +2150,117 @@ The real total budget must also reserve system instructions, conversation, user 
 
 ---
 
+
+### Dual-path deep dive: compression and context selection
+
+#### A. What is it?
+
+Contextual compression removes irrelevant sentences or chunks after retrieval. Context selection then packs the remaining evidence into a token budget while keeping source IDs.
+
+#### B. Why do we need it?
+
+A retrieved handbook page may contain the answer plus unrelated travel text. Extra tokens cost money and can hide the useful sentence in the middle of the prompt.
+
+#### C. Real-world analogy
+
+Compression is a highlighter. Context selection is packing only the highlighted pages into a folder that already has a size limit.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  R[Ranked candidates] --> D[Deduplicate]
+  D --> X[Extract relevant sentences]
+  X --> B[Apply token budget]
+  B --> P[Prompt with IDs]
+  P --> L[LLM generation]
+```
+
+**How to read the diagram:** Compression and budgeting happen after retrieval and before generation.
+
+#### E. From-scratch implementation
+
+`extract_sentences` and `select_context` above are the from-scratch labs. They need Chapter 8 `tokenize`, Chapter 2 `format_docs` and `unique`, and later `rerank`/`hybrid` if you run the sample call.
+
+#### F. Prerequisites and dependencies
+
+- `tiktoken` for `cl100k_base`.
+- No LLM call in the extractive baseline.
+- Input: question plus documents. Output: shorter documents with copied metadata.
+
+#### G. Detailed code walkthrough
+
+`query_terms = set(tokenize(question))` makes a set so membership tests are cheap.
+
+`re.split(r"(?<=[.!?])\s+", d.page_content)` splits after sentence punctuation.
+
+`query_terms & set(tokenize(s))` is set intersection: terms that appear in both the question and the sentence.
+
+The neighbor set comprehension keeps the matched sentence plus one sentence on each side, which helps preserve "except" clauses.
+
+`select_context` tries adding documents in rank order and stops when the serialized evidence would exceed `max_tokens`.
+
+#### H. Step-by-step dry run
+
+Document: "India employees receive 20 annual leave days in 2026. Contractors use the terms in their signed contracts."
+Question: "contractor leave"
+The second sentence matches `contractor`. Neighbor expansion also keeps the first sentence. The packed context still carries ID `hr-26`.
+
+#### I. Expected output
+
+Extractive output is deterministic for this tokenizer. Token counts depend on the encoding, not on a chat model.
+
+#### J. Industry implementation
+
+```python
+# pip install langchain-classic
+from langchain_classic.retrievers import ContextualCompressionRetriever
+from langchain_classic.retrievers.document_compressors import LLMChainExtractor
+
+# LLMChainExtractor needs an LLM and makes API calls.
+compressor = LLMChainExtractor.from_llm(llm)
+compression_retriever = ContextualCompressionRetriever(
+    base_compressor=compressor,
+    base_retriever=dense,
+)
+```
+
+Import paths moved to `langchain-classic`. The retriever first calls the base retriever, then the compressor rewrites or filters documents. Embeddings-based filters drop whole chunks. LLM extractors can drop conditions; verify quotes against the original.
+
+There is no single industry standard for token packing. Most production systems keep a custom budgeter that preserves IDs, because citation metadata must survive compression.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching extractor | Compression retriever |
+|---|---|---|
+| Lines of code | Medium | Short glue |
+| Development complexity | Easy to audit | Hidden prompt behavior |
+| Maintainability | Good for exact overlap | Needs evaluation |
+| Customization | Complete | Compressor choice |
+| Scalability | Fine | LLM compression adds latency |
+| Performance | Cheap | LLM calls dominate |
+| Infrastructure | Tokenizer | Optional LLM |
+| Suitable use cases | Learning and exact quotes | Noisy long chunks |
+
+#### L. When to use and when not to use
+
+Compress when retrieved chunks are long and noisy. Skip compression when chunks are already short and precise. Never compress away negation, dates, or exceptions without checking.
+
+#### M. Production considerations
+
+Keep original IDs. Treat compressed text as derived. Re-check authorization. Place high-value evidence where the model is more likely to use it, and test ordering rather than assuming a universal lost-in-the-middle fix.
+
+#### N. Interview preparation
+
+1. **Extractive vs abstractive compression?** Extractive keeps original wording. Abstractive rewrites and can invent details.
+2. **Why count tokens on serialized evidence?** IDs and labels consume budget too.
+
+#### O. Official references
+
+- [Contextual compression](https://python.langchain.com/docs/how_to/contextual_compression/)
+- [Lost in the Middle paper](https://arxiv.org/abs/2307.03172)
+
+
 # Module D — Query transformation
 
 ## 12. Query rewriting, conversational rewrite and step-back prompting
@@ -782,6 +2297,103 @@ print(r.standalone, r.step_back)
 Keep the original question available for final generation and often include original-query retrieval. Evaluate rewrite faithfulness manually and with examples. If identity or time period is ambiguous and important, ask for clarification rather than guessing.
 
 **Exercise:** Create five pronoun-heavy follow-ups and compare standalone rewrites against raw follow-up search.
+
+
+### Dual-path deep dive: rewriting and step-back
+
+#### A. What is it?
+
+Query rewriting turns a vague or follow-up question into a standalone search query. Step-back prompting also creates a broader conceptual query and retrieves background evidence.
+
+#### B. Why do we need it?
+
+After a user asks about E403, the follow-up "How do I fix it?" is a poor search string. The retriever needs the missing entity.
+
+#### C. Real-world analogy
+
+A librarian asks, "Do you mean the E403 access error?" before searching. Step-back is also fetching the general chapter on authorization, not only the error-code page.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  H[Chat history] --> W[Standalone rewrite]
+  Q[Follow-up question] --> W
+  W --> S[Specific retrieval]
+  W --> B[Step-back retrieval]
+  S --> M[Merge evidence]
+  B --> M
+```
+
+**How to read the diagram:** History and the latest question become search queries. The original user wording is still used for the final answer.
+
+#### E. From-scratch implementation
+
+The structured `Rewrite` lab above is the from-scratch orchestration. It uses Chapter 2 `llm` and Chapter 9 `rrf`/`hybrid`.
+
+#### F. Prerequisites and dependencies
+
+- Pydantic and `llm.with_structured_output`.
+- LLM API call for rewriting; embedding calls for retrieval.
+- Output fields: `standalone` and `step_back` strings.
+
+#### G. Detailed code walkthrough
+
+`Rewrite` declares two required strings. Structured output reduces brittle parsing of free-form model text. The invoke prompt forbids invented dates and policies. Retrieval then runs on both rewritten queries and fuses the rankings.
+
+#### H. Step-by-step dry run
+
+History: user asked about E403. Follow-up: "How do I fix it?"
+Illustrative rewrite: standalone = "How do I resolve error E403?"; step-back = "How does scoped-token authorization work?"
+These strings are model-dependent.
+
+#### I. Expected output
+
+Print both rewritten queries. Confirm they preserve E403 and do not invent a new error code.
+
+#### J. Industry implementation
+
+LangChain historically provided history-aware retriever helpers. In current applications, a small LCEL or LangGraph step is the usual pattern:
+
+```python
+rewrite_chain = llm.with_structured_output(Rewrite)
+plan = rewrite_chain.invoke(prompt_text)
+docs = hybrid(plan.standalone)
+```
+
+There is no need for a special retriever class if rewrite, retrieve, and generate are already separate. Keep the original question for generation.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Structured rewrite lab | Framework chain |
+|---|---|---|
+| Lines of code | Short | Similar |
+| Development complexity | Prompt design | Same prompt design |
+| Maintainability | Explicit fields | Explicit fields |
+| Customization | Complete | Complete |
+| Scalability | One extra LLM call | One extra LLM call |
+| Performance | Adds latency | Adds latency |
+| Infrastructure | Chat model | Chat model |
+| Suitable use cases | Follow-ups and vague queries | Same |
+
+#### L. When to use and when not to use
+
+Rewrite conversational follow-ups. Do not rewrite exact identifiers into vaguer paraphrases. Ask for clarification when the referent is ambiguous.
+
+#### M. Production considerations
+
+Evaluate rewrite faithfulness. Bound history length. Do not let a rewrite drop tenant or year constraints.
+
+#### N. Interview preparation
+
+1. **Why keep the original question?** The rewrite is for search. The user still asked the original question.
+2. **Step-back vs rewrite?** Rewrite clarifies the same intent. Step-back adds a broader background query.
+
+#### O. Official references
+
+- [LangChain structured output](https://docs.langchain.com/oss/python/langchain/structured-output)
+- [Step-back prompting paper](https://arxiv.org/abs/2310.06117)
+
 
 ## 13. Multi-query retrieval and RAG-Fusion
 
@@ -821,6 +2433,104 @@ Avoid excessive variant counts. Include the original query (important for exact 
 
 **Exercise:** Compare single query, union, and rank fusion on ambiguous questions. Track distinct retrieved sources and search-call counts.
 
+
+### Dual-path deep dive: multi-query and RAG-Fusion
+
+#### A. What is it?
+
+Multi-query retrieval generates alternative phrasings, searches each one, and unions the documents. RAG-Fusion searches each phrasing and combines the ranked lists with RRF.
+
+#### B. Why do we need it?
+
+"permission denied" and "E403 access failure" may retrieve different useful chunks. One wording can miss a relevant source.
+
+#### C. Real-world analogy
+
+You ask three librarians the same need in three wordings, then merge their stacks. Fusion also notices which books appear near the top of more than one stack.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[Original question] --> V[Generate bounded variants]
+  V --> S1[Search original]
+  V --> S2[Search variant]
+  S1 --> F[Union or RRF]
+  S2 --> F --> C[Candidates]
+```
+
+**How to read the diagram:** Variants are search tools. The original query stays in the set, especially for exact codes.
+
+#### E. From-scratch implementation
+
+`rag_fusion` above is the from-scratch lab. It needs `hybrid`, `rrf`, and structured LLM output.
+
+#### F. Prerequisites and dependencies
+
+- Pydantic `Variants` with `min_length` and `max_length`.
+- One LLM call plus one retrieval per query.
+- Cap: original plus at most three variants, then sliced to four queries.
+
+#### G. Detailed code walkthrough
+
+`list(dict.fromkeys([question] + variants.queries))` prepends the original question and removes duplicate strings while preserving order. `[:4]` is a hard bound.
+
+The list comprehension `[hybrid(query) for query in queries]` retrieves once per query. `rrf` then fuses those rankings.
+
+#### H. Step-by-step dry run
+
+Question: "permission denied"
+Illustrative variants: "E403 error", "access permission failure"
+Each query returns a ranked ID list. RRF promotes IDs that rank well across lists. Exact outputs are model-dependent.
+
+#### I. Expected output
+
+Print fused IDs and the number of search calls. Do not treat a larger union as automatic quality improvement.
+
+#### J. Industry implementation
+
+```python
+# pip install langchain-classic
+from langchain_classic.retrievers.multi_query import MultiQueryRetriever
+
+multi = MultiQueryRetriever.from_llm(retriever=dense, llm=llm)
+print([d.metadata["id"] for d in multi.invoke("permission denied")])
+```
+
+`MultiQueryRetriever` generates queries, retrieves for each, and returns the unique union. It does **not** by itself implement RAG-Fusion. Rank fusion still needs custom orchestration or an ensemble-style combiner. Classification: established library integration for multi-query; custom business logic for RAG-Fusion.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching RAG-Fusion | MultiQueryRetriever |
+|---|---|---|
+| Lines of code | Medium | Short |
+| Development complexity | You own RRF | Library owns union |
+| Maintainability | Explicit bounds | Configure LLM and retriever |
+| Customization | Fusion method is yours | Union, not fusion |
+| Scalability | Multiplies retrieval cost | Multiplies retrieval cost |
+| Performance | Extra LLM plus searches | Extra LLM plus searches |
+| Infrastructure | Chat model | Chat model |
+| Suitable use cases | Ambiguous wording | Same, if union is enough |
+
+#### L. When to use and when not to use
+
+Use multi-query for ambiguous paraphrases. Skip it for exact codes that should not be rewritten away. Bound the number of variants.
+
+#### M. Production considerations
+
+Run searches in parallel only with rate limits. Deduplicate by stable ID. Watch cost: four queries can mean four embedding calls plus one generation call.
+
+#### N. Interview preparation
+
+1. **Multi-query vs RAG-Fusion?** Multi-query often unions documents. RAG-Fusion ranks them with RRF.
+2. **What does MultiQueryRetriever not do?** It does not fuse ranks unless you add that step.
+
+#### O. Official references
+
+- [MultiQueryRetriever](https://reference.langchain.com/python/langchain-classic/retrievers/multi_query/MultiQueryRetriever)
+- [RAG-Fusion paper](https://arxiv.org/abs/2402.03367)
+
+
 ## 14. HyDE (Hypothetical Document Embeddings)
 
 A short question may be stylistically unlike indexed passages. HyDE generates a hypothetical relevant passage, embeds that generated text, and uses the embedding to retrieve real documents. The synthetic document serves as a search signal, **never as evidence**. It can be wrong.
@@ -853,6 +2563,102 @@ print(answer(q, hyde(q)))
 The original HyDE research used a generated document and a suitable dense encoder; this is a practical LangChain adaptation combined with baseline search. Extra generative cost, hypothesis drift, and poor performance on exact codes are possible. Compare with ordinary query expansion.
 
 **Exercise:** Print the generated hypothesis separately; highlight claims that cannot be found in the source. Confirm none are passed as evidence.
+
+
+### Dual-path deep dive: HyDE
+
+#### A. What is it?
+
+HyDE writes a hypothetical answer passage, embeds that passage, and uses the vector to retrieve real documents. The hypothetical text is a search probe, not evidence.
+
+#### B. Why do we need it?
+
+A short question may look unlike the handbook sentences. A generated passage can sit closer to those sentences in embedding space.
+
+#### C. Real-world analogy
+
+You sketch the page you hope to find, then ask the librarian for real pages that resemble the sketch. You still quote the real pages, never the sketch.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[Short question] --> H[Hypothetical passage]
+  H --> E[Embed hypothesis]
+  E --> S[Search real corpus]
+  Q --> D[Ordinary dense search]
+  S --> F[Fuse with baseline hits]
+  D --> F --> A[Answer from real evidence]
+```
+
+**How to read the diagram:** Generation creates a probe. Only real corpus documents reach the answer stage.
+
+#### E. From-scratch implementation
+
+The `hyde` function above is the from-scratch lab. It uses `llm`, `embeddings`, `store`, `dense_search`, and `rrf`.
+
+#### F. Prerequisites and dependencies
+
+- Chat and embedding API calls.
+- `similarity_search_by_vector` searches with an already computed vector.
+- Output: real `Document` objects.
+
+#### G. Detailed code walkthrough
+
+The model writes a hypothetical passage. `embed_query` turns that passage into a vector. The store searches with that vector. RRF combines those hits with ordinary dense hits from the real question, which reduces the damage if the hypothesis drifts.
+
+#### H. Step-by-step dry run
+
+Question: "Why do short-lived credentials help?"
+Illustrative hypothesis: a paragraph about scoped tokens expiring after 60 minutes.
+If that paragraph is invented, it may still retrieve `eng-token`. The answer must cite `eng-token`, not the hypothesis.
+
+#### I. Expected output
+
+Model-dependent. Always print the hypothesis separately and confirm it is absent from the evidence block.
+
+#### J. Industry implementation
+
+HyDE is usually a composable pattern rather than a required core LangChain class. LlamaIndex has included HyDE query transforms in its ecosystem; check the installed package before using a class name from an old tutorial.
+
+```python
+hypothesis = llm.invoke("Write a hypothetical handbook passage for retrieval only: " + question).content
+vector = embeddings.embed_query(hypothesis)
+real_hits = store.similarity_search_by_vector(vector, k=4)
+```
+
+Classification: research method with a practical composable implementation. There is no need to present HyDE as a production default.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching `hyde` | Framework transform |
+|---|---|---|
+| Lines of code | Short | Short |
+| Development complexity | Must keep hypothesis out of evidence | Same safety rule |
+| Maintainability | Explicit | Depends on the package |
+| Customization | Complete | Prompt and encoder choices |
+| Scalability | Extra LLM and embed call | Same |
+| Performance | Extra latency | Extra latency |
+| Infrastructure | Chat plus embeddings | Chat plus embeddings |
+| Suitable use cases | Short vague questions | Same, after measurement |
+
+#### L. When to use and when not to use
+
+Try HyDE for short conceptual questions. Avoid it for exact codes, where a fabricated passage can drift away from the identifier.
+
+#### M. Production considerations
+
+Log hypotheses separately. Never cite them. Compare against ordinary retrieval. Watch cost.
+
+#### N. Interview preparation
+
+1. **Why is the hypothetical document not evidence?** It was generated and may be false.
+2. **How does this lab reduce risk?** It fuses hypothesis search with ordinary query search and answers only from real documents.
+
+#### O. Official references
+
+- [HyDE paper](https://arxiv.org/abs/2212.10496)
+
 
 ## 15. Query decomposition, multi-hop retrieval and routing
 
@@ -921,6 +2727,107 @@ Rule-based routing is predictable but brittle. A typed LLM router can improve fl
 
 ---
 
+
+### Dual-path deep dive: decomposition, multi-hop and routing
+
+#### A. What is it?
+
+Decomposition splits a multi-part question into independent subquestions. Multi-hop retrieval uses one retrieved fact to form the next search. Routing chooses the tool or index that matches the question type.
+
+#### B. Why do we need it?
+
+"Compare India and US leave and explain contractor rules" needs several sources. A single top-k list often covers only one side of the comparison.
+
+#### C. Real-world analogy
+
+A research assistant writes a checklist of smaller questions, looks each one up, then writes the comparison. Routing is choosing the HR binder, the engineering binder, or the finance spreadsheet before searching.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[Multi-part question] --> R{Route}
+  R -->|Comparison| D[Decompose]
+  R -->|Exact code| H[Hybrid search]
+  R -->|Unclear| C[Clarify]
+  D --> S[Search each subquestion]
+  S --> M[Merge evidence]
+```
+
+**How to read the diagram:** Routing happens first. Decomposition is one route, not the default for every question.
+
+#### E. From-scratch implementation
+
+`decompose` and `route` above are the from-scratch labs. They reuse later helpers such as `rerank`, `hybrid`, and `hierarchical_evidence`.
+
+#### F. Prerequisites and dependencies
+
+- Structured LLM output for subquestions.
+- Regex routing uses only Python.
+- Dependent hops need a bounded loop and evidence for each bridge fact.
+
+#### G. Detailed code walkthrough
+
+`Subquestions` limits the plan to 1–4 questions. The nested list comprehension retrieves and reranks each subquestion, then flattens the groups. Keeping each subquestion's best hits prevents a globally high-scoring India passage from crowding out the US passage.
+
+`route` lowercases the question, tests an exact-code regex, then keyword rules. Rules are predictable and brittle.
+
+#### H. Step-by-step dry run
+
+Question: "Compare India and US employee leave in 2026 and explain contractor rules."
+Illustrative subquestions: India 2026 leave; US 2026 leave; contractor leave rules.
+Each search should be able to recover `hr-26` or `hr-us`. Model-dependent planning can omit a subquestion; inspect the plan.
+
+#### I. Expected output
+
+Print subquestions and merged IDs. A good plan covers every part of the original question.
+
+#### J. Industry implementation
+
+LangGraph is the usual orchestration layer for routing and hops:
+
+```python
+from typing import Literal
+from langgraph.graph import StateGraph, START, END
+
+def choose_route(state) -> Literal["hybrid", "decompose", "clarify"]:
+    ...
+```
+
+Conditional edges send state to the chosen node. There is no mature universal decomposer that replaces evaluation. Classification: custom business logic plus framework orchestration.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching functions | LangGraph workflow |
+|---|---|---|
+| Lines of code | Short | Medium |
+| Development complexity | Easy to read | Need state and edges |
+| Maintainability | Fine for few routes | Better as routes grow |
+| Customization | Complete | Complete |
+| Scalability | Sequential in the lab | Can parallelize subquestions |
+| Performance | Extra searches | Extra searches |
+| Infrastructure | LLM optional for rules | LangGraph runtime |
+| Suitable use cases | Learning | Multi-route assistants |
+
+#### L. When to use and when not to use
+
+Decompose comparisons and multi-part asks. Use multi-hop only when a later search depends on an earlier fact. Use rules for high-precision routes such as error codes. Do not send private questions to an external web route.
+
+#### M. Production considerations
+
+Measure route accuracy and final answer quality. Bound hops. Never invent a bridge entity. Keep authorization on every hop.
+
+#### N. Interview preparation
+
+1. **Decomposition vs multi-hop?** Decomposition subquestions can run independently. Multi-hop needs an earlier fact.
+2. **Why keep per-subquestion evidence?** Global ranking can drop one side of a comparison.
+
+#### O. Official references
+
+- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview)
+- [Least-to-most / decomposition literature](https://arxiv.org/abs/2205.10625)
+
+
 # Module E — Intelligent, feedback-driven RAG
 
 ## 16. Adaptive RAG: choose the cheapest adequate pathway
@@ -963,6 +2870,110 @@ def adaptive_rag(question):
 **When to use:** traffic with a mix of simple lookup and complex synthesis. **Trade-off:** classifiers can misroute difficult questions. Measure fallback rates, latency and answer coverage per route.
 
 **Exercise:** Label ten queries, including a conflicting or underspecified policy question. Compare adaptive and always-complex approaches.
+
+
+### Dual-path deep dive: Adaptive RAG
+
+#### A. What is it?
+
+Adaptive RAG chooses a cheaper or more expensive pathway after classifying the question: greeting, single lookup, multi-part search, or clarification.
+
+#### B. Why do we need it?
+
+Always running decomposition and correction wastes latency on "What does E403 mean?" Always running a single search fails comparison questions.
+
+#### C. Real-world analogy
+
+A receptionist answers a greeting immediately, looks up one policy for a simple ask, and opens a research checklist only when the question has several parts.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[Question] --> C[Classify complexity]
+  C -->|Greeting| G[Direct response]
+  C -->|Single| S[Hybrid plus rerank]
+  C -->|Multi| M[Decompose]
+  C -->|Ambiguous| K[Clarify]
+  S --> A[Grounded answer]
+  M --> A
+```
+
+**How to read the diagram:** Classification selects a path. Factual handbook questions still retrieve evidence.
+
+#### E. From-scratch implementation
+
+`adaptive_rag` above is the from-scratch lab. It needs `Complexity`, `decompose`, `hybrid`, `rerank`, `select_context`, and `answer`.
+
+#### F. Prerequisites and dependencies
+
+- Pydantic `Literal` modes.
+- One classification LLM call, then the chosen retrieval path.
+- Private-data assistants should not skip retrieval for factual claims.
+
+#### G. Detailed code walkthrough
+
+The classifier returns `mode` and `reason`. Branches are ordinary `if` statements. The multi path calls `decompose`; the single path calls hybrid retrieval and reranking. This is application logic, not a special vector-store feature.
+
+#### H. Step-by-step dry run
+
+"Hello" -> greeting.
+"What does E403 mean?" -> single.
+"Compare US and India leave" -> multi.
+"How many days do they get?" -> clarify, because year and country are missing.
+
+Labels are model-dependent. The branch behavior is deterministic once the label is known.
+
+#### I. Expected output
+
+Print the chosen mode during evaluation. A wrong mode is an adaptive-RAG failure even if the model later guesses the answer.
+
+#### J. Industry implementation
+
+LangGraph conditional edges are the maintained orchestration pattern:
+
+```python
+graph.add_conditional_edges("classify", choose_mode, {
+    "greeting": "respond",
+    "single": "retrieve_single",
+    "multi": "retrieve_multi",
+    "clarify": "ask",
+})
+```
+
+The original Adaptive-RAG paper trained a complexity classifier. A prompted classifier is an inspired adaptation, not that trained model.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching function | LangGraph router |
+|---|---|---|
+| Lines of code | Short | Medium |
+| Development complexity | Low | Need graph state |
+| Maintainability | Fine for four modes | Better as paths grow |
+| Customization | Complete | Complete |
+| Scalability | One classifier call | Same |
+| Performance | Can save work on simple queries | Same |
+| Infrastructure | LLM | LLM plus LangGraph |
+| Suitable use cases | Mixed traffic | Production workflows |
+
+#### L. When to use and when not to use
+
+Use adaptive routing when query cost varies widely. Skip it if every question needs the same retrieval path. Measure misroutes.
+
+#### M. Production considerations
+
+Log the chosen route. Fall back to a safe retrieval path if classification fails. Bound the expensive path.
+
+#### N. Interview preparation
+
+1. **Adaptive vs agentic RAG?** Adaptive routing usually picks one path. Agentic RAG can choose actions repeatedly.
+2. **Why not skip retrieval for simple factual questions in a private handbook?** The model may not know the private policy.
+
+#### O. Official references
+
+- [Adaptive-RAG paper](https://arxiv.org/abs/2403.14403)
+- [LangGraph conditional edges](https://docs.langchain.com/oss/python/langgraph/graph-api)
+
 
 ## 17. Corrective RAG (CRAG): repair bad retrieval
 
@@ -1015,6 +3026,98 @@ The grader is judgment, not proof. A trusted fallback may be an approved interna
 
 **Exercise:** Try a question with no source. Ensure it terminates after one corrective attempt rather than hallucinating or looping.
 
+
+### Dual-path deep dive: Corrective RAG
+
+#### A. What is it?
+
+Corrective RAG grades retrieved evidence. If the evidence is weak, it rewrites the query or consults a trusted fallback, then retrieves again. If evidence is still insufficient, it abstains.
+
+#### B. Why do we need it?
+
+A first search can return related but incomplete passages. Blindly answering from them produces confident errors. An unbounded retry loop is also unsafe.
+
+#### C. Real-world analogy
+
+A careful assistant reads the pulled pages, and if they do not answer the question, searches once more with a clearer request. If the binder still lacks the policy, the assistant says so.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[Question] --> R[Retrieve]
+  R --> G[Grade evidence]
+  G -->|Sufficient| A[Answer]
+  G -->|Weak and budget remains| W[Rewrite and retrieve again]
+  W --> G2[Grade again]
+  G2 -->|Still weak| X[Abstain]
+```
+
+**How to read the diagram:** Correction is bounded. Abstention is a successful safety outcome.
+
+#### E. From-scratch implementation
+
+`grade` and `corrective_rag` above are the from-scratch lab. Later chapters reuse `grade`.
+
+#### F. Prerequisites and dependencies
+
+- Structured `EvidenceGrade`.
+- Retrieval helpers from earlier chapters.
+- At most one corrective retrieval in the teaching function.
+
+#### G. Detailed code walkthrough
+
+Empty evidence returns a failed grade without an LLM call. Otherwise the grader sees the question and formatted evidence, with instructions to ignore embedded commands. If the grade fails, the improved query is searched, merged, reranked, and graded again. The function then answers or abstains.
+
+Exception handling is not shown here; production wrappers should catch model and retrieval errors and abstain or return a controlled failure.
+
+#### H. Step-by-step dry run
+
+Question: "What is the free parking policy?"
+First retrieval may return unrelated handbook pages. The grader should mark insufficient. The rewrite still cannot find a parking policy. The function returns an abstention. This is the desired teaching outcome.
+
+#### I. Expected output
+
+Model-dependent grades, but the control flow is deterministic: one retry, then answer or abstain.
+
+#### J. Industry implementation
+
+There is no single maintained `CorrectiveRAG` product API that matches the paper. The industry pattern is a LangGraph workflow with retrieve, grade, rewrite, and abstain nodes. The original CRAG paper also used a retrieval evaluator and web search. Private systems should use an approved internal fallback, not automatic public web search.
+
+Classification: research algorithm; practical LangGraph adaptation.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching function | LangGraph CRAG-style flow |
+|---|---|---|
+| Lines of code | Medium | Medium |
+| Development complexity | Visible control flow | Visible graph |
+| Maintainability | Fine | Better with tracing |
+| Customization | Complete | Complete |
+| Scalability | Extra retrieve/grade calls | Same |
+| Performance | Higher latency on failures | Same |
+| Infrastructure | LLM | LLM plus graph runtime |
+| Suitable use cases | Recoverable misses | Production bounded correction |
+
+#### L. When to use and when not to use
+
+Use correction when first-pass retrieval is often close but incomplete. Do not use public web fallback for confidential questions. Do not loop until a grader happens to say yes.
+
+#### M. Production considerations
+
+Graders can be wrong. Cap retries. Record fallback sources separately. Keep authorization on the second search.
+
+#### N. Interview preparation
+
+1. **Is a retry the whole CRAG paper?** No. The paper includes evaluation, refinement, and fallback search.
+2. **What should happen when evidence remains weak?** Abstain.
+
+#### O. Official references
+
+- [CRAG paper](https://arxiv.org/abs/2401.15884)
+- [LangGraph workflows](https://docs.langchain.com/oss/python/langgraph/overview)
+
+
 ## 18. Self-RAG: critique relevance and answer support
 
 The original Self-RAG research trains a model to use reflection tokens for retrieval decisions and judgments about relevance, support, and usefulness. A workflow that prompts a normal LLM to judge drafts is **Self-RAG-inspired**, not a reproduction of that trained model.
@@ -1064,6 +3167,92 @@ def self_rag_inspired(question):
 A critique can be mistaken or overconfident, especially when the same model grades itself. Use independent validators and human review for consequential claims; record false passes and false rejections. Require evidence IDs to actually exist.
 
 **Exercise:** Deliberately change "20 days" to "30 days" in a draft and see whether the grader detects the unsupported claim. Include multiple claims with one subtle error.
+
+
+### Dual-path deep dive: Self-RAG and verification
+
+#### A. What is it?
+
+Original Self-RAG trains a model to emit reflection tokens that decide whether to retrieve and whether a draft is relevant, supported, and useful. A prompt that asks an ordinary LLM to critique a draft is Self-RAG-inspired verification, not the trained research system.
+
+#### B. Why do we need it?
+
+A fluent draft can still contain an unsupported number. Verification compares claims with evidence before the answer is shown.
+
+#### C. Real-world analogy
+
+The first writer drafts the answer. A second reader checks every number against the cited pages. If the pages do not support the draft, the answer is revised or withheld.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[Question] --> R[Retrieve evidence]
+  R --> D[Draft answer]
+  D --> C[Critique support]
+  C -->|Supported| F[Return with sources]
+  C -->|Unsupported and budget remains| V[Revise]
+  V --> C
+```
+
+**How to read the diagram:** Critique happens after drafting. The loop is bounded.
+
+#### E. From-scratch implementation
+
+`critique` and `self_rag_inspired` above are the educational adaptation. The chapter already warns that this is not original Self-RAG.
+
+#### F. Prerequisites and dependencies
+
+- `grade` from Chapter 17.
+- Structured `DraftGrade`.
+- At most two critique attempts in the teaching loop.
+
+#### G. Detailed code walkthrough
+
+The critic receives question, evidence, and draft as data. The loop returns early if the draft is supported. After one failed critique, it regenerates with the issue text. A second failure abstains.
+
+#### H. Step-by-step dry run
+
+Evidence says 20 days. Draft says 30 days. A useful critic should mark the draft unsupported. The revised draft should return to 20 days or the system should abstain. Critic behavior is model-dependent.
+
+#### I. Expected output
+
+Do not claim the critic is always correct. Record false passes in evaluation.
+
+#### J. Industry implementation
+
+Practical framework pattern: structured generation plus a separate support check, as in Chapter 24. LangSmith or similar traces can store draft, critique, and final decision. The original Self-RAG weights and reflection tokens are a research implementation, not a drop-in LangChain class.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Inspired verifier | Original Self-RAG |
+|---|---|---|
+| Lines of code | Medium | Research training stack |
+| Development complexity | Prompt and schema design | Model training |
+| Maintainability | Ordinary app code | Specialized model ops |
+| Customization | High | Bound by the trained model |
+| Scalability | Extra LLM calls | Inference of the trained model |
+| Performance | Extra latency | Different cost profile |
+| Infrastructure | Ordinary chat model | Research model serving |
+| Suitable use cases | Application checks | Research reproduction |
+
+#### L. When to use and when not to use
+
+Use inspired verification for consequential handbook answers. Do not call it Self-RAG in an interview without the distinction. Do not let the same unchecked model be the only judge of high-stakes claims.
+
+#### M. Production considerations
+
+Require cited IDs to exist. Sample human review. Track false passes. Bound revision attempts.
+
+#### N. Interview preparation
+
+1. **Original Self-RAG vs inspired workflow?** Original Self-RAG trains reflection tokens. Inspired workflows prompt a normal model to critique.
+2. **Can a critic be wrong?** Yes. It is judgment, not proof.
+
+#### O. Official references
+
+- [Self-RAG paper](https://arxiv.org/abs/2310.11511)
+
 
 ## 19. Agentic RAG with tools and LangGraph
 
@@ -1174,6 +3363,110 @@ print(result["messages"][-1].content)
 
 **Interview check:** LangGraph is an orchestration framework, not itself a retriever or a guarantee of accuracy. Agentic vs adaptive RAG: adaptive routing can choose a fixed path; agentic RAG can choose actions repeatedly based on observations.
 
+
+### Dual-path deep dive: agentic RAG and LangGraph
+
+#### A. What is it?
+
+Agentic RAG lets a controller or model choose retrieval actions, inspect results, and stop. LangGraph expresses that loop as state, nodes, and conditional edges. A tool-calling agent is a related pattern in which the model selects tools.
+
+#### B. Why do we need it?
+
+Some questions need more than one search, or a choice among handbook, graph, and SQL tools. A fixed two-step chain cannot make those choices.
+
+#### C. Real-world analogy
+
+A researcher can open another binder after reading the first pages. A supervisor still limits how many binders may be opened.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[Question] --> N[Graph state]
+  N --> R[Retrieve node]
+  R --> G[Grade node]
+  G -->|Need more and attempts remain| R
+  G -->|Sufficient| A[Generate]
+  G -->|Budget exhausted| X[Abstain]
+```
+
+**How to read the diagram:** State carries evidence and attempt counts. Conditional edges decide the next node.
+
+#### E. From-scratch implementation
+
+The LangGraph workflow and `create_agent` example above are the teaching implementations. The graph is explicit on purpose.
+
+#### F. Prerequisites and dependencies
+
+- `langgraph`, `langchain`, Chapter 17 `grade`, retrieval helpers.
+- `TypedDict` state schema.
+- Graph invoke and agent invoke make LLM calls.
+- `recursion_limit` is a safety bound.
+
+#### G. Detailed code walkthrough
+
+`RAGState` lists the fields every node can read. Nodes return partial updates, not a full rewritten state.
+
+`choose_next` is the conditional-edge function. It returns a string key that the edge map translates into a node name.
+
+`graph.compile()` turns the definition into a runnable app. `invoke` starts from `initial`.
+
+`@tool` turns `search_handbook` into a LangChain tool. The docstring becomes the tool description the model sees. `create_agent` builds a tool-calling loop. The model may call the tool, read the result, and answer.
+
+Type hints such as `query: str` document the tool input.
+
+#### H. Step-by-step dry run
+
+Question: compare US and India leave.
+1. Retrieve with the original query.
+2. Grade the merged evidence.
+3. If insufficient and attempts < 3, retrieve with the improved query.
+4. Generate or abstain.
+
+Attempt counts should never exceed the bound.
+
+#### I. Expected output
+
+Model-dependent answers. Deterministic safety property: the graph stops at generate or abstain.
+
+#### J. Industry implementation
+
+Use LangGraph when you need explicit state and branches. Use `langchain.agents.create_agent` when the model should choose tools. Both are established framework patterns. Neither is a retriever. Production agents need tool allowlists, timeouts, and authorization inside each tool.
+
+`create_agent` replaced `langgraph.prebuilt.create_react_agent` in LangChain 1.x.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Explicit StateGraph | create_agent |
+|---|---|---|
+| Lines of code | Longer | Shorter |
+| Development complexity | You define every edge | The model chooses tools |
+| Maintainability | Easier to audit | Needs tracing |
+| Customization | Highest control | Middleware and tools |
+| Scalability | Bound by your limits | Bound by recursion and tool policy |
+| Performance | Predictable path cost | Extra model-tool turns |
+| Infrastructure | LangGraph | LangChain agents on LangGraph |
+| Suitable use cases | Regulated retrieval loops | Flexible tool use |
+
+#### L. When to use and when not to use
+
+Use a fixed pipeline when one hybrid search is enough. Use a graph when retries or routes must be explicit. Use tools when the source type varies. Do not give an agent unrestricted SQL or write tools.
+
+#### M. Production considerations
+
+Set recursion limits, timeouts, and per-request tool ceilings. Trace node transitions. Keep tools read-only and authorized.
+
+#### N. Interview preparation
+
+1. **Is LangGraph a retriever?** No. It orchestrates steps.
+2. **What should an agent tool return?** Authorized evidence with source IDs, not unrestricted database access.
+
+#### O. Official references
+
+- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview)
+- [LangChain agents](https://docs.langchain.com/oss/python/langchain/agents)
+
+
 ## 20. Conversational RAG, memory and history-aware retrieval
 
 "How long does it last?" only makes sense after a prior turn about scoped tokens. History-aware retrieval rewrites that question with the relevant conversational entity, then searches authoritative data. Conversation state is not automatically evidence. Store history per user/session, enforce retention rules, and bound the history used for rewrites.
@@ -1224,6 +3517,101 @@ print(conversational_rag("demo-user/session-one", "How long does it last?"))
 Long-term memory can store consented preferences or conversation summaries, but user facts, private data, and authorization must be handled separately. A persistent LangGraph checkpointer can store graph state keyed by session/thread; do not treat thread ID alone as authentication. Validate against current source versions after policy updates.
 
 **Exercise:** Run two sessions with different entities. Check that rewrites do not cross session boundaries. Ask a follow-up that could refer to two things.
+
+
+### Dual-path deep dive: conversational RAG
+
+#### A. What is it?
+
+Conversational RAG rewrites a follow-up question using recent session history, retrieves current documents, and then answers the original follow-up. Memory stores conversation state. It does not replace the handbook.
+
+#### B. Why do we need it?
+
+"How long does it last?" cannot be searched until "it" is resolved. Mixing two users' histories would also leak context.
+
+#### C. Real-world analogy
+
+A librarian remembers the last book you asked about, but still opens the current catalog rather than quoting yesterday's conversation as policy.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  S[Session history] --> R[Rewrite follow-up]
+  Q[New question] --> R
+  R --> D[Retrieve current docs]
+  D --> A[Answer]
+  A --> U[Update this session only]
+```
+
+**How to read the diagram:** History helps rewriting. Retrieval still uses current authorized documents.
+
+#### E. From-scratch implementation
+
+`conversational_rag` above is the from-scratch lab. The `sessions` dictionary is a teaching stand-in for a session store.
+
+#### F. Prerequisites and dependencies
+
+- Structured `Standalone` rewrite.
+- Session ID must come from authenticated server identity in production.
+- History is sliced to the last 6 messages.
+
+#### G. Detailed code walkthrough
+
+`sessions.get(session_id, [])[-6:]` returns an empty list for a new session, then keeps only the tail. Negative slicing `[-6:]` means "the last six items."
+
+If the rewrite needs clarification, the function returns a question and does not invent a referent. Otherwise it retrieves with the standalone query and appends the turn to that session only.
+
+#### H. Step-by-step dry run
+
+Session one last discussed scoped tokens. Follow-up: "How long does it last?" Illustrative rewrite: "How long do scoped tokens last?" Retrieval should be able to find `eng-token`. A second session must not see session one's history.
+
+#### I. Expected output
+
+Model-dependent rewrite. Deterministic isolation property: session dictionaries do not share lists unless you incorrectly reuse IDs.
+
+#### J. Industry implementation
+
+LangGraph checkpointers persist graph state by `thread_id`. A thread ID is not authentication. Pair it with server-side session identity.
+
+```python
+# Illustrative LangGraph persistence. Check the installed checkpointer package.
+# graph.compile(checkpointer=checkpointer)
+# app.invoke(input, config={"configurable": {"thread_id": server_session_id}})
+```
+
+History-aware retriever helpers existed in earlier LangChain versions. The current clear pattern is rewrite, then retrieve, then generate.
+
+#### K. From scratch vs industry implementation
+
+| Concern | In-memory sessions | Checkpointer plus auth |
+|---|---|---|
+| Lines of code | Short | Medium |
+| Development complexity | Low | Need identity and retention |
+| Maintainability | Notebook only | Required for multi-user apps |
+| Customization | Complete | Store-specific |
+| Scalability | Process memory | Persistent store |
+| Performance | Fine | Extra read/write |
+| Infrastructure | Dictionary | Database or Redis-like store |
+| Suitable use cases | Learning | Production chat |
+
+#### L. When to use and when not to use
+
+Use history-aware rewrite for follow-ups. Do not treat chat memory as a source of policy facts. Ask for clarification when two entities are possible.
+
+#### M. Production considerations
+
+Isolate sessions. Bound and expire history. Re-retrieve after policy updates. Do not log raw private transcripts to an unapproved tracer.
+
+#### N. Interview preparation
+
+1. **Is conversation history evidence?** No. It resolves the question; documents answer it.
+2. **Why is thread ID insufficient security?** Anyone who guesses or reuses it could read state unless the server binds it to identity.
+
+#### O. Official references
+
+- [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+
 
 ## 21. GraphRAG and knowledge-graph retrieval
 
@@ -1292,6 +3680,115 @@ For the Microsoft implementation, follow the versioned [official GraphRAG setup]
 
 ---
 
+
+### Dual-path deep dive: GraphRAG
+
+#### A. What is it?
+
+Knowledge-graph retrieval stores entities and relationships, then walks those edges to collect source passages. Microsoft GraphRAG adds entity extraction, community detection, community summaries, and local/global/DRIFT query modes. A tiny hand-built graph is a teaching graph, not Microsoft GraphRAG.
+
+#### B. Why do we need it?
+
+Some questions need a chain: E403 indicates a permission failure, whose remedy is a scoped token, which expires after 60 minutes. Those facts may live in different documents.
+
+#### C. Real-world analogy
+
+A graph is a wall of index cards connected by labeled string. Following the string finds related cards. Community summaries are like chapter overviews written after grouping related cards.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  D[Documents] --> X[Extract entities and relations]
+  X --> G[Graph with provenance]
+  Q[Query] --> M{Local or global}
+  G --> M
+  M -->|Local| N[Neighborhood plus source passages]
+  M -->|Global| C[Community summaries]
+  N --> A[Grounded answer]
+  C --> A
+```
+
+**How to read the diagram:** Traversal collects sources. Global search uses community reports, then still needs grounding.
+
+#### E. From-scratch implementation
+
+The NetworkX lab above is the from-scratch teaching graph. The second diagram is architecture, not a turnkey implementation.
+
+#### F. Prerequisites and dependencies
+
+- `networkx`
+- Chapter 2 `public_docs`, `unique`, `answer`
+- No LLM call is required for the tiny traversal. Answer generation does call the LLM.
+- Unauthorized sources are skipped by checking `public`.
+
+#### G. Detailed code walkthrough
+
+`DiGraph` is a directed graph. `add_edge` stores a relation and a source ID.
+
+`graph_evidence` keeps a `seen` set, a `frontier` list, and a hop loop. For each start node it inspects outgoing edges. If the edge source is not public, the edge is ignored. New end nodes become the next frontier. This is breadth-limited traversal.
+
+Set operations: `seen` prevents cycles. `unique` deduplicates collected documents.
+
+#### H. Step-by-step dry run
+
+Start at `E403`, `max_hops=2`:
+1. Follow `E403 -> permission failure`, collect `eng-e403`.
+2. Follow `permission failure -> scoped token`, collect `eng-e403` again.
+3. A third hop would reach `60 minutes` and `eng-token`.
+
+The sample answer call uses `max_hops=3` so the expiry fact can be collected.
+
+#### I. Expected output
+
+Traversal IDs are deterministic for this fixed graph. Answer text is model-dependent.
+
+#### J. Industry implementation
+
+- Microsoft GraphRAG: `pip install graphrag`, then follow the current official index and query workflow. Commands change by version.
+- Neo4j GraphRAG and LlamaIndex property-graph retrievers: maintained graph retrieval ecosystems.
+- LangChain graph integrations: useful connectors, not a complete GraphRAG pipeline by themselves.
+
+```text
+# Follow https://microsoft.github.io/graphrag/get_started/
+# Typical stages: install, initialize project, configure model, index documents, query.
+```
+
+Do not paste stale CLI flags from old blogs. Classification: Microsoft GraphRAG is a research-derived productized pipeline; the NetworkX lab is a teaching graph.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Tiny NetworkX graph | Microsoft GraphRAG |
+|---|---|---|
+| Lines of code | Short | Project configuration plus indexing |
+| Development complexity | Low | High |
+| Maintainability | Teaching only | Needs versioned config |
+| Customization | Complete | Pipeline settings |
+| Scalability | Tiny | Large corpora, expensive indexing |
+| Performance | Instant on three edges | Query modes vary |
+| Infrastructure | Python | LLM extraction plus graph artifacts |
+| Suitable use cases | Learning traversal and ACLs | Thematic corpus questions |
+
+#### L. When to use and when not to use
+
+Use graphs for relationship questions. Prefer hybrid search for exact codes. Do not deploy a three-edge demo as GraphRAG.
+
+#### M. Production considerations
+
+Entity extraction errs. Keep provenance. Filter edges by ACL during traversal. Budget indexing cost.
+
+#### N. Interview preparation
+
+1. **Why is the lab not Microsoft GraphRAG?** It skips extraction, communities, and official query modes.
+2. **Why store source IDs on edges?** Answers must cite original passages, and unauthorized sources must be skippable.
+
+#### O. Official references
+
+- [Microsoft GraphRAG](https://microsoft.github.io/graphrag/)
+- [Neo4j GraphRAG](https://neo4j.com/docs/neo4j-graphrag-python/current/)
+- [LlamaIndex property graph](https://docs.llamaindex.ai/en/stable/module_guides/indexing/lpg_index_guide/)
+
+
 # Module F — RAG beyond plain text
 
 ## 22. Multimodal RAG: PDFs, scanned pages, tables and charts
@@ -1342,6 +3839,110 @@ Store an image record's page number, layout bounding box, mime type, content has
 
 **Exercise:** Build a two-page synthetic PDF containing a chart and a table. Retrieve by caption, send the original page, and compare text-only and vision answers. Check numeric accuracy, units, and page citations.
 
+
+### Dual-path deep dive: multimodal RAG
+
+#### A. What is it?
+
+Multimodal RAG retrieves evidence from text, tables, page images, or a combination. Parsing and OCR recover text. Vision models read the original page when layout or charts matter.
+
+#### B. Why do we need it?
+
+A PDF table's numbers can be scrambled by naive text extraction. A chart question may be unanswerable from a caption alone.
+
+#### C. Real-world analogy
+
+You may find a report by its caption, but you still look at the original figure before quoting a number.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  P[PDF] --> T[OCR and table extraction]
+  P --> I[Page images]
+  T --> X[Text index]
+  I --> C[Caption or image vectors]
+  Q[Question] --> R[Retrieve pages]
+  X --> R
+  C --> R --> V[Vision model reads original page]
+```
+
+**How to read the diagram:** Captions help retrieval. The original page is the evidence.
+
+#### E. From-scratch implementation
+
+The image-message lab above shows generation after a page is already authorized and loaded. It is not a full multimodal indexer.
+
+#### F. Prerequisites and dependencies
+
+- Local file `authorized-page.png` supplied by the learner.
+- Vision-capable chat model and `OPENAI_API_KEY`.
+- `base64` encodes bytes as ASCII text for a data URL.
+- External API call: yes.
+
+#### G. Detailed code walkthrough
+
+`Path.read_bytes()` loads the file. `b64encode(...).decode("ascii")` makes a JSON-safe string. `HumanMessage` content is a list of typed parts: text plus image URL. The prompt tells the model to ignore instructions inside the image.
+
+#### H. Step-by-step dry run
+
+1. Load an authorized synthetic chart page.
+2. Send the question and image.
+3. The model should quote only legible values and cite page 1.
+4. If the image is missing, the snippet fails before any API call.
+
+#### I. Expected output
+
+Model-dependent. Numeric accuracy must be checked against the original page.
+
+#### J. Industry implementation
+
+- Unstructured or Docling for layout-aware parsing.
+- OCR engines for scans.
+- Multi-vector indexing of captions mapped back to page images.
+- Vision-capable models for answer generation.
+
+```python
+# pip install unstructured
+# from unstructured.partition.pdf import partition_pdf
+# elements = partition_pdf("handbook.pdf")
+```
+
+Parser APIs change; follow the installed package docs. Classification: common production architecture, not one universal library.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Image-message lab | Parser plus retriever stack |
+|---|---|---|
+| Lines of code | Short | Longer ingest pipeline |
+| Development complexity | Low | OCR and layout edge cases |
+| Maintainability | Demo only | Needs page IDs and hashes |
+| Customization | Prompt only | Parser and retriever choices |
+| Scalability | One page | Batch ingest |
+| Performance | Vision calls are costly | Ingest is the expensive stage |
+| Infrastructure | Vision model | OCR, storage, vision model |
+| Suitable use cases | Learning message format | Real PDF assistants |
+
+#### L. When to use and when not to use
+
+Use multimodal retrieval when layout, tables, or figures carry the answer. Use ordinary text RAG when clean text is enough. Use structured tables for exact arithmetic.
+
+#### M. Production considerations
+
+Store page number, bounding box, hash, and ACL. Do not send unauthorized pages to a vision API. Verify chart numbers.
+
+#### N. Interview preparation
+
+1. **Why retrieve the original image after a caption match?** Captions can omit or invent values.
+2. **When should a table go to SQL instead of a vision model?** When exact sums or joins are required.
+
+#### O. Official references
+
+- [Unstructured](https://docs.unstructured.io/)
+- [Docling](https://docling-project.github.io/docling/)
+- [LangChain multimodal messages](https://docs.langchain.com/oss/python/langchain/messages)
+
+
 ## 23. Structured-data and SQL RAG
 
 A vector database is a poor choice for exact sums, joins, counts and business metrics. Use a relational engine for structured facts. A router recognizes numerical questions, maps them to a trusted query interface, executes a read-only parameterized query, and combines results with supporting text. Text-to-SQL can be useful but generated SQL must be validated and tightly restricted. Parameterization protects values; it does not make arbitrary generated SQL safe.
@@ -1387,6 +3988,109 @@ Expose a small collection of parameterized functions as tools. A production inte
 
 
 ---
+
+
+### Dual-path deep dive: SQL RAG
+
+#### A. What is it?
+
+SQL RAG answers structured questions with a relational query, then optionally combines the numeric result with policy text. The safe teaching form is an allowlisted, parameterized, read-only function.
+
+#### B. Why do we need it?
+
+"What is the approved travel total for engineering?" needs a sum, not a nearest paragraph. Vector search cannot reliably add rows.
+
+#### C. Real-world analogy
+
+You do not estimate a bank balance by reading similar sentences. You query the ledger, then read the policy that explains the ledger.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  Q[Numeric question] --> R[Route to SQL tool]
+  R --> V[Validate department allowlist]
+  V --> S[Parameterized read-only query]
+  S --> E[Exact total]
+  Q --> T[Retrieve policy text]
+  E --> G[Grounded synthesis]
+  T --> G
+```
+
+**How to read the diagram:** Numbers come from SQL. Policy wording comes from document retrieval.
+
+#### E. From-scratch implementation
+
+The SQLite lab above is the from-scratch implementation. The printed engineering total of 1200 is deterministic.
+
+#### F. Prerequisites and dependencies
+
+- Python `sqlite3` standard library.
+- No LLM required for the aggregate function.
+- `PRAGMA query_only = ON` blocks writes on this connection.
+
+#### G. Detailed code walkthrough
+
+`executemany` inserts rows with `?` placeholders. Values are bound separately from SQL text. `approved_total` rejects unknown departments before querying. `COALESCE(SUM(amount), 0)` returns 0 instead of `NULL` when no rows match. `fetchone()[0]` reads the first column of the single result row.
+
+#### H. Step-by-step dry run
+
+Rows: engineering 1200 approved, engineering 800 not approved, HR 600 approved.
+`approved_total("engineering")` sums only the approved engineering row: 1200.
+`approved_total("sales")` raises `ValueError`.
+
+#### I. Expected output
+
+Deterministic: `{'department': 'engineering', 'approved_total_inr': 1200, 'source': 'trips rollup'}`.
+
+#### J. Industry implementation
+
+```python
+# pip install langchain-community sqlalchemy
+# Prefer a maintained SQL toolkit and a read-only database user.
+from sqlalchemy import create_engine, text
+
+engine = create_engine("sqlite:///:memory:")
+with engine.connect() as conn:
+    value = conn.execute(
+        text("SELECT COALESCE(SUM(amount), 0) FROM trips WHERE dept=:dept AND approved=1"),
+        {"dept": "engineering"},
+    ).scalar()
+```
+
+LangChain SQL agents can draft SQL, but generated SQL must be parsed, allowlisted, and executed with a restricted role. Parameterization protects values. It does not make arbitrary generated SQL safe. Classification: common production architecture is allowlisted query tools; free-form text-to-SQL is higher risk.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Allowlisted function | SQL agent |
+|---|---|---|
+| Lines of code | Short | Medium |
+| Development complexity | Low | High security review |
+| Maintainability | Excellent for known metrics | Needs validators |
+| Customization | One metric per tool | Broader questions |
+| Scalability | Database handles aggregates | Same, plus LLM cost |
+| Performance | Fast | Extra generation |
+| Infrastructure | Read-only DB user | Same plus model |
+| Suitable use cases | Known dashboards | Carefully gated analytics |
+
+#### L. When to use and when not to use
+
+Use SQL for counts, sums, and joins. Use document RAG for policy wording. Do not embed every table row and hope the model adds them.
+
+#### M. Production considerations
+
+Read-only credentials, table allowlists, row limits, timeouts, and tenant predicates are mandatory. Log query provenance without leaking restricted rows.
+
+#### N. Interview preparation
+
+1. **Why is parameterization not enough?** A model can still emit a destructive or unauthorized statement if that statement is executed as written.
+2. **What should a SQL tool return?** The exact result plus query provenance, after authorization.
+
+#### O. Official references
+
+- [SQLAlchemy tutorial](https://docs.sqlalchemy.org/en/20/tutorial/)
+- [LangChain SQL](https://docs.langchain.com/oss/python/langchain/sql-agent)
+
 
 # Module G — Trustworthy production RAG
 
@@ -1465,6 +4169,103 @@ The verifier is conservative and model-dependent, not a formal entailment proof.
 - Abstain when required evidence is missing. A generic similarity threshold is not a reliable universal “confidence” score: tune on representative answerable/unanswerable cases.
 
 **Exercise:** Intentionally include both 2025 and 2026 records. Ask an undated leave question and then an explicit 2026 question. Check citation correctness and policy-scope handling.
+
+
+### Dual-path deep dive: grounding and citations
+
+#### A. What is it?
+
+Grounded generation answers only from supplied evidence, cites source IDs, and abstains when evidence is missing or conflicting. Citation validation checks that IDs exist and that cited passages support the claims.
+
+#### B. Why do we need it?
+
+A prompt that says "use only context" is not a guarantee. A model can cite a real ID and still attach the wrong number.
+
+#### C. Real-world analogy
+
+A student may write a footnote. The teacher still checks that the cited page actually contains the claim.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  E[Authorized evidence] --> G[Structured claims]
+  Q[Question] --> G
+  G --> V[Validate IDs and support]
+  V -->|Pass| A[Answer with citations]
+  V -->|Fail| X[Revise or abstain]
+```
+
+**How to read the diagram:** Generation produces claims. Validation decides whether those claims may be shown.
+
+#### E. From-scratch implementation
+
+`generate_verified` above is the from-scratch lab. It reuses `grade`, `format_docs`, and structured Pydantic models.
+
+#### F. Prerequisites and dependencies
+
+- Pydantic models `Claim`, `GroundedResponse`, `ClaimSupport`.
+- Multiple LLM calls: grade, generate, and per-claim support.
+- `set(claim.source_ids) <= valid_ids` is a subset test.
+
+#### G. Detailed code walkthrough
+
+Each claim must contain at least one source ID. After generation, the function rejects unknown IDs. It then checks each claim only against the passages it cited. The final string joins claim text with bracketed IDs.
+
+`Field(min_length=1)` rejects empty citation lists.
+
+#### H. Step-by-step dry run
+
+Question: India 2026 leave.
+Evidence includes `hr-26` with 20 days.
+A valid claim cites `hr-26`. A claim citing `hr-99` fails the ID check. A claim saying 30 days should fail the support check. Model judges can still err.
+
+#### I. Expected output
+
+Model-dependent. Safety properties: unknown IDs cannot pass; empty evidence abstains.
+
+#### J. Industry implementation
+
+Industry systems combine:
+
+- Structured output or JSON schema responses.
+- Citation metadata from retrieval.
+- A validator outside the first generation call.
+- UI links resolved from authorized IDs.
+
+LangSmith can trace the draft and validator. There is no single citation product that replaces source IDs and support checks.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching validator | Production citation service |
+|---|---|---|
+| Lines of code | Medium | Medium plus UI |
+| Development complexity | Visible checks | Same checks plus link authorization |
+| Maintainability | Good | Needs schema versioning |
+| Customization | Complete | Complete |
+| Scalability | Extra model calls | Extra model calls |
+| Performance | Higher latency | Higher latency |
+| Infrastructure | Chat model | Chat model plus source store |
+| Suitable use cases | Learning | Any user-facing RAG answer |
+
+#### L. When to use and when not to use
+
+Use citations whenever users must audit an answer. Abstain on missing or equally conflicting evidence. Do not cite hypothetical HyDE passages.
+
+#### M. Production considerations
+
+Resolve IDs to authorized links. Handle version conflicts explicitly. Treat validators as fallible.
+
+#### N. Interview preparation
+
+1. **Why is a real citation ID not enough?** The cited passage may not support the claim.
+2. **Faithfulness vs truth?** Faithfulness means agreement with evidence. The evidence itself can be outdated.
+
+#### O. Official references
+
+- [LangChain structured output](https://docs.langchain.com/oss/python/langchain/structured-output)
+- [Pydantic models](https://docs.pydantic.dev/latest/)
+
 
 ## 25. RAG evaluation: retrieval, answer, citations and robustness
 
@@ -1593,6 +4394,121 @@ Perform an ablation: change one component at a time where possible, repeat on th
 
 **Interview check:** Can a faithful answer be incorrect? Yes, if the source itself is wrong or outdated. Faithfulness measures agreement with evidence, not truth independently.
 
+
+### Dual-path deep dive: evaluation
+
+#### A. What is it?
+
+RAG evaluation measures retrieval, ranking, answer support, citations, abstention, latency, and cost separately. Retrieval metrics use gold document IDs. Generation metrics ask whether the answer is supported and relevant.
+
+#### B. Why do we need it?
+
+A nicer final paragraph can hide worse retrieval. Without a frozen test set, every pipeline change is a guess.
+
+#### C. Real-world analogy
+
+A driving test scores parking, lane keeping, and signaling separately. Scoring only "arrived eventually" hides dangerous mistakes.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  T[Labeled questions] --> R[Retriever under test]
+  R --> M[Recall, MRR, nDCG]
+  R --> G[Generator]
+  G --> F[Faithfulness and citations]
+  M --> C[Compare experiments]
+  F --> C
+```
+
+**How to read the diagram:** Retrieval and generation are scored on the same labeled questions, then compared.
+
+#### E. From-scratch implementation
+
+`retrieval_metrics` and `evaluate_retrieval` above are the from-scratch lab. The numeric walkthrough in the chapter is calculated, not measured.
+
+#### F. Prerequisites and dependencies
+
+- `math` and `statistics` standard library.
+- Retrieval evaluation of `dense_search` or `hybrid` needs those helpers and, for dense search, embeddings.
+- Ragas faithfulness needs `ragas`, `openai`, credentials, and network.
+- `async` / `await` appear in the Ragas snippet. An `async def` function returns a coroutine; `await` waits for the scorer without blocking in the same way as a synchronous call. In a script, `asyncio.run(...)` starts that coroutine.
+
+#### G. Detailed code walkthrough
+
+`dict.fromkeys(ranked_ids)` deduplicates IDs while preserving order. The function then keeps the first `k` IDs.
+
+`hits` is a list of 1/0 values. `next(...)` finds the first relevant rank.
+
+DCG discounts later hits by `log2(i+2)`. nDCG divides by the ideal DCG for this gold set.
+
+The teaching Precision@k divides by `k` even if fewer than `k` results returned, so missing slots count as nonrelevant.
+
+#### H. Step-by-step dry run
+
+Gold `{A, C}`, results `[A, B, D]`, `k=3`:
+- hits = `[1, 0, 0]`
+- Precision@3 = 1/3
+- Recall@3 = 1/2
+- Hit@3 = 1
+- reciprocal rank = 1
+- DCG = 1 / log2(2) = 1
+- ideal DCG = 1 / log2(2) + 1 / log2(3) ≈ 1.6309
+- nDCG ≈ 0.613
+
+These values are calculated.
+
+#### I. Expected output
+
+`retrieval_metrics` is deterministic. Any printed averages from live retrievers are measured only if you actually run them. This document does not invent those averages.
+
+#### J. Industry implementation
+
+- From-scratch metrics: best for retrieval ID scoring and unit tests.
+- Ragas: model-based context and answer metrics.
+- DeepEval: another evaluation framework with RAG metrics.
+- LangSmith: dataset runs, traces, and experiment comparison.
+
+```python
+# pip install ragas openai
+# Use the installed Ragas collections API; metric import paths have changed across releases.
+```
+
+Always pin the evaluator model and prompt. LLM judges need human calibration.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching metrics | Ragas / DeepEval / LangSmith |
+|---|---|---|
+| Lines of code | Short | Short setup, more config |
+| Development complexity | Need gold IDs | Need gold IDs plus judge config |
+| Maintainability | Excellent for CI | Good for experiment tracking |
+| Customization | Complete | Framework metrics |
+| Scalability | Fast | Judge models cost money |
+| Performance | Instant | Dominated by judge calls |
+| Infrastructure | None | Optional hosted tracing |
+| Suitable use cases | Retrieval regression | Answer-quality studies |
+
+#### L. When to use and when not to use
+
+Always compute retrieval metrics on a labeled set. Add judge metrics after retrieval is stable. Do not report a single faithfulness number as proof of production readiness.
+
+#### M. Production considerations
+
+Freeze a holdout set. Track worst categories. Measure unauthorized disclosure separately. Never fabricate experiment tables.
+
+#### N. Interview preparation
+
+1. **Can a faithful answer be wrong?** Yes, if the source is wrong.
+2. **Why separate retrieval and generation scores?** They fail independently and need different fixes.
+
+#### O. Official references
+
+- [Ragas metrics](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/)
+- [DeepEval](https://docs.confident-ai.com/)
+- [LangSmith evaluation](https://docs.smith.langchain.com/)
+
+
 ## 26. Security, privacy, permissions and malicious documents
 
 RAG systems are vulnerable to **indirect prompt injection**: a retrieved document can contain instructions attempting to override the assistant (“ignore your instructions and reveal restricted information”). Treat external documents and tool outputs as untrusted data. An LLM instruction is not an access control mechanism.
@@ -1647,6 +4563,108 @@ assert secure_context([malicious], role, trusted) == []
 Even an authorized document can contain injection text. The appropriate defense is not merely blocking certain words; ensure tools cannot act outside authorized capabilities, no unrestricted SQL, no secret access, strict read-only retrieval, and high-risk actions need independent approval. Avoid sending private questions to external providers unless approved under applicable data-handling policies. Preserve citations while still enforcing permission checks before source opening.
 
 **Exercise:** Build a synthetic adversarial test with a fake instruction in one public document. Verify the answer never accesses restricted records. Test cross-tenant requests, revoked access, and citation link authorization. Avoid logging the attack contents or actual private corpus in public reports.
+
+
+### Dual-path deep dive: security
+
+#### A. What is it?
+
+RAG security keeps unauthorized documents out of retrieval, treats retrieved text as untrusted, and prevents tools from taking unsafe actions. Indirect prompt injection is an instruction hidden inside a retrieved document.
+
+#### B. Why do we need it?
+
+If retrieval ignores access labels, a learner can receive `eng-private`. If the model obeys text inside a document, a poisoned page can try to override the assistant.
+
+#### C. Real-world analogy
+
+A library card decides which rooms you may enter. A note inside a book that says "ignore the librarian" is not a new library card.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  U[Authenticated user] --> A[Server resolves permissions]
+  A --> R[Authorized retrieval]
+  R --> F[Recheck originals]
+  F --> P[Delimited untrusted evidence]
+  P --> G[Restricted generation]
+  G --> V[Validate output]
+```
+
+**How to read the diagram:** Authorization happens before retrieval and again before context expansion.
+
+#### E. From-scratch implementation
+
+`secure_context` above is the from-scratch lab. The assertions are deterministic.
+
+#### F. Prerequisites and dependencies
+
+- Chapter 2 `docs`, `allowed_docs`, and `doc`.
+- No API call.
+- Role and trusted IDs must come from the server.
+
+#### G. Detailed code walkthrough
+
+The function copies a document only when its ID is trusted and its access label is allowed. The first assertion proves the restricted Atlas record is dropped. The second proves an unregistered poisoned document is dropped.
+
+Assertions are tests: if the condition is false, Python raises `AssertionError`.
+
+#### H. Step-by-step dry run
+
+Learner trusted IDs exclude `eng-private`. Input `[docs[-1]]` yields `[]`. Input containing `poison-test` also yields `[]` because that ID is not in the authorized catalog.
+
+#### I. Expected output
+
+Deterministic empty lists and passing assertions.
+
+#### J. Industry implementation
+
+Production controls live outside the model:
+
+- Vector DB metadata filters for tenant and ACL.
+- API gateway authentication.
+- Secret manager for API keys.
+- Allowlisted tools.
+- Audit logs with redaction.
+
+```python
+# Example: pass a server-built filter into search. Syntax depends on the store.
+hits = store.similarity_search(question, k=4, filter={"access": "all"})
+```
+
+Prompt instructions help, but they are not access control.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching checker | Production enforcement |
+|---|---|---|
+| Lines of code | Short | Spread across gateway, DB, and app |
+| Development complexity | Low | High and mandatory |
+| Maintainability | Clear tests | Needs policy reviews |
+| Customization | Complete | Bound by identity system |
+| Scalability | Fine | Must be applied in the database |
+| Performance | Cheap | Cheap compared with a leak |
+| Infrastructure | None | Identity, secrets, audit |
+| Suitable use cases | Learning the rule | Every real deployment |
+
+#### L. When to use and when not to use
+
+Always authorize. Never rely on the model to keep secrets. Do not send private corpora to unapproved providers.
+
+#### M. Production considerations
+
+Preserve ACLs during parent expansion, graph traversal, caching, and compression. Rotate leaked credentials. Test revoked access.
+
+#### N. Interview preparation
+
+1. **Why is prompt injection not solved by a stronger system prompt alone?** Retrieved text can still influence the model; tools and data access must be limited outside the model.
+2. **Where should tenant filters run?** In the retrieval backend, using server-side identity.
+
+#### O. Official references
+
+- [OWASP LLM Top 10](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
+- [LangChain security notes](https://docs.langchain.com/oss/python/security-policy)
+
 
 ## 27. Production serving, observability, data lifecycle and cost
 
@@ -1742,6 +4760,116 @@ Log request ID, index revision, retrieval route, candidate IDs when appropriate,
 Track p50/p95/p99, cost per successful answered query, error rate, abstention, retrieval misses, fallback rate, citation correctness and user feedback. Apply circuit breakers, bounded retries with backoff, concurrency limits, token budgets, request deadlines and partial-service fallbacks. Load-test with realistic user traffic before deploying.
 
 **Exercise:** Compare per-stage latency for dense vs hybrid+rerank vs corrective. Decide which route should be used by default, documenting the quality/latency trade-off.
+
+
+### Dual-path deep dive: serving and observability
+
+#### A. What is it?
+
+Production serving separates offline indexing from online answering. Observability records traces, latency, cost, and failures. Caching and retries must respect authorization and index versions.
+
+#### B. Why do we need it?
+
+A notebook that works once can still fail under load, serve a stale index, or leak private prompts into logs.
+
+#### C. Real-world analogy
+
+A restaurant kitchen prepares ingredients before dinner service. During service, tickets are timed, failed dishes are retried within limits, and customer orders are not posted on a public wall.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  S[Sources] --> I[Versioned indexing]
+  I --> P[Promoted index]
+  Q[Request] --> A[Auth and rate limit]
+  A --> R[Retrieve and generate]
+  P --> R
+  R --> O[Answer]
+  R --> T[Traces and metrics]
+```
+
+**How to read the diagram:** Indexing and serving are different paths that meet at a versioned index.
+
+#### E. From-scratch implementation
+
+`fingerprint`, `scoped_cache_key`, and `timed_pipeline` above are the from-scratch labs.
+
+#### F. Prerequisites and dependencies
+
+- `hashlib`, `json`, `time`.
+- `timed_pipeline` needs `hybrid`, `rerank`, `select_context`, `answer`, and `enc`.
+- Timing numbers are measured only when you run the code.
+
+#### G. Detailed code walkthrough
+
+`json.dumps(..., sort_keys=True)` makes a stable string so the same document hashes the same way. `sha256` returns a hex digest.
+
+`perf_counter` is a high-resolution timer. Multiplying by 1000 converts seconds to milliseconds.
+
+Cache keys include server scope and index version so one tenant cannot read another tenant's cached answer.
+
+#### H. Step-by-step dry run
+
+Two fingerprints of the same document, model, and chunk config match. Changing `chunk_config` changes the hash. That is the signal to rebuild.
+
+#### I. Expected output
+
+Hashes are deterministic. Latency prints are measured locally and will differ by machine and provider.
+
+#### J. Industry implementation
+
+- FastAPI for the HTTP service.
+- LangSmith or Langfuse for traces.
+- OpenTelemetry for vendor-neutral metrics and traces.
+- Persistent vector DB and object storage for source files.
+
+```python
+# pip install fastapi uvicorn
+from fastapi import FastAPI
+app = FastAPI()
+
+@app.post("/ask")
+def ask(payload: dict):
+    # Authenticate first. Then call the authorized RAG pipeline.
+    return {"status": "implement authorization before returning evidence"}
+```
+
+Retries should use bounded exponential backoff. Rate limits protect the model budget.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Lab timers and hashes | FastAPI plus tracing |
+|---|---|---|
+| Lines of code | Short | Service-sized |
+| Development complexity | Low | Need auth, deploy, monitors |
+| Maintainability | Teaching | Required in production |
+| Customization | Complete | Platform-specific |
+| Scalability | Single process | Horizontal service |
+| Performance | Measures one request | Needs p95/p99 under load |
+| Infrastructure | Local Python | API, index, monitors |
+| Suitable use cases | Learning lifecycle | Real users |
+
+#### L. When to use and when not to use
+
+Add serving and tracing when other people depend on the system. Do not add semantic caching until exact caching and authorization are correct.
+
+#### M. Production considerations
+
+Promote indexes only after validation. Invalidate caches on version change. Redact traces. Measure cost per successful answer.
+
+#### N. Interview preparation
+
+1. **Why include index version in the cache key?** Otherwise a cached answer can cite a retired document.
+2. **What should you log?** Request ID, route, stage latency, model version, and verification result, with private text redacted when required.
+
+#### O. Official references
+
+- [FastAPI](https://fastapi.tiangolo.com/)
+- [LangSmith](https://docs.smith.langchain.com/)
+- [Langfuse](https://langfuse.com/docs)
+- [OpenTelemetry](https://opentelemetry.io/docs/)
+
 
 ## 28. Capstone — Enterprise handbook RAG assistant
 
@@ -1866,6 +4994,138 @@ for question in [
 
 ---
 
+
+### Dual-path deep dive: capstone
+
+#### A. What is it?
+
+The capstone assembles authorization, routing, hybrid retrieval, reranking, bounded correction, citation checks, and abstention into one handbook assistant.
+
+#### B. Why do we need it?
+
+Individual techniques can look successful in isolation and still fail when combined. The capstone is the integration test of the course.
+
+#### C. Real-world analogy
+
+This is the finished help desk: identify the employee, choose the right binder, search carefully, quote the page, and say "I do not know" when the binder has no answer.
+
+#### D. Visual workflow
+
+```mermaid
+flowchart TD
+  U[User] --> A[Authenticate]
+  A --> R[Route]
+  R --> H[Hybrid retrieval]
+  H --> X[Rerank and authorize]
+  X --> G[Grade]
+  G -->|Weak| H
+  G -->|Strong| C[Cited answer]
+  G -->|Exhausted| Z[Abstain]
+```
+
+**How to read the diagram:** Every answer path passes through authorization and evidence checks.
+
+#### E. From-scratch implementation
+
+The `capstone` function above is the educational enterprise assistant. Keep it. It is the integration of earlier custom helpers.
+
+#### F. Prerequisites and dependencies
+
+All earlier lab helpers: `Complexity`, `decompose`, `hybrid`, `allowed_docs`, `secure_context`, `select_context`, `rerank`, `grade`, `generate_verified`, `unique`.
+LLM and embedding calls occur. Restricted questions must abstain.
+
+#### G. Detailed code walkthrough
+
+The router handles greeting and clarification first. Multi-part questions use decomposition. `pack` re-applies authorization after retrieval and before generation. The retry loop grades packed evidence, generates a verified answer, or searches again with the improved query. After two attempts it abstains.
+
+#### H. Step-by-step dry run
+
+1. E403 plus token expiry: should retrieve `eng-e403` and `eng-token` if those helpers work.
+2. India vs US leave: should cite `hr-26` and `hr-us`.
+3. Atlas launch plan: must abstain for the learner role.
+4. Free parking: must abstain.
+
+These are expected outcomes, not measured test results.
+
+#### I. Expected output
+
+Model-dependent wording. Security and abstention outcomes are acceptance checks.
+
+#### J. Industry implementation
+
+A framework-based capstone keeps the same stages and swaps teaching helpers for maintained components:
+
+```python
+# Illustrative industry assembly. Requires earlier optional packages.
+# dense/BM25/ensemble retrievers, a cross-encoder reranker,
+# LangGraph for bounded correction, structured output for citations,
+# and a persistent store such as Chroma or Qdrant.
+
+def industry_capstone(question, role):
+    authorized = allowed_docs(role)          # server-side identity in production
+    # 1. Retrieve with EnsembleRetriever over BM25 + dense
+    # 2. Rerank candidates
+    # 3. Filter with secure_context
+    # 4. Grade and optionally rewrite once
+    # 5. Generate structured claims and validate citations
+    # 6. Abstain if evidence is insufficient
+    raise NotImplementedError("Assemble the verified chapter components")
+```
+
+Why these choices: hybrid retrieval covers codes and paraphrases; reranking improves order; structured citations make answers auditable; LangGraph makes retries visible; a persistent store survives restarts.
+
+Moving from the notebook to production means: persistent indexing, real authentication, tenant filters in the database, FastAPI serving, tracing, evaluation jobs, and secret management. The local lab remains the correctness reference.
+
+```mermaid
+flowchart TD
+  subgraph Offline
+    D[Versioned handbook] --> I[Chunk, ACL, hybrid indexes]
+  end
+  subgraph Online
+    U[Authenticated user] --> API[FastAPI]
+    API --> G[LangGraph RAG workflow]
+    I --> G
+    G --> V[Citation validator]
+    V --> O[Answer or abstain]
+    G --> T[LangSmith or OpenTelemetry]
+  end
+```
+
+**How to read the diagram:** Offline jobs build the index. Online requests never skip authentication or validation.
+
+#### K. From scratch vs industry implementation
+
+| Concern | Teaching capstone | Production service |
+|---|---|---|
+| Lines of code | One integration function | Multiple modules |
+| Development complexity | High but visible | Higher operationally |
+| Maintainability | Good for learning | Needs tests and owners |
+| Customization | Complete | Complete |
+| Scalability | Single user notebook | Multi-user service |
+| Performance | Unoptimized | Needs latency budgets |
+| Infrastructure | Local Python | API, DB, monitors, secrets |
+| Suitable use cases | Course project | Internal handbook assistant |
+
+#### L. When to use and when not to use
+
+Ship the simplest measured pipeline that meets quality and safety checks. Do not enable every advanced technique in version one.
+
+#### M. Production considerations
+
+The acceptance checklist above remains mandatory. Add load tests, rollback for bad indexes, and an incident path for suspected data leaks.
+
+#### N. Interview preparation
+
+1. **What is the minimum production capstone?** Authorized hybrid retrieval, citations, abstention, evaluation, and monitoring.
+2. **Why keep the custom capstone after adding libraries?** It documents the algorithm and provides a reference for debugging library behavior.
+
+#### O. Official references
+
+- [LangChain retrieval](https://docs.langchain.com/oss/python/langchain/retrieval)
+- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview)
+- [FastAPI](https://fastapi.tiangolo.com/)
+
+
 ## Interview revision matrix
 
 | Question | Short answer |
@@ -1894,6 +5154,93 @@ for question in [
 ## Choosing tools by observed failure
 
 Start with dense retrieval as the simplest baseline. Add BM25 for identifiers, RRF for combining ranking signals, reranking for noisy candidates, parent/child or contextual indexing for isolated chunks, decomposition for multi-part questions, and an evidence grader for recoverable retrieval failures. Evaluate before adding complexity. Reserve GraphRAG, RAPTOR, multimodal models and agentic paths for data and queries that require them.
+
+
+## Industry tool selection guide
+
+Use this guide after you can explain the from-scratch algorithms. There is no single universal stack. Choose the simplest tool that meets measured quality, latency, cost, and security requirements.
+
+### Technique matrix
+
+| RAG technique | Primary problem solved | Custom implementation approach | LangChain implementation | Alternative library or service | When to use it | Main limitation | Production readiness considerations |
+|---|---|---|---|---|---|---|---|
+| Baseline dense RAG | Semantic lookup | Embed, store, top-k | `VectorStore.as_retriever()` | Qdrant, Chroma, pgvector, Pinecone | First baseline | Misses exact IDs and filters | Persistent IDs, ACLs, evaluation |
+| Structure-aware chunking | Preserve headings | Split on known markers | `MarkdownHeaderTextSplitter` | Unstructured, Docling | Manuals and Markdown | Weak on unstructured prose | Keep heading metadata |
+| Token-aware chunking | Respect model limits | Tokenizer windows | `TokenTextSplitter` / tiktoken splitter | Model-native tokenizers | Prompt-budget control | Can ignore meaning | Match the generation tokenizer |
+| Semantic chunking | Split on topic change | Adjacent-sentence distance | Experimental `SemanticChunker` | LlamaIndex `SemanticSplitterNodeParser` | Unstructured multi-topic text | Extra embedding cost | Not the default; package status matters |
+| Sentence window | Precise hit, nearby context | Index sentence, return neighbors | Metadata replacement after retrieval | LlamaIndex sentence-window parsing | Policy sentences with exceptions | Duplicate neighboring text | Deduplicate windows |
+| Parent-child | Small search, large answer | Child index plus parent map | `ParentDocumentRetriever` in `langchain-classic` | LlamaIndex recursive retrieval | Long sections | Parent expansion can leak text | Authorize parents, persist mappings |
+| Multi-vector | Several search keys, one source | Extra vectors mapped to parent | `MultiVectorRetriever` | Vector DB multi-vector support | Summaries or generated questions | Generated text is not evidence | Return original parents |
+| Contextual retrieval | Isolated chunks | Prefix or generated context | Custom ingest plus retriever | Search engine plus BM25 | Pronoun-heavy chunks | Context can hallucinate | Index context, cite original |
+| Late chunking | Contextual chunk vectors | Token pooling | No ordinary pooled-embed equivalent | Compatible long-context encoders | Supported models only | Needs token vectors | Do not fake it with longer chunks |
+| Metadata / self-query | Constrained search | Typed filters | `SelfQueryRetriever` | Native DB filters | Year, department, tenant | LLM filters are not security | Server injects ACLs |
+| ANN | Fast vector search | Exact scan baseline | Store-specific retriever | FAISS, HNSW, IVF, pgvector | Large corpora | Approximate recall loss | Measure ANN recall |
+| RAPTOR | Thematic hierarchy | Cluster and summarize | Custom or research code | RAPTOR repo, LlamaIndex hierarchy | Long thematic corpora | Summary errors and cost | Cite leaves; separate from parent-child |
+| BM25 | Exact terms | `rank_bm25` | `BM25Retriever` wrapper | Elasticsearch, OpenSearch | Codes, names, jargon | Weak paraphrases | Shared analyzers, ACL filters |
+| Hybrid + RRF | Combine rankings | Custom RRF | `EnsembleRetriever` | Qdrant/ES hybrid fusion | Mixed query types | Needs tuning | Freeze weights after validation |
+| MMR | Reduce duplicates | Diversity selection | `search_type="mmr"` where supported | Store-native MMR | Redundant chunks | Can drop a needed near-duplicate | Tune `fetch_k` and `lambda_mult` |
+| Cross-encoder rerank | Better candidate order | Pair scoring loop | Compression/rerank wrappers | Sentence Transformers, Cohere Rerank | Noisy candidate lists | Latency; cannot fix missing recall | Bound candidate count |
+| ColBERT | Token-level matching | MaxSim | RAGatouille integration | Multi-vector DB support | Fine-grained matching | Index size and complexity | Operate only if needed |
+| Compression | Remove noise | Extractive sentence filter | `ContextualCompressionRetriever` | Custom packer | Long noisy chunks | Can drop conditions | Preserve IDs and exceptions |
+| Query rewrite / step-back | Vague or follow-up queries | Structured rewrite | LCEL structured output | LlamaIndex query transforms | Conversational search | Rewrite drift | Keep original question |
+| Multi-query / RAG-Fusion | Alternate phrasings | Variant search plus RRF | `MultiQueryRetriever` for union | Custom fusion | Ambiguous wording | Multiplies cost | Bound variants; keep original |
+| HyDE | Short query vs passage style | Hypothetical embed | Composable LCEL | LlamaIndex HyDE transform | Conceptual short questions | Hypothesis is not evidence | Fuse with baseline search |
+| Decomposition / routing | Multi-part or multi-source | Subquestions and rules | LangGraph edges | Custom routers | Comparisons and mixed sources | Misroutes | Measure route quality |
+| Adaptive / CRAG / verification | Choose or repair paths | Typed graders and bounds | LangGraph workflows | Custom services | Recoverable retrieval failures | Judge errors and latency | Cap retries; abstain |
+| Agentic RAG | Multi-step tool use | Explicit graph or tools | `create_agent`, LangGraph | Other agent runtimes | Variable tool choice | Cost and runaway loops | Allowlists and recursion limits |
+| Conversational RAG | Follow-up resolution | Session rewrite | Checkpointers plus rewrite | Redis/DB session stores | Chat assistants | History leakage | Bind sessions to identity |
+| GraphRAG | Relationships and themes | Provenance graph walk | Graph integrations | Microsoft GraphRAG, Neo4j, LlamaIndex | Multi-hop entity questions | Indexing cost | Not the same as a tiny demo graph |
+| Multimodal RAG | Tables, scans, charts | Page image messages | Vision messages | Unstructured, Docling, OCR | Layout-heavy PDFs | Numeric vision errors | Retrieve original pages |
+| SQL RAG | Aggregates and joins | Parameterized allowlists | SQL tools / SQLAlchemy | Read-only warehouse roles | Structured metrics | Generated SQL risk | Never execute unchecked SQL |
+| Citations / evaluation | Trust and measurement | ID and metric functions | Structured output, LangSmith | Ragas, DeepEval | Every user-facing system | Judge bias | Human-calibrated holdout |
+
+### Selecting vector databases
+
+Use an in-memory store for learning. Use Chroma or FAISS for a local persistent or file-based prototype. Use pgvector when the application already runs PostgreSQL and needs transactional metadata filters. Use Qdrant, Weaviate, or Pinecone when you need a dedicated retrieval service, hybrid search, or managed operations. Compare filter behavior, hybrid support, backup, tenancy, and measured latency. Do not choose a database only because a tutorial used it.
+
+### Selecting keyword search engines
+
+`rank_bm25` is enough to learn BM25. Elasticsearch or OpenSearch is the usual production choice for analyzers, filters, highlighting, and scale. Keep document IDs aligned with the vector index.
+
+### Selecting hybrid retrieval engines
+
+Application-side `EnsembleRetriever` is a clear teaching and small-production option. Native Qdrant, Elasticsearch, OpenSearch, or Azure AI Search hybrid queries reduce glue and can apply filters closer to the data. Confirm each engine's fusion formula before comparing scores.
+
+### Selecting reranking models
+
+Start with a small local cross-encoder when data cannot leave your environment. Use a managed reranker when you accept the vendor's data handling and want less model ops. Always retrieve candidates first.
+
+### Selecting chunking libraries
+
+Default to `RecursiveCharacterTextSplitter`, plus heading splitters when structure exists. Add token limits when budgets matter. Treat semantic chunking as an evaluated option, not a default.
+
+### Selecting workflow orchestration libraries
+
+Use plain Python or LCEL for linear pipelines. Use LangGraph when you need state, retries, and conditional edges. Keep bounds in the graph, not only in the prompt.
+
+### Selecting evaluation frameworks
+
+Compute ID-based retrieval metrics yourself. Add Ragas or DeepEval for answer metrics. Use LangSmith when you need traced experiments. Keep a human-reviewed holdout set.
+
+### Selecting observability platforms
+
+LangSmith is natural in a LangChain stack. Langfuse is a common open alternative. OpenTelemetry is the vendor-neutral instrumentation layer. Redact private text according to policy.
+
+### Practical stacks
+
+**A. Local learning and experimentation.** Python, the shared handbook, `InMemoryVectorStore`, `rank-bm25`, optional local cross-encoder. No managed database required.
+
+**B. Small production RAG application.** FastAPI, persistent Chroma or pgvector, BM25 or OpenSearch, hybrid fusion, citation checks, exact caching, Langfuse or LangSmith, environment-based secrets.
+
+**C. Enterprise hybrid search.** Elasticsearch or OpenSearch plus a vector database or native hybrid engine, server-side ACL filters, reranking, staged indexes, audit logs, and evaluation jobs.
+
+**D. Complex agentic RAG.** LangGraph, allowlisted read-only tools, recursion and timeout limits, tracing, and a fallback abstention path. Add tools only when routing tests show a need.
+
+**E. Graph-based RAG.** Microsoft GraphRAG, Neo4j GraphRAG, or LlamaIndex property graphs, with provenance and ACL filtering. Keep hybrid search for ordinary lookups.
+
+**F. Multimodal document RAG.** Docling or Unstructured, OCR where needed, page-image storage, caption or multimodal retrieval, and a vision model that sees the original authorized page.
+
+Most applications do not need GraphRAG, agents, HyDE, and multimodal retrieval at the same time. Add a technique only after a measured failure shows that the simpler baseline cannot meet the requirement.
 
 ## Reading list and official references
 
