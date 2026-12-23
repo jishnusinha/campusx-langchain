@@ -86,20 +86,29 @@ export function CodeBlock({ code, language = 'python', title }: Props) {
   const lines = useMemo(() => source.split('\n'), [source])
   const showLines = lines.length > 1
 
+  function copyWithFallback() {
+    const area = document.createElement('textarea')
+    area.value = source
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.left = '-9999px'
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(area)
+    if (!ok) throw new Error('copy failed')
+  }
+
   async function copy() {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(source)
+        try {
+          await navigator.clipboard.writeText(source)
+        } catch {
+          copyWithFallback()
+        }
       } else {
-        const area = document.createElement('textarea')
-        area.value = source
-        area.setAttribute('readonly', '')
-        area.style.position = 'fixed'
-        area.style.left = '-9999px'
-        document.body.appendChild(area)
-        area.select()
-        document.execCommand('copy')
-        document.body.removeChild(area)
+        copyWithFallback()
       }
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)

@@ -27,6 +27,12 @@
   --code-num: #f2cd8b;
   --code-fn: #f1d3b0;
   --code-cls: #d9c3b0;
+  --code-border: #3b3731;
+  --code-header: #322f2a;
+  --code-header-line: #3f3b35;
+  --code-btn: #3a3630;
+  --code-btn-border: #5a5348;
+  --code-btn-hover: #4a453d;
   --diagram-primary: #fff3d4;
   --diagram-secondary: #f3ddc7;
   --diagram-success: #e6ebd8;
@@ -698,7 +704,7 @@ input {
   margin: 1.25rem 0 1.55rem;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #3b3731;
+  border: 1px solid var(--code-border);
   background: var(--code-bg);
   box-shadow: var(--shadow-soft);
 }
@@ -709,8 +715,8 @@ input {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.55rem 0.9rem;
-  background: #322f2a;
-  border-bottom: 1px solid #3f3b35;
+  background: var(--code-header);
+  border-bottom: 1px solid var(--code-header-line);
   color: var(--code-comment);
   font-family: var(--font-ui);
   font-size: 0.75rem;
@@ -720,8 +726,8 @@ input {
 }
 
 .code-header button {
-  border: 1px solid #5a5348;
-  background: #3a3630;
+  border: 1px solid var(--code-btn-border);
+  background: var(--code-btn);
   color: var(--code-fg);
   border-radius: 7px;
   padding: 0.28rem 0.58rem;
@@ -734,7 +740,7 @@ input {
 }
 
 .code-header button:hover {
-  background: #4a453d;
+  background: var(--code-btn-hover);
 }
 
 .code-header button.copied {
@@ -743,14 +749,29 @@ input {
   color: var(--paper-elevated);
 }
 
+.code-block pre,
+.code-block code,
+.code-block .code-line,
+.code-block .code-ln,
+.code-block .code-lc {
+  font-family: var(--font-mono);
+}
+
 .code-block pre {
   margin: 0;
   padding: 0.95rem 0.2rem 1.05rem;
   overflow-x: auto;
-  font-family: var(--font-mono);
   font-size: clamp(0.84rem, 1vw, 0.94rem);
   line-height: 1.7;
   color: var(--code-fg);
+}
+
+.code-block code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
 }
 
 .code-line {
@@ -1167,8 +1188,15 @@ input {
   margin: 1.7rem 0;
 }
 
+code,
+kbd,
+samp,
 .inline-code {
   font-family: var(--font-mono);
+}
+
+:not(pre) > code,
+.inline-code {
   font-size: 0.86em;
   background: var(--hover);
   color: var(--accent-hover);
