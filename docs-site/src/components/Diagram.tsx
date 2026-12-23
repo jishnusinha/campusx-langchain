@@ -12,7 +12,7 @@ type Props = {
 
 export function FlowDiagram({ nodes, caption }: Props) {
   return (
-    <figure className="diagram">
+    <figure className="diagram" aria-label={caption ?? 'Workflow diagram'}>
       <div className="flow">
         {nodes.map((node, index) => (
           <div key={`${node.label}-${index}`} style={{ display: 'contents' }}>

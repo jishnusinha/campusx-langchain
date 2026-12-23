@@ -53,20 +53,20 @@ function renderInline(text: string): ReactNode[] {
 
 function calloutFromParagraph(text: string) {
   if (text.startsWith('**Exercise:**')) {
-    return { type: 'tip' as const, title: 'Exercise', body: text.replace(/^\*\*Exercise:\*\*\s*/, '') }
+    return { type: 'exercise' as const, title: 'Exercise', body: text.replace(/^\*\*Exercise:\*\*\s*/, '') }
   }
   if (text.startsWith('**Interview check:**')) {
     return {
-      type: 'info' as const,
+      type: 'interview' as const,
       title: 'Interview check',
       body: text.replace(/^\*\*Interview check:\*\*\s*/, ''),
     }
   }
   if (text.startsWith('**Expected behavior:**') || text.startsWith('**Expected outcomes')) {
-    return { type: 'info' as const, title: 'Expected outcome (not a measured result)', body: text }
+    return { type: 'note' as const, title: 'Expected outcome (not a measured result)', body: text }
   }
   if (text.includes('Illustrative') || text.includes('teaching approximation') || text.includes('Self-RAG-inspired')) {
-    return { type: 'warn' as const, title: 'Research vs educational adaptation', body: text }
+    return { type: 'note' as const, title: 'Research vs educational adaptation', body: text }
   }
   return null
 }
@@ -176,7 +176,7 @@ function renderBlock(block: Block, index: number, hideFirstH1: boolean, isFirstH
       )
     case 'quote':
       return (
-        <Callout key={index} type="info" title="How to use this curriculum">
+        <Callout key={index} type="note" title="How to use this curriculum">
           {block.text.split('\n').map((line, lineIndex) => (
             <p key={lineIndex}>{renderInline(line)}</p>
           ))}

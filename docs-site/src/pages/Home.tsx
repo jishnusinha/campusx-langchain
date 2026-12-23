@@ -2,16 +2,43 @@ import { Link } from 'react-router-dom'
 import { advancedNavItems, campusNavItems, langgraphNavItems, langsmithNavItems } from '../data/nav'
 import { FlowDiagram } from '../components/Diagram'
 
+const pathways = [
+  {
+    step: 'Path 01',
+    title: 'LangChain Foundations',
+    body: 'Videos 1–18 of the CampusX playlist, from models and prompts through RAG, tools and agents.',
+    to: '/introduction',
+  },
+  {
+    step: 'Path 02',
+    title: 'Advanced RAG Engineering',
+    body: 'A 28-chapter module on indexing, hybrid retrieval, query transformation, evaluation and production RAG.',
+    to: '/advanced-rag',
+  },
+  {
+    step: 'Path 03',
+    title: 'LangGraph Engineering',
+    body: 'A 32-chapter module on stateful graphs, durable workflows, chat applications, tools and memory.',
+    to: '/langgraph',
+  },
+  {
+    step: 'Path 04',
+    title: 'LangSmith & Advanced Agents',
+    body: 'A 24-chapter module on tracing, evaluation, tool and MCP integrations, memory and corrective RAG.',
+    to: '/langsmith',
+  },
+]
+
 export default function Home() {
   return (
     <div>
       <section className="home-hero">
         <div className="doc-kicker">CampusX · Generative AI using LangChain</div>
-        <h1>Learn LangChain the way the playlist teaches it — clearly, deeply, visually.</h1>
+        <h1>An AI engineer&apos;s notebook for LangChain.</h1>
         <p className="lead">
-          A premium companion documentation for the CampusX LangChain series. Every major idea from
-          the notes is rewritten with patient explanations, production-minded code snippets, and
-          diagrams so beginners can follow and interview candidates can revise fast.
+          A calm, complete study companion for the CampusX LangChain series. The notes keep the original
+          teaching path, then continue through Advanced RAG, LangGraph, and LangSmith so you can learn
+          the ideas slowly and revise them for interviews.
         </p>
         <div className="home-actions">
           <Link className="btn btn-primary" to="/introduction">
@@ -32,6 +59,23 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="section" id="pathways">
+        <h2>Choose a learning path</h2>
+        <p>
+          Begin with the playlist foundations, then move into the later engineering curricula when the
+          earlier ideas feel familiar.
+        </p>
+        <div className="pathway-grid">
+          {pathways.map((path) => (
+            <Link key={path.to} to={path.to} className="pathway-card">
+              <div className="step">{path.step}</div>
+              <h3>{path.title}</h3>
+              <p>{path.body}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <FlowDiagram
         nodes={[
           { label: 'Models & Prompts', tone: 'ink' },
@@ -44,6 +88,41 @@ export default function Home() {
         ]}
         caption="The playlist path, Advanced RAG, LangGraph, then LangSmith and advanced agent engineering"
       />
+
+      <section className="section" id="roadmap">
+        <h2>Learning roadmap</h2>
+        <p>The four curricula are designed to be read in order, from first principles to production systems.</p>
+        <div className="roadmap">
+          <article className="roadmap-item">
+            <div className="roadmap-index">1</div>
+            <div>
+              <h3>LangChain Foundations</h3>
+              <p>Models, prompts, chains, retrieval, tools and agents from Videos 1–18.</p>
+            </div>
+          </article>
+          <article className="roadmap-item">
+            <div className="roadmap-index">2</div>
+            <div>
+              <h3>Advanced RAG Engineering</h3>
+              <p>Indexing, hybrid retrieval, query transformation, intelligent RAG and production evaluation.</p>
+            </div>
+          </article>
+          <article className="roadmap-item">
+            <div className="roadmap-index">3</div>
+            <div>
+              <h3>LangGraph Engineering</h3>
+              <p>State graphs, checkpoints, durable chat, tools, retrieval memory and a local capstone.</p>
+            </div>
+          </article>
+          <article className="roadmap-item">
+            <div className="roadmap-index">4</div>
+            <div>
+              <h3>LangSmith & Advanced Agent Engineering</h3>
+              <p>Tracing, evaluation, integrations, memory, planning agents and corrective RAG.</p>
+            </div>
+          </article>
+        </div>
+      </section>
 
       <section className="section" id="curriculum">
         <h2>CampusX curriculum map</h2>

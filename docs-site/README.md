@@ -1,4 +1,4 @@
-# CampusX LangChain — Premium Notes
+# CampusX LangChain — An AI Engineer's Notebook
 
 A Vite + React documentation site based on the CampusX **Generative AI using LangChain** playlist notes.
 
