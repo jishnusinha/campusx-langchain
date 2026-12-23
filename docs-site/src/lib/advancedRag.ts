@@ -1,4 +1,6 @@
-import raw from '../content/advanced-rag.md?raw'
+import { curriculum } from './curriculum'
+
+const raw = curriculum.ragMarkdown
 
 export type AdvancedModule = {
   id: string

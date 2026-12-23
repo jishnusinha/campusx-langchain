@@ -284,7 +284,139 @@ export const advancedNavItems: NavItem[] = [
   },
 ]
 
-export const navItems: NavItem[] = [...campusNavItems, ...advancedNavItems]
+export const langgraphNavItems: NavItem[] = [
+  {
+    id: 'LG',
+    path: '/langgraph',
+    title: 'LangGraph Engineering overview',
+    short: 'LangGraph overview',
+    group: 'LangGraph Engineering',
+    video: 'Ch. 29–60',
+    description: 'Stateful graphs, durable workflows, chat apps, agents, RAG memory and a local capstone.',
+  },
+  {
+    id: 'H',
+    path: '/langgraph/foundations',
+    title: 'Module H — Graph foundations',
+    short: 'H · Foundations',
+    group: 'LangGraph Engineering',
+    video: 'Ch. 29–32',
+    description: 'Why graphs exist, first StateGraph, schemas, reducers and supersteps.',
+    chapters: [
+      { id: 'ch-29', label: '29. Why LangGraph exists' },
+      { id: 'ch-30', label: '30. First graph' },
+      { id: 'ch-31', label: '31. Schemas and updates' },
+      { id: 'ch-32', label: '32. Reducers' },
+    ],
+  },
+  {
+    id: 'I',
+    path: '/langgraph/workflows',
+    title: 'Module I — Workflow patterns',
+    short: 'I · Workflows',
+    group: 'LangGraph Engineering',
+    video: 'Ch. 33–37',
+    description: 'Sequential, parallel, conditional, cyclic and dynamic worker graphs.',
+    chapters: [
+      { id: 'ch-33', label: '33. Sequential' },
+      { id: 'ch-34', label: '34. Parallel' },
+      { id: 'ch-35', label: '35. Conditional' },
+      { id: 'ch-36', label: '36. Iterative' },
+      { id: 'ch-37', label: '37. Send and Command' },
+    ],
+  },
+  {
+    id: 'J',
+    path: '/langgraph/persistence',
+    title: 'Module J — Persistence and durable workflows',
+    short: 'J · Persistence',
+    group: 'LangGraph Engineering',
+    video: 'Ch. 38–42',
+    description: 'Messages, checkpoints, time travel, interrupts and retries.',
+    chapters: [
+      { id: 'ch-38', label: '38. Messages' },
+      { id: 'ch-39', label: '39. Threads' },
+      { id: 'ch-40', label: '40. Time travel' },
+      { id: 'ch-41', label: '41. Interrupts' },
+      { id: 'ch-42', label: '42. Recovery' },
+    ],
+  },
+  {
+    id: 'K',
+    path: '/langgraph/chat-application',
+    title: 'Module K — Chat application',
+    short: 'K · Chat apps',
+    group: 'LangGraph Engineering',
+    video: 'Ch. 43–46',
+    description: 'Streamlit structure, streaming, thread registries and SQLite.',
+    chapters: [
+      { id: 'ch-43', label: '43. Streamlit' },
+      { id: 'ch-44', label: '44. Streaming' },
+      { id: 'ch-45', label: '45. Resume chat' },
+      { id: 'ch-46', label: '46. SQLite' },
+    ],
+  },
+  {
+    id: 'L',
+    path: '/langgraph/agents',
+    title: 'Module L — Tools, agents, subgraphs and MCP',
+    short: 'L · Agents',
+    group: 'LangGraph Engineering',
+    video: 'Ch. 47–50',
+    description: 'Tools, bounded agents, subgraphs and allowlisted MCP tools.',
+    chapters: [
+      { id: 'ch-47', label: '47. Tools' },
+      { id: 'ch-48', label: '48. Tool agents' },
+      { id: 'ch-49', label: '49. Subgraphs' },
+      { id: 'ch-50', label: '50. MCP' },
+    ],
+  },
+  {
+    id: 'M',
+    path: '/langgraph/rag-memory',
+    title: 'Module M — RAG and memory',
+    short: 'M · RAG & memory',
+    group: 'LangGraph Engineering',
+    video: 'Ch. 51–54',
+    description: 'Authorized RAG graphs, correction loops, agentic retrieval and stores.',
+    chapters: [
+      { id: 'ch-51', label: '51. RAG graph' },
+      { id: 'ch-52', label: '52. Corrective RAG' },
+      { id: 'ch-53', label: '53. Agentic RAG' },
+      { id: 'ch-54', label: '54. Memory stores' },
+    ],
+  },
+  {
+    id: 'N',
+    path: '/langgraph/quality',
+    title: 'Module N — Quality engineering',
+    short: 'N · Quality',
+    group: 'LangGraph Engineering',
+    video: 'Ch. 55–58',
+    description: 'Functional API, async limits, tests, observability and security.',
+    chapters: [
+      { id: 'ch-55', label: '55. Functional API' },
+      { id: 'ch-56', label: '56. Async' },
+      { id: 'ch-57', label: '57. Testing' },
+      { id: 'ch-58', label: '58. Security' },
+    ],
+  },
+  {
+    id: 'O',
+    path: '/langgraph/production',
+    title: 'Module O — Serving and capstone',
+    short: 'O · Production',
+    group: 'LangGraph Engineering',
+    video: 'Ch. 59–60',
+    description: 'Local serving, authorization and the handbook assistant capstone.',
+    chapters: [
+      { id: 'ch-59', label: '59. Serving' },
+      { id: 'ch-60', label: '60. Capstone' },
+    ],
+  },
+]
+
+export const navItems: NavItem[] = [...campusNavItems, ...advancedNavItems, ...langgraphNavItems]
 
 export const navGroups = [
   'Foundations',
@@ -294,6 +426,7 @@ export const navGroups = [
   'RAG Applications',
   'Agents & Tools',
   'Advanced RAG Engineering',
+  'LangGraph Engineering',
 ] as const
 
 export function getItemByPath(path: string) {

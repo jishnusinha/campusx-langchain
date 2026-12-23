@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { advancedNavItems, campusNavItems } from '../data/nav'
+import { advancedNavItems, campusNavItems, langgraphNavItems } from '../data/nav'
 import { FlowDiagram } from '../components/Diagram'
 
 export default function Home() {
@@ -23,6 +23,9 @@ export default function Home() {
           <Link className="btn btn-ghost" to="/advanced-rag">
             Advanced RAG Engineering
           </Link>
+          <Link className="btn btn-ghost" to="/langgraph">
+            LangGraph Engineering
+          </Link>
         </div>
       </section>
 
@@ -33,8 +36,9 @@ export default function Home() {
           { label: 'RAG Pipeline', tone: 'warm' },
           { label: 'Tools & Agents', tone: 'accent' },
           { label: 'Advanced RAG', tone: 'ink' },
+          { label: 'LangGraph', tone: 'warm' },
         ]}
-        caption="The playlist path, then the 28-chapter Advanced RAG Engineering curriculum"
+        caption="The playlist path, the 28-chapter Advanced RAG curriculum, then LangGraph Engineering"
       />
 
       <section className="section" id="curriculum">
@@ -65,6 +69,25 @@ export default function Home() {
         </p>
         <div className="topic-grid">
           {advancedNavItems.map((item) => (
+            <Link key={item.path} to={item.path} className="topic-card">
+              <div className="num">
+                {item.id} · {item.video}
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="section" id="langgraph">
+        <h2>LangGraph Engineering</h2>
+        <p>
+          After Advanced RAG, this 32-chapter module teaches stateful graphs, durable human workflows,
+          chat applications, tools, retrieval memory, testing and a local handbook capstone.
+        </p>
+        <div className="topic-grid">
+          {langgraphNavItems.map((item) => (
             <Link key={item.path} to={item.path} className="topic-card">
               <div className="num">
                 {item.id} · {item.video}

@@ -1,0 +1,10 @@
+# Optional extras. None of these are required for the default offline tests.
+# Paid model calls stay opt-in and read keys from the environment.
+langchain-openai==1.8.11
+streamlit==1.69.0
+fastapi==0.168.4
+uvicorn==0.58.0
+# MCPAdapter is beta and lives in langchain.mcp. It needs the mcp extra / FastMCP.
+# langchain[mcp]
+# PostgreSQL savers are architecture-only unless a compatible server is available.
+# langgraph-checkpoint-postgres

@@ -1,6 +1,6 @@
 # CampusX LangChain Notes
 
-Premium React documentation companion for the CampusX **Generative AI using LangChain** playlist, plus a 28-chapter **Advanced RAG Engineering** curriculum. Each Advanced RAG technique is taught from scratch in Python and then mapped to industry libraries or services.
+Premium React documentation companion for the CampusX **Generative AI using LangChain** playlist, a 28-chapter **Advanced RAG Engineering** curriculum, and a 32-chapter **LangGraph Engineering** curriculum. Advanced RAG techniques are taught from scratch in Python and then mapped to industry libraries. LangGraph chapters 29–60 continue after that RAG course and include offline labs in `examples/langgraph`.
 
 ## Live site
 

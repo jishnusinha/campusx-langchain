@@ -32,6 +32,9 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Check documentation
+        run: npm run check:docs
+
       - name: Build
         run: npm run build
 

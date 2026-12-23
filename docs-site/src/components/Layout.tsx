@@ -12,10 +12,16 @@ export function Layout() {
     setOpen(false)
     if (location.hash) {
       const id = decodeURIComponent(location.hash.slice(1))
-      window.requestAnimationFrame(() => {
+      const scrollToHash = () => {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
-      return
+      }
+      window.requestAnimationFrame(scrollToHash)
+      const first = window.setTimeout(scrollToHash, 350)
+      const second = window.setTimeout(scrollToHash, 1100)
+      return () => {
+        window.clearTimeout(first)
+        window.clearTimeout(second)
+      }
     }
     window.scrollTo(0, 0)
   }, [location.pathname, location.hash])
@@ -75,7 +81,7 @@ export function Layout() {
               <div key={item.path}>
                 <NavLink
                   to={item.path}
-                  end={item.path === '/advanced-rag'}
+                  end={item.path === '/advanced-rag' || item.path === '/langgraph'}
                   className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                   onClick={() => setOpen(false)}
                 >

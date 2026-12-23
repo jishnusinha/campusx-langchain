@@ -230,9 +230,10 @@ agent_executor.invoke({
             },
           ]}
         />
-        <Callout type="info" title="End of the playlist arc">
+        <Callout type="info" title="Continue with LangGraph Engineering">
           You moved from models and LCEL → RAG over private data → tools → tool calling → autonomous agents.
-          LangGraph is the natural next module when agents must survive real traffic, not just Colab demos.
+          After Advanced RAG, continue with the <a href={`${import.meta.env.BASE_URL}langgraph`}>LangGraph Engineering</a> curriculum
+          for explicit graphs, checkpoints, approvals and bounded tool loops.
         </Callout>
       </Section>
 

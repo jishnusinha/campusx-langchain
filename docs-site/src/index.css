@@ -846,6 +846,8 @@ input {
   background: #eef3f7;
   padding: 0.08rem 0.35rem;
   border-radius: 6px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .table-wrap {

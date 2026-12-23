@@ -48,6 +48,10 @@ export default function AdvancedOverview() {
       </div>
 
       <MarkdownRenderer markdown={getOverviewMarkdown()} hideFirstH1 />
+      <p>
+        After chapter 28, continue with <Link to="/langgraph">LangGraph Engineering</Link> for stateful
+        orchestration, checkpoints and durable approvals. Retrieval quality remains the subject of this RAG curriculum.
+      </p>
       <DocPager path="/advanced-rag" />
     </>
   )

@@ -28,6 +28,17 @@ import {
   AdvancedQuery,
   AdvancedRetrieval,
 } from './pages/advanced/AdvancedModulePage'
+import LangGraphOverview from './pages/langgraph/LangGraphOverview'
+import {
+  LangGraphAgents,
+  LangGraphChat,
+  LangGraphFoundations,
+  LangGraphPersistence,
+  LangGraphProduction,
+  LangGraphQuality,
+  LangGraphRagMemory,
+  LangGraphWorkflows,
+} from './pages/langgraph/LangGraphModulePage'
 
 export default function App() {
   return (
@@ -59,6 +70,15 @@ export default function App() {
         <Route path="advanced-rag/intelligent" element={<AdvancedIntelligent />} />
         <Route path="advanced-rag/beyond-text" element={<AdvancedBeyondText />} />
         <Route path="advanced-rag/production" element={<AdvancedProduction />} />
+        <Route path="langgraph" element={<LangGraphOverview />} />
+        <Route path="langgraph/foundations" element={<LangGraphFoundations />} />
+        <Route path="langgraph/workflows" element={<LangGraphWorkflows />} />
+        <Route path="langgraph/persistence" element={<LangGraphPersistence />} />
+        <Route path="langgraph/chat-application" element={<LangGraphChat />} />
+        <Route path="langgraph/agents" element={<LangGraphAgents />} />
+        <Route path="langgraph/rag-memory" element={<LangGraphRagMemory />} />
+        <Route path="langgraph/quality" element={<LangGraphQuality />} />
+        <Route path="langgraph/production" element={<LangGraphProduction />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

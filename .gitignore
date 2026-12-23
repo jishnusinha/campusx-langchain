@@ -16,4 +16,10 @@ _sections/
 _upgrade/
 __pycache__/
 *.pyc
+.venv/
+*.sqlite
+*.sqlite3
+*.db
+examples/langgraph/.venv/
+examples/langgraph/.pytest_cache/
 

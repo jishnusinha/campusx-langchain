@@ -1,14 +1,22 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { splitCurriculum } from './curriculum-split.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const canonical = readFileSync(resolve(root, 'advanced-rag-engineering.md'), 'utf8')
-const website = readFileSync(resolve(root, 'docs-site/src/content/advanced-rag.md'), 'utf8')
+const canonicalFull = readFileSync(resolve(root, 'advanced-rag-engineering.md'), 'utf8')
+const websiteFull = readFileSync(resolve(root, 'docs-site/src/content/advanced-rag.md'), 'utf8')
 
 const errors = []
-if (canonical !== website) {
+if (canonicalFull !== websiteFull) {
   errors.push('advanced-rag-engineering.md and docs-site/src/content/advanced-rag.md have diverged')
+}
+
+let canonical = canonicalFull
+try {
+  canonical = splitCurriculum(canonicalFull).ragMarkdown
+} catch (error) {
+  errors.push(error instanceof Error ? error.message : String(error))
 }
 
 const chapters = [...canonical.matchAll(/^## (\d+)\. /gm)].map((match) => Number(match[1]))
