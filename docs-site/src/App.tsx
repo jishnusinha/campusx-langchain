@@ -39,6 +39,15 @@ import {
   LangGraphRagMemory,
   LangGraphWorkflows,
 } from './pages/langgraph/LangGraphModulePage'
+import LangSmithOverview from './pages/langsmith/LangSmithOverview'
+import {
+  LangSmithEvaluation,
+  LangSmithFoundations,
+  LangSmithIntegrations,
+  LangSmithMemory,
+  LangSmithProjects,
+  LangSmithTracing,
+} from './pages/langsmith/LangSmithModulePage'
 
 export default function App() {
   return (
@@ -79,6 +88,13 @@ export default function App() {
         <Route path="langgraph/rag-memory" element={<LangGraphRagMemory />} />
         <Route path="langgraph/quality" element={<LangGraphQuality />} />
         <Route path="langgraph/production" element={<LangGraphProduction />} />
+        <Route path="langsmith" element={<LangSmithOverview />} />
+        <Route path="langsmith/foundations" element={<LangSmithFoundations />} />
+        <Route path="langsmith/tracing" element={<LangSmithTracing />} />
+        <Route path="langsmith/evaluation" element={<LangSmithEvaluation />} />
+        <Route path="langsmith/integrations" element={<LangSmithIntegrations />} />
+        <Route path="langsmith/memory" element={<LangSmithMemory />} />
+        <Route path="langsmith/projects" element={<LangSmithProjects />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

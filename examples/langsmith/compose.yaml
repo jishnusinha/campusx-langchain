@@ -1,0 +1,20 @@
+# Optional localhost-only PostgreSQL fixture. Not started by default tests.
+services:
+  postgres:
+    image: postgres:16.6
+    ports:
+      - "127.0.0.1:54329:5432"
+    environment:
+      POSTGRES_USER: campusx
+      POSTGRES_PASSWORD: ${CAMPUSX_POSTGRES_PASSWORD:-campusx-local-only}
+      POSTGRES_DB: campusx
+    volumes:
+      - campusx_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campusx -d campusx"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  campusx_pg:

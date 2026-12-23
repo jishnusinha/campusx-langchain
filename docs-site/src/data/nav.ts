@@ -416,7 +416,114 @@ export const langgraphNavItems: NavItem[] = [
   },
 ]
 
-export const navItems: NavItem[] = [...campusNavItems, ...advancedNavItems, ...langgraphNavItems]
+export const langsmithNavItems: NavItem[] = [
+  {
+    id: 'LS',
+    path: '/langsmith',
+    title: 'LangSmith & Advanced Agent Engineering overview',
+    short: 'LangSmith overview',
+    group: 'LangSmith & Advanced Agent Engineering',
+    video: 'Ch. 61–84',
+    description: 'Observability, evaluation, tools, memory, planning and corrective RAG.',
+  },
+  {
+    id: 'P',
+    path: '/langsmith/foundations',
+    title: 'Module P — Observability foundations',
+    short: 'P · Foundations',
+    group: 'LangSmith & Advanced Agent Engineering',
+    video: 'Ch. 61–64',
+    description: 'Logs, metrics, traces, setup, trace trees and identifiers.',
+    chapters: [
+      { id: 'ch-61', label: '61. Why observability' },
+      { id: 'ch-62', label: '62. Setup' },
+      { id: 'ch-63', label: '63. Trace trees' },
+      { id: 'ch-64', label: '64. Identifiers' },
+    ],
+  },
+  {
+    id: 'Q',
+    path: '/langsmith/tracing',
+    title: 'Module Q — Debugging real AI workflows',
+    short: 'Q · Tracing',
+    group: 'LangSmith & Advanced Agent Engineering',
+    video: 'Ch. 65–68',
+    description: 'Latency, RAG traces, agent loops and chat thread grouping.',
+    chapters: [
+      { id: 'ch-65', label: '65. Latency' },
+      { id: 'ch-66', label: '66. RAG traces' },
+      { id: 'ch-67', label: '67. Agent traces' },
+      { id: 'ch-68', label: '68. Chat threads' },
+    ],
+  },
+  {
+    id: 'R',
+    path: '/langsmith/evaluation',
+    title: 'Module R — Evaluation and LLMOps',
+    short: 'R · Evaluation',
+    group: 'LangSmith & Advanced Agent Engineering',
+    video: 'Ch. 69–72',
+    description: 'Datasets, evaluators, feedback, prompt versions and monitoring.',
+    chapters: [
+      { id: 'ch-69', label: '69. Datasets' },
+      { id: 'ch-70', label: '70. Evaluators' },
+      { id: 'ch-71', label: '71. Feedback' },
+      { id: 'ch-72', label: '72. Monitoring' },
+    ],
+  },
+  {
+    id: 'S',
+    path: '/langsmith/integrations',
+    title: 'Module S — Applied agent integrations',
+    short: 'S · Integrations',
+    group: 'LangSmith & Advanced Agent Engineering',
+    video: 'Ch. 73–76',
+    description: 'Tools, local MCP, PDF RAG, approval and subgraphs.',
+    chapters: [
+      { id: 'ch-73', label: '73. Tools' },
+      { id: 'ch-74', label: '74. MCP' },
+      { id: 'ch-75', label: '75. PDF RAG' },
+      { id: 'ch-76', label: '76. Approval' },
+    ],
+  },
+  {
+    id: 'T',
+    path: '/langsmith/memory',
+    title: 'Module T — Memory engineering',
+    short: 'T · Memory',
+    group: 'LangSmith & Advanced Agent Engineering',
+    video: 'Ch. 77–80',
+    description: 'Context, durable checkpoints, trimming and long-term stores.',
+    chapters: [
+      { id: 'ch-77', label: '77. Memory theory' },
+      { id: 'ch-78', label: '78. SQLite and Postgres' },
+      { id: 'ch-79', label: '79. Trim and summarize' },
+      { id: 'ch-80', label: '80. Store' },
+    ],
+  },
+  {
+    id: 'U',
+    path: '/langsmith/projects',
+    title: 'Module U — Projects and corrective RAG',
+    short: 'U · Projects',
+    group: 'LangSmith & Advanced Agent Engineering',
+    video: 'Ch. 81–84',
+    description: 'Planning agents, evidence export, CRAG and the release capstone.',
+    chapters: [
+      { id: 'ch-81', label: '81. Planning' },
+      { id: 'ch-82', label: '82. Research export' },
+      { id: 'ch-83', label: '83. CRAG' },
+      { id: 'ch-84', label: '84. Capstone' },
+    ],
+  },
+]
+
+export const navItems: NavItem[] = [
+  ...campusNavItems,
+  ...advancedNavItems,
+  ...langgraphNavItems,
+  ...langsmithNavItems,
+]
 
 export const navGroups = [
   'Foundations',
@@ -427,6 +534,7 @@ export const navGroups = [
   'Agents & Tools',
   'Advanced RAG Engineering',
   'LangGraph Engineering',
+  'LangSmith & Advanced Agent Engineering',
 ] as const
 
 export function getItemByPath(path: string) {

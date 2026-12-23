@@ -1,0 +1,18 @@
+{
+  "sources": [
+    {
+      "id": "src-leave",
+      "title": "Synthetic leave note",
+      "source": "local-fixture",
+      "snippet": "India employees receive 20 annual leave days in 2026.",
+      "url": "local://handbook/hr-26"
+    },
+    {
+      "id": "src-leave-dup",
+      "title": "Duplicate leave note",
+      "source": "local-fixture",
+      "snippet": "India employees receive 20 annual leave days in 2026.",
+      "url": "local://handbook/hr-26"
+    }
+  ]
+}

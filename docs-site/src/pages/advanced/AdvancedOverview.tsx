@@ -51,6 +51,7 @@ export default function AdvancedOverview() {
       <p>
         After chapter 28, continue with <Link to="/langgraph">LangGraph Engineering</Link> for stateful
         orchestration, checkpoints and durable approvals. Retrieval quality remains the subject of this RAG curriculum.
+        After chapter 60, <Link to="/langsmith">LangSmith and advanced agent engineering</Link> covers tracing, evaluation and corrective retrieval.
       </p>
       <DocPager path="/advanced-rag" />
     </>

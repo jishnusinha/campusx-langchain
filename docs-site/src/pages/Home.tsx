@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { advancedNavItems, campusNavItems, langgraphNavItems } from '../data/nav'
+import { advancedNavItems, campusNavItems, langgraphNavItems, langsmithNavItems } from '../data/nav'
 import { FlowDiagram } from '../components/Diagram'
 
 export default function Home() {
@@ -26,6 +26,9 @@ export default function Home() {
           <Link className="btn btn-ghost" to="/langgraph">
             LangGraph Engineering
           </Link>
+          <Link className="btn btn-ghost" to="/langsmith">
+            LangSmith Engineering
+          </Link>
         </div>
       </section>
 
@@ -37,8 +40,9 @@ export default function Home() {
           { label: 'Tools & Agents', tone: 'accent' },
           { label: 'Advanced RAG', tone: 'ink' },
           { label: 'LangGraph', tone: 'warm' },
+          { label: 'LangSmith', tone: 'ink' },
         ]}
-        caption="The playlist path, the 28-chapter Advanced RAG curriculum, then LangGraph Engineering"
+        caption="The playlist path, Advanced RAG, LangGraph, then LangSmith and advanced agent engineering"
       />
 
       <section className="section" id="curriculum">
@@ -88,6 +92,25 @@ export default function Home() {
         </p>
         <div className="topic-grid">
           {langgraphNavItems.map((item) => (
+            <Link key={item.path} to={item.path} className="topic-card">
+              <div className="num">
+                {item.id} · {item.video}
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="section" id="langsmith">
+        <h2>LangSmith & Advanced Agent Engineering</h2>
+        <p>
+          After LangGraph, this 24-chapter module teaches tracing, evaluation, tool and MCP
+          integrations, memory, planning agents and corrective RAG. Default labs stay offline.
+        </p>
+        <div className="topic-grid">
+          {langsmithNavItems.map((item) => (
             <Link key={item.path} to={item.path} className="topic-card">
               <div className="num">
                 {item.id} · {item.video}

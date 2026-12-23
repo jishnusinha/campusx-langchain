@@ -1,0 +1,1 @@
+"""Local MCP teaching fixtures."""

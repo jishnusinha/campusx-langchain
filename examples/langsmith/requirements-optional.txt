@@ -1,0 +1,15 @@
+# Optional extras. None of these are required for the default pytest suite.
+# Provider calls, remote tracing uploads, MCP, Postgres, and the UI stay opt-in.
+langchain-openai==1.8.11
+streamlit==1.69.0
+fastapi==0.168.4
+uvicorn==0.58.0
+httpx==0.29.0
+# MCP adapter is beta and needs the langchain mcp extra plus FastMCP.
+# langchain[mcp]
+# fastmcp
+# Postgres checkpointer and store:
+# langgraph-checkpoint-postgres
+# psycopg[binary,pool]
+# Local PDF parsing, if you choose the optional loader path:
+# pypdf

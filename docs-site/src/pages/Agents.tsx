@@ -233,7 +233,9 @@ agent_executor.invoke({
         <Callout type="info" title="Continue with LangGraph Engineering">
           You moved from models and LCEL → RAG over private data → tools → tool calling → autonomous agents.
           After Advanced RAG, continue with the <a href={`${import.meta.env.BASE_URL}langgraph`}>LangGraph Engineering</a> curriculum
-          for explicit graphs, checkpoints, approvals and bounded tool loops.
+          for explicit graphs, checkpoints, approvals and bounded tool loops. Then use the{' '}
+          <a href={`${import.meta.env.BASE_URL}langsmith`}>LangSmith and advanced agent</a> chapters
+          for tracing, evaluation and release gates.
         </Callout>
       </Section>
 

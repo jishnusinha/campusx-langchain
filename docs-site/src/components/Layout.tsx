@@ -81,7 +81,7 @@ export function Layout() {
               <div key={item.path}>
                 <NavLink
                   to={item.path}
-                  end={item.path === '/advanced-rag' || item.path === '/langgraph'}
+                  end={item.path === '/advanced-rag' || item.path === '/langgraph' || item.path === '/langsmith'}
                   className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                   onClick={() => setOpen(false)}
                 >

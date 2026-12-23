@@ -49,6 +49,10 @@ export default function LangGraphOverview() {
       </div>
 
       <MarkdownRenderer markdown={getLangGraphOverviewMarkdown()} hideFirstH1 />
+      <p>
+        After chapter 60, continue with <Link to="/langsmith">LangSmith and advanced agent engineering</Link> for
+        tracing, evaluation, memory and corrective RAG.
+      </p>
       <DocPager path="/langgraph" />
     </>
   )
