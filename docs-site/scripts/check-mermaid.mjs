@@ -2,10 +2,13 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import mermaid from 'mermaid'
+import { scanMarkdown } from '../src/lib/curriculum-scan.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const markdown = readFileSync(resolve(root, 'docs-site/src/content/advanced-rag.md'), 'utf8')
-const charts = [...markdown.matchAll(/```mermaid\n([\s\S]*?)```/g)].map((match) => match[1].trim())
+const charts = [...scanMarkdown(markdown)]
+  .filter((entry) => entry.type === 'fence' && entry.info.split(/\s+/, 1)[0] === 'mermaid')
+  .map((entry) => entry.body.replace(/\r\n/g, '\n').trim())
 
 mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' })
 

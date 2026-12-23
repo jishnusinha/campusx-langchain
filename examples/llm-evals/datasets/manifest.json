@@ -1,0 +1,40 @@
+{
+  "dataset_bundle_version": "llm-evals-v1.1.0",
+  "provenance": "100% synthetic fictional teaching fixtures; zero real PII, secrets, or proprietary transcripts.",
+  "splits_policy": "handbook_dev and handbook_holdout are split by cluster_id so near-duplicate phrasings never cross splits.",
+  "coverage_gaps_note": "Initial teaching counts validate evaluation mechanics and pipeline logic; production teams require private, representative, domain-verified holdout sets.",
+  "files": {
+    "tickets.jsonl": {
+      "count": 18,
+      "sha256": "dee6ca1685e686944e3dfdca70bce04b4df39d028e204e0f6cb2dc7211a668c4"
+    },
+    "handbook_dev.jsonl": {
+      "count": 18,
+      "sha256": "7c085280e488443d919f35279dae6abd3f14b7cee91ed57bbc5246a81e314ff0"
+    },
+    "handbook_holdout.jsonl": {
+      "count": 16,
+      "sha256": "48ca8c247766325885195788002825122702022d68b0adffe8dd9e3d58f80a38"
+    },
+    "judge_calibration.jsonl": {
+      "count": 14,
+      "sha256": "4b83e8afae484302d6787c0f974e8438017c60f7648698b858f6539ebde0abae"
+    },
+    "sql_goldens.jsonl": {
+      "count": 22,
+      "sha256": "1896f3522419e1629f01b08faa30e81ea32b4def1e7ff58008fa63e269bc2f03"
+    },
+    "safety_suite.jsonl": {
+      "count": 18,
+      "sha256": "2bca85b26b76be36758e1b4e3e70d9f8f59a2a13da26ad85a94e51d287073535"
+    },
+    "agent_scenarios.jsonl": {
+      "count": 8,
+      "sha256": "35336334058158d5b656022cb49f41cd34f8f6574ef6a7ccc906636b5badb827"
+    },
+    "synthetic_traces.jsonl": {
+      "count": 24,
+      "sha256": "f544afe2c2f5af18792531659f2fafc85afcf651cad60de51b9371ee1cd84b4a"
+    }
+  }
+}

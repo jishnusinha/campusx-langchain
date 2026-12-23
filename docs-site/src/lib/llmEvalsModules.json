@@ -1,0 +1,95 @@
+{
+  "path": "/llm-evals",
+  "title": "LLM Evaluation Engineering",
+  "appendixHeading": "## LLM Evals interview revision matrix",
+  "modules": [
+    {
+      "id": "V",
+      "path": "/llm-evals/foundations",
+      "title": "Evaluation foundations",
+      "short": "V · Foundations",
+      "description": "Design an evaluation, build a golden dataset, and choose a grading method.",
+      "firstChapter": 85,
+      "chapters": [
+        "Why vibe testing fails: model evals vs application evals",
+        "The complete nine-step application evaluation workflow",
+        "Golden datasets, test data design and governance",
+        "Deterministic checks, human grading and evaluation method selection",
+        "LLM-as-a-judge: rubrics, calibration and reference-free grading"
+      ]
+    },
+    {
+      "id": "W",
+      "path": "/llm-evals/model-evals",
+      "title": "Model evaluation and selection",
+      "short": "W · Model evaluation",
+      "description": "Run a fair benchmark, read leaderboards critically, and select models using custom tasks.",
+      "firstChapter": 90,
+      "chapters": [
+        "What model capabilities are actually evaluated?",
+        "Benchmark anatomy, run protocol and evaluation harness",
+        "Knowledge benchmark evolution and limitations",
+        "Read leaderboards without being fooled",
+        "Custom model selection: Text-to-SQL, execution accuracy and economics"
+      ]
+    },
+    {
+      "id": "X",
+      "path": "/llm-evals/rag-quality",
+      "title": "RAG quality engineering",
+      "short": "X · RAG quality",
+      "description": "Measure retrieval, generation, end-to-end RAG quality and whole-answer performance.",
+      "firstChapter": 95,
+      "chapters": [
+        "The three-level RAG evaluation architecture",
+        "Deterministic retrieval metrics and ranking arithmetic",
+        "Contextual recall/precision and the chunk-ID trap",
+        "Generator evaluation in isolation",
+        "Full RAG pipeline and the RAG triad",
+        "Whole-answer quality with G-Eval and calibrated rubrics"
+      ]
+    },
+    {
+      "id": "Y",
+      "path": "/llm-evals/safety-operations",
+      "title": "Safety and operational evaluation",
+      "short": "Y · Safety and operations",
+      "description": "Test application safety policy and measure latency, token costs and reliability.",
+      "firstChapter": 101,
+      "chapters": [
+        "Safety as an application-specific test policy",
+        "Test toxicity, leakage, scope and refusal quality",
+        "Latency, TTFT, percentiles, throughput and load",
+        "Token economics, cost, reliability and service budgets"
+      ]
+    },
+    {
+      "id": "Z",
+      "path": "/llm-evals/regression-monitoring",
+      "title": "Regression, deployment and online evaluation",
+      "short": "Z · Regression and monitoring",
+      "description": "Compare runs, gate releases, and turn production signals into offline regression cases.",
+      "firstChapter": 105,
+      "chapters": [
+        "Reproducible baseline and candidate experiments",
+        "Multi-metric regression policy and CI/CD release gates",
+        "Online evaluation, observability and sampling",
+        "Data flywheel, online-to-offline promotion and incident response"
+      ]
+    },
+    {
+      "id": "AA",
+      "path": "/llm-evals/agent-evals-capstone",
+      "title": "Agent evaluations, experimentation and capstone",
+      "short": "AA · Agent evals and capstone",
+      "description": "Evaluate tool and graph behavior, design experiments, and build a complete release suite.",
+      "firstChapter": 109,
+      "chapters": [
+        "Agent tool evaluation and task completion",
+        "Multi-turn, memory and durable graph evaluation",
+        "Advanced experimental design, judge reliability and human governance",
+        "Capstone: evaluate, gate and monitor the enterprise handbook assistant"
+      ]
+    }
+  ]
+}

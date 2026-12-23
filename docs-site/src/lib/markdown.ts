@@ -1,3 +1,5 @@
+import { closesFence, openingFence } from './curriculum-scan.mjs'
+
 export type Block =
   | { type: 'h1'; text: string; id: string }
   | { type: 'h2'; text: string; id: string }
@@ -56,11 +58,12 @@ export function parseMarkdown(source: string): Block[] {
       continue
     }
 
-    if (trimmed.startsWith('```')) {
-      const language = trimmed.slice(3).trim() || 'text'
+    const fence = openingFence(line)
+    if (fence) {
+      const language = fence.info.split(/\s+/, 1)[0] || 'text'
       const body: string[] = []
       i += 1
-      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+      while (i < lines.length && !closesFence(lines[i], fence)) {
         body.push(lines[i])
         i += 1
       }
@@ -155,7 +158,7 @@ export function parseMarkdown(source: string): Block[] {
       i < lines.length &&
       lines[i].trim() &&
       !lines[i].trim().startsWith('#') &&
-      !lines[i].trim().startsWith('```') &&
+      !openingFence(lines[i]) &&
       !lines[i].trim().startsWith('|') &&
       !lines[i].trim().startsWith('- ') &&
       !lines[i].trim().startsWith('>') &&

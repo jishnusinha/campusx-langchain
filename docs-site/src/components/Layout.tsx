@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { getItemByPath, navItems } from '../data/nav'
+import { llmEvalsTitle } from '../lib/llmEvals'
 import { OnThisPage, usePageToc } from './OnThisPage'
 
 const GROUP_STATE_KEY = 'campusx-notebook-nav-groups'
@@ -34,6 +35,11 @@ const curricula = [
     title: 'LangSmith & Advanced Agent Engineering',
     groups: ['LangSmith & Advanced Agent Engineering'],
   },
+  {
+    id: 'llm-evals',
+    title: llmEvalsTitle,
+    groups: [llmEvalsTitle],
+  },
 ] as const
 
 function readJson<T>(key: string, fallback: T): T {
@@ -66,7 +72,8 @@ export function Layout() {
   const lastFocusRef = useRef<HTMLElement | null>(null)
   const current = getItemByPath(location.pathname)
   const isHome = location.pathname === '/'
-  const { items: tocItems, activeId } = usePageToc(!isHome)
+  const isLlmEvalsModule = current?.group === llmEvalsTitle && Boolean(current.chapters)
+  const { items: tocItems, activeId } = usePageToc(!isHome, isLlmEvalsModule)
   const bookmarked = bookmarks.includes(location.pathname)
 
   useEffect(() => {
@@ -86,12 +93,13 @@ export function Layout() {
       const scrollToHash = () => {
         document.getElementById(id)?.scrollIntoView({ behavior, block: 'start' })
       }
-      window.requestAnimationFrame(scrollToHash)
+      const frame = window.requestAnimationFrame(scrollToHash)
       const first = window.setTimeout(scrollToHash, 350)
       const second = window.setTimeout(scrollToHash, 1100)
       const third = window.setTimeout(scrollToHash, 1900)
       const fourth = window.setTimeout(scrollToHash, 2800)
       return () => {
+        window.cancelAnimationFrame(frame)
         window.clearTimeout(first)
         window.clearTimeout(second)
         window.clearTimeout(third)
@@ -102,14 +110,22 @@ export function Layout() {
   }, [location.pathname, location.hash])
 
   useEffect(() => {
-    const onScroll = () => {
+    const updateProgress = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight
-      setProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0)
+      setProgress(max > 0 ? Math.max(0, Math.min(1, window.scrollY / max)) : 0)
       setShowTop(window.scrollY > 640)
     }
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    updateProgress()
+    const main = document.getElementById('main-content')
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateProgress)
+    if (main) resize?.observe(main)
+    window.addEventListener('scroll', updateProgress, { passive: true })
+    window.addEventListener('resize', updateProgress)
+    return () => {
+      resize?.disconnect()
+      window.removeEventListener('scroll', updateProgress)
+      window.removeEventListener('resize', updateProgress)
+    }
   }, [location.pathname])
 
   useEffect(() => {
@@ -283,11 +299,7 @@ export function Layout() {
                               <div key={item.path}>
                                 <NavLink
                                   to={item.path}
-                                  end={
-                                    item.path === '/advanced-rag' ||
-                                    item.path === '/langgraph' ||
-                                    item.path === '/langsmith'
-                                  }
+                                  end
                                   className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                                   onClick={() => setOpen(false)}
                                 >
@@ -305,6 +317,7 @@ export function Layout() {
                                             ? ' active'
                                             : ''
                                         }`}
+                                        aria-current={current?.path === item.path && activeHash === chapter.id ? 'location' : undefined}
                                         onClick={() => setOpen(false)}
                                       >
                                         {chapter.label}

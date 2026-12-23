@@ -1,0 +1,2 @@
+datasets/*.jsonl text eol=lf
+datasets/manifest.json text eol=lf

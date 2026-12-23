@@ -1,4 +1,4 @@
-import { DocHero, DocPager } from '../../components/DocPrimitives'
+import { ChapterPager, DocHero, DocPager } from '../../components/DocPrimitives'
 import { Callout } from '../../components/Callout'
 import { MarkdownRenderer } from '../../components/MarkdownRenderer'
 import { getLangSmithModuleMarkdown, langsmithModules } from '../../lib/langsmith'
@@ -22,7 +22,11 @@ export function LangSmithModulePage({ moduleId }: { moduleId: string }) {
           required for the default tests.
         </p>
       </Callout>
-      <MarkdownRenderer markdown={getLangSmithModuleMarkdown(moduleId)} hideFirstH1 />
+      <MarkdownRenderer
+        markdown={getLangSmithModuleMarkdown(moduleId)}
+        hideFirstH1
+        afterChapter={moduleId === 'U' ? (id) => id === 'ch-84' && <ChapterPager chapterId={id} /> : undefined}
+      />
       <DocPager path={mod.path} />
     </>
   )

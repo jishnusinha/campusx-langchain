@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { advancedNavItems, campusNavItems, langgraphNavItems, langsmithNavItems } from '../data/nav'
+import { advancedNavItems, campusNavItems, langgraphNavItems, langsmithNavItems, lessonCounts, llmEvalsNavItems } from '../data/nav'
 import { FlowDiagram } from '../components/Diagram'
+import { llmEvalsChapterCount, llmEvalsPath, llmEvalsTitle } from '../lib/llmEvals'
 
 const pathways = [
   {
@@ -27,6 +28,12 @@ const pathways = [
     body: 'A 24-chapter module on tracing, evaluation, tool and MCP integrations, memory and corrective RAG.',
     to: '/langsmith',
   },
+  {
+    step: 'Path 05',
+    title: llmEvalsTitle,
+    body: `${llmEvalsChapterCount} chapters on evaluating models, RAG and agents, with release gates and production monitoring.`,
+    to: llmEvalsPath,
+  },
 ]
 
 export default function Home() {
@@ -37,8 +44,8 @@ export default function Home() {
         <h1>An AI engineer&apos;s notebook for LangChain.</h1>
         <p className="lead">
           A calm, complete study companion for the CampusX LangChain series. The notes keep the original
-          teaching path, then continue through Advanced RAG, LangGraph, and LangSmith so you can learn
-          the ideas slowly and revise them for interviews.
+          teaching path, then continue through Advanced RAG, LangGraph, LangSmith and LLM Evaluation
+          Engineering so you can learn the ideas slowly and revise them for interviews.
         </p>
         <div className="home-actions">
           <Link className="btn btn-primary" to="/introduction">
@@ -55,6 +62,9 @@ export default function Home() {
           </Link>
           <Link className="btn btn-ghost" to="/langsmith">
             LangSmith Engineering
+          </Link>
+          <Link className="btn btn-ghost" to={llmEvalsPath}>
+            {llmEvalsTitle}
           </Link>
         </div>
       </section>
@@ -85,13 +95,17 @@ export default function Home() {
           { label: 'Advanced RAG', tone: 'ink' },
           { label: 'LangGraph', tone: 'warm' },
           { label: 'LangSmith', tone: 'ink' },
+          { label: 'LLM Evals', tone: 'accent' },
         ]}
-        caption="The playlist path, Advanced RAG, LangGraph, then LangSmith and advanced agent engineering"
+        caption="From LangChain foundations to production LLM evaluation"
       />
 
       <section className="section" id="roadmap">
         <h2>Learning roadmap</h2>
-        <p>The four curricula are designed to be read in order, from first principles to production systems.</p>
+        <p>
+          {lessonCounts.total} lessons: {lessonCounts.foundations} foundation lessons and {lessonCounts.numberedChapters} numbered chapters,
+          from first principles to production systems.
+        </p>
         <div className="roadmap">
           <article className="roadmap-item">
             <div className="roadmap-index">1</div>
@@ -119,6 +133,13 @@ export default function Home() {
             <div>
               <h3>LangSmith & Advanced Agent Engineering</h3>
               <p>Tracing, evaluation, integrations, memory, planning agents and corrective RAG.</p>
+            </div>
+          </article>
+          <article className="roadmap-item">
+            <div className="roadmap-index">5</div>
+            <div>
+              <h3>{llmEvalsTitle}</h3>
+              <p>Evaluation datasets, model selection, RAG metrics, safety, release gates and agent experiments.</p>
             </div>
           </article>
         </div>
@@ -194,6 +215,23 @@ export default function Home() {
               <div className="num">
                 {item.id} · {item.video}
               </div>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="section" id="llm-evals">
+        <h2>{llmEvalsTitle}</h2>
+        <p>
+          After LangSmith, this {llmEvalsChapterCount}-chapter course turns model and application evaluation into
+          reproducible tests, release gates and production monitoring.
+        </p>
+        <div className="topic-grid">
+          {llmEvalsNavItems.map((item) => (
+            <Link key={item.path} to={item.path} className="topic-card">
+              <div className="num">{item.id} · {item.video}</div>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
             </Link>

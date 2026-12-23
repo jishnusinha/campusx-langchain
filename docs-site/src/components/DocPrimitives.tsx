@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { getNeighbors, type NavItem } from '../data/nav'
+import { getChapterNeighbors, getNeighbors, type NavItem } from '../data/nav'
 
 export function DocHero({
   kicker,
@@ -22,7 +22,7 @@ export function DocHero({
         <ul className="toc-inline">
           {toc.map((item) => (
             <li key={item.id}>
-              <a href={`#${item.id}`}>{item.label}</a>
+              <Link to={`#${item.id}`}>{item.label}</Link>
             </li>
           ))}
         </ul>
@@ -75,7 +75,22 @@ export function DocPager({ path }: { path: string }) {
   )
 }
 
-function PagerLink({ item, direction }: { item: NavItem; direction: 'prev' | 'next' }) {
+export function ChapterPager({ chapterId }: { chapterId: string }) {
+  const { prev, next } = getChapterNeighbors(chapterId)
+  if (!prev && !next) return null
+  const asLink = (chapter: NonNullable<typeof prev>) => ({
+    path: `${chapter.path}#${chapter.id}`,
+    short: chapter.label,
+  })
+  return (
+    <nav className="pager" aria-label={`Chapter ${chapterId.slice(3)} navigation`}>
+      {prev ? <PagerLink item={asLink(prev)} direction="prev" /> : <span />}
+      {next ? <PagerLink item={asLink(next)} direction="next" /> : <span />}
+    </nav>
+  )
+}
+
+function PagerLink({ item, direction }: { item: Pick<NavItem, 'path' | 'short'>; direction: 'prev' | 'next' }) {
   return (
     <Link to={item.path} className={direction === 'next' ? 'next' : undefined}>
       <span className="label">{direction === 'prev' ? 'Previous' : 'Next'}</span>

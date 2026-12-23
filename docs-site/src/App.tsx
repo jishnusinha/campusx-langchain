@@ -48,6 +48,9 @@ import {
   LangSmithProjects,
   LangSmithTracing,
 } from './pages/langsmith/LangSmithModulePage'
+import LLMEvalsOverview from './pages/llm-evals/LLMEvalsOverview'
+import { LLMEvalsModulePage } from './pages/llm-evals/LLMEvalsModulePage'
+import { llmEvalsModules, llmEvalsPath } from './lib/llmEvals'
 
 export default function App() {
   return (
@@ -95,6 +98,10 @@ export default function App() {
         <Route path="langsmith/integrations" element={<LangSmithIntegrations />} />
         <Route path="langsmith/memory" element={<LangSmithMemory />} />
         <Route path="langsmith/projects" element={<LangSmithProjects />} />
+        <Route path={llmEvalsPath} element={<LLMEvalsOverview />} />
+        {llmEvalsModules.map((mod) => (
+          <Route key={mod.id} path={mod.path} element={<LLMEvalsModulePage moduleId={mod.id} />} />
+        ))}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

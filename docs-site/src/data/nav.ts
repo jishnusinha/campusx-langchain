@@ -1,3 +1,5 @@
+import { llmEvalsDescription, llmEvalsModules, llmEvalsPath, llmEvalsTitle } from '../lib/llmEvals'
+
 export type NavChapter = { id: string; label: string }
 
 export type NavItem = {
@@ -518,11 +520,34 @@ export const langsmithNavItems: NavItem[] = [
   },
 ]
 
+export const llmEvalsNavItems: NavItem[] = [
+  {
+    id: 'LE',
+    path: llmEvalsPath,
+    title: `${llmEvalsTitle} overview`,
+    short: 'LLM Evals overview',
+    group: llmEvalsTitle,
+    video: 'Ch. 85–112',
+    description: llmEvalsDescription,
+  },
+  ...llmEvalsModules.map((mod) => ({
+    id: mod.id,
+    path: mod.path,
+    title: mod.title,
+    short: mod.short,
+    group: llmEvalsTitle,
+    video: mod.kicker,
+    description: mod.description,
+    chapters: mod.chapters,
+  })),
+]
+
 export const navItems: NavItem[] = [
   ...campusNavItems,
   ...advancedNavItems,
   ...langgraphNavItems,
   ...langsmithNavItems,
+  ...llmEvalsNavItems,
 ]
 
 export const navGroups = [
@@ -535,7 +560,18 @@ export const navGroups = [
   'Advanced RAG Engineering',
   'LangGraph Engineering',
   'LangSmith & Advanced Agent Engineering',
+  llmEvalsTitle,
 ] as const
+
+const numberedChapters = navItems.flatMap((item) =>
+  (item.chapters ?? []).map((chapter) => ({ ...chapter, path: item.path })),
+)
+
+export const lessonCounts = {
+  foundations: campusNavItems.length,
+  numberedChapters: numberedChapters.length,
+  total: campusNavItems.length + numberedChapters.length,
+}
 
 export function getItemByPath(path: string) {
   return navItems.find((item) => item.path === path)
@@ -546,5 +582,13 @@ export function getNeighbors(path: string) {
   return {
     prev: index > 0 ? navItems[index - 1] : null,
     next: index >= 0 && index < navItems.length - 1 ? navItems[index + 1] : null,
+  }
+}
+
+export function getChapterNeighbors(chapterId: string) {
+  const index = numberedChapters.findIndex(({ id }) => id === chapterId)
+  return {
+    prev: index > 0 ? numberedChapters[index - 1] : null,
+    next: index >= 0 ? numberedChapters[index + 1] ?? null : null,
   }
 }

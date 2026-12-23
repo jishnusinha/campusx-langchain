@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { headingsOutsideFences, splitCurriculum } from './curriculum-split.mjs'
+import { headingsOutsideFences, sectionsOutsideFences, splitCurriculum } from './curriculum-split.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const canonical = readFileSync(resolve(root, 'advanced-rag-engineering.md'), 'utf8')
@@ -46,13 +46,14 @@ const required = [
   '### References and verification',
 ]
 
-const sections = langgraph.split(/^## \d+\. /m).slice(1)
+const sections = sectionsOutsideFences(langgraph, /^#{1,2} /).filter(({ heading }) => /^## \d+\. /.test(heading))
 if (sections.length !== 32) errors.push(`Expected 32 chapter sections, found ${sections.length}`)
 
-for (const [index, section] of sections.entries()) {
+for (const [index, { markdown: section }] of sections.entries()) {
   const number = 29 + index
+  const headings = headingsOutsideFences(section, /^### /)
   for (const heading of required) {
-    if (!section.includes(heading)) errors.push(`Chapter ${number} missing ${heading}`)
+    if (!headings.some((text) => text.startsWith(heading))) errors.push(`Chapter ${number} missing ${heading}`)
   }
   if (!section.includes('```mermaid')) errors.push(`Chapter ${number} missing a Mermaid diagram`)
   if (!section.includes('```python')) errors.push(`Chapter ${number} missing a Python example`)

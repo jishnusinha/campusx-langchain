@@ -1,0 +1,14 @@
+# Optional SDKs for constructor smoke tests or explicit opt-in live examples.
+# Python 3.12; optional pins resolved together on 3.12.11.
+# The default offline suite does not install these packages.
+# SDK smoke: python -m pytest -p no:deepeval tests/test_adapters.py
+# Disable the auto-loaded plugin so the tests can configure the SDK before import.
+deepeval==4.3.7
+ragas==0.4.4
+langsmith==0.18.2
+openai==2.44.0
+# Ragas pulls this bridge; this version is compatible with the direct OpenAI pin.
+langchain-openai==1.3.4
+httpx==0.29.0
+requests==2.34.2
+urllib3==2.8.1

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 export type TocItem = {
   id: string
@@ -7,7 +7,7 @@ export type TocItem = {
   depth: 2 | 3
 }
 
-function collectHeadings(root: HTMLElement | null): TocItem[] {
+function collectHeadings(root: HTMLElement | null, chaptersOnly: boolean): TocItem[] {
   if (!root) return []
   const items: TocItem[] = []
   const seen = new Set<string>()
@@ -23,7 +23,8 @@ function collectHeadings(root: HTMLElement | null): TocItem[] {
     push(section.id, heading?.textContent ?? section.id, 2)
   })
 
-  root.querySelectorAll('h2[id], h3[id]').forEach((heading) => {
+  const headingSelector = chaptersOnly ? 'h2[id^="ch-"]' : 'h2[id], h3[id]'
+  root.querySelectorAll(headingSelector).forEach((heading) => {
     const depth = heading.tagName === 'H3' ? 3 : 2
     push(heading.id, heading.textContent ?? heading.id, depth)
   })
@@ -31,7 +32,7 @@ function collectHeadings(root: HTMLElement | null): TocItem[] {
   return items
 }
 
-export function usePageToc(enabled: boolean) {
+export function usePageToc(enabled: boolean, chaptersOnly = false) {
   const location = useLocation()
   const [items, setItems] = useState<TocItem[]>([])
   const [activeId, setActiveId] = useState('')
@@ -45,7 +46,7 @@ export function usePageToc(enabled: boolean) {
 
     const root = document.getElementById('main-content')
     let timer = 0
-    const refresh = () => setItems(collectHeadings(root))
+    const refresh = () => setItems(collectHeadings(root, chaptersOnly))
     const schedule = () => {
       window.clearTimeout(timer)
       timer = window.setTimeout(refresh, 80)
@@ -61,7 +62,7 @@ export function usePageToc(enabled: boolean) {
       window.clearTimeout(timer)
       window.clearTimeout(later)
     }
-  }, [enabled, location.pathname, location.hash])
+  }, [enabled, chaptersOnly, location.pathname, location.hash])
 
   useEffect(() => {
     if (!enabled || items.length === 0) return
@@ -98,13 +99,13 @@ export function OnThisPage({ items, activeId }: { items: TocItem[]; activeId: st
         <p className="page-toc-title">On this page</p>
         <nav>
           {items.map((item) => (
-            <a
+            <Link
               key={item.id}
-              href={`#${item.id}`}
+              to={`#${item.id}`}
               className={`${item.depth === 3 ? 'depth-3' : ''}${activeId === item.id ? ' active' : ''}`}
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
       </div>

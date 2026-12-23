@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Callout } from './Callout'
 import { CodeBlock } from './CodeBlock'
 import { MermaidDiagram } from './MermaidDiagram'
@@ -192,15 +192,34 @@ function renderBlock(block: Block, index: number, hideFirstH1: boolean, isFirstH
 export function MarkdownRenderer({
   markdown,
   hideFirstH1 = false,
+  afterChapter,
+  scopeChapterHeadings = false,
 }: {
   markdown: string
   hideFirstH1?: boolean
+  afterChapter?: (chapterId: string) => ReactNode
+  scopeChapterHeadings?: boolean
 }) {
   const blocks = parseMarkdown(markdown)
   const firstH1 = blocks.findIndex((block) => block.type === 'h1')
-  return (
-    <div className="markdown-doc">
-      {blocks.map((block, index) => renderBlock(block, index, hideFirstH1, index === firstH1))}
-    </div>
-  )
+  const content: ReactNode[] = []
+  let chapterId: string | undefined
+  const appendChapterEnd = () => {
+    if (chapterId && afterChapter) {
+      content.push(<Fragment key={`after-${chapterId}`}>{afterChapter(chapterId)}</Fragment>)
+    }
+  }
+  for (const [index, block] of blocks.entries()) {
+    const newChapter = block.type === 'h2' && /^ch-\d+$/.test(block.id)
+    if (newChapter || block.type === 'h1') {
+      appendChapterEnd()
+      chapterId = newChapter ? block.id : undefined
+    }
+    const scoped = scopeChapterHeadings && chapterId && (block.type === 'h3' || block.type === 'h4')
+      ? { ...block, id: `${chapterId}-${block.id}` }
+      : block
+    content.push(renderBlock(scoped, index, hideFirstH1, index === firstH1))
+  }
+  appendChapterEnd()
+  return <div className="markdown-doc">{content}</div>
 }

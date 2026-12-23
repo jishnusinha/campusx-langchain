@@ -1,0 +1,47 @@
+name: Offline LLM evaluation lab
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/llm-evals/**'
+      - '.github/workflows/llm-evals.yml'
+      - 'advanced-rag-engineering.md'
+      - 'scripts/validate_llm_evals.py'
+  pull_request:
+    paths:
+      - 'examples/llm-evals/**'
+      - '.github/workflows/llm-evals.yml'
+      - 'advanced-rag-engineering.md'
+      - 'scripts/validate_llm_evals.py'
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/llm-evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-core.txt
+      - run: python -m pytest
+      - run: python ../../scripts/validate_llm_evals.py
+      - name: Rehearse release gate with local fixtures
+        run: |
+          python -m course.run_suite --version baseline_v1 --out out/baseline.json --rows out/baseline.jsonl
+          python -m course.run_suite --version unsafe_v2 --out out/unsafe.json --rows out/unsafe.jsonl
+          python -m course.run_suite --version repaired_v3 --out out/repaired.json --rows out/repaired.jsonl
+          python -m course.compare --baseline out/baseline.json --candidate out/unsafe.json --memo out/unsafe.md --json out/unsafe-gate.json || test "$?" -eq 1
+          python -c "import json; assert json.load(open('out/unsafe-gate.json'))['gate']['decision'] == 'BLOCK'"
+          python -m course.compare --baseline out/baseline.json --candidate out/repaired.json --memo out/repaired.md --json out/repaired-gate.json
+          python -c "import json; assert json.load(open('out/repaired-gate.json'))['gate']['decision'] == 'PROMOTE'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-release-rehearsal
+          path: examples/llm-evals/out/

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { splitCurriculum } from './curriculum-split.mjs'
+import { headingsOutsideFences, splitCurriculum } from './curriculum-split.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const canonicalFull = readFileSync(resolve(root, 'advanced-rag-engineering.md'), 'utf8')
@@ -19,13 +19,13 @@ try {
   errors.push(error instanceof Error ? error.message : String(error))
 }
 
-const chapters = [...canonical.matchAll(/^## (\d+)\. /gm)].map((match) => Number(match[1]))
+const chapters = headingsOutsideFences(canonical, /^## \d+\. /).map((line) => Number(line.match(/\d+/)[0]))
 const expected = Array.from({ length: 28 }, (_, index) => index + 1)
 if (chapters.join(',') !== expected.join(',')) {
   errors.push(`Expected chapters 1-28, found: ${chapters.join(', ') || 'none'}`)
 }
 
-const modules = [...canonical.matchAll(/^# Module [A-G] /gm)]
+const modules = headingsOutsideFences(canonical, /^# Module [A-G] /)
 if (modules.length !== 7) {
   errors.push(`Expected 7 modules, found ${modules.length}`)
 }
@@ -39,7 +39,7 @@ for (const heading of [
   if (!canonical.includes(heading)) errors.push(`Missing heading: ${heading}`)
 }
 
-const deepDives = [...canonical.matchAll(/^### Dual-path deep dive:/gm)]
+const deepDives = headingsOutsideFences(canonical, /^### Dual-path deep dive:/)
 if (deepDives.length !== 28) {
   errors.push(`Expected 28 dual-path deep dives, found ${deepDives.length}`)
 }
