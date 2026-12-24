@@ -9,7 +9,7 @@ export type Block =
   | { type: 'ul'; items: string[] }
   | { type: 'ol'; items: string[] }
   | { type: 'table'; headers: string[]; rows: string[][] }
-  | { type: 'code'; language: string; code: string }
+  | { type: 'code'; language: string; code: string; title?: string; classification?: string }
   | { type: 'mermaid'; chart: string }
   | { type: 'quote'; text: string }
   | { type: 'hr' }
@@ -61,6 +61,8 @@ export function parseMarkdown(source: string): Block[] {
     const fence = openingFence(line)
     if (fence) {
       const language = fence.info.split(/\s+/, 1)[0] || 'text'
+      const title = fence.info.match(/title="([^"]*)"/)?.[1]
+      const classification = fence.info.match(/class="([^"]*)"/)?.[1]
       const body: string[] = []
       i += 1
       while (i < lines.length && !closesFence(lines[i], fence)) {
@@ -70,7 +72,7 @@ export function parseMarkdown(source: string): Block[] {
       i += 1
       const code = body.join('\n')
       if (language === 'mermaid') blocks.push({ type: 'mermaid', chart: code })
-      else blocks.push({ type: 'code', language, code })
+      else blocks.push({ type: 'code', language, code, title, classification })
       continue
     }
 

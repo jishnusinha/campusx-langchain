@@ -1,0 +1,1952 @@
+{
+  "title": "Syntax Guide — AI Engineering Interview Handbook",
+  "path": "/syntax-guide",
+  "categories": [
+    {
+      "id": "python",
+      "title": "Python for AI Engineers",
+      "path": "/syntax-guide/python"
+    },
+    {
+      "id": "numpy",
+      "title": "NumPy and Mathematical Operations",
+      "path": "/syntax-guide/numpy"
+    },
+    {
+      "id": "models",
+      "title": "LangChain Models and Prompts",
+      "path": "/syntax-guide/models"
+    },
+    {
+      "id": "lcel",
+      "title": "LCEL and Runnables",
+      "path": "/syntax-guide/lcel"
+    },
+    {
+      "id": "loading",
+      "title": "Document Loading and Chunking",
+      "path": "/syntax-guide/loading"
+    },
+    {
+      "id": "vectors",
+      "title": "Embeddings and Vector Stores",
+      "path": "/syntax-guide/vectors"
+    },
+    {
+      "id": "retrieval",
+      "title": "Retrieval Techniques",
+      "path": "/syntax-guide/retrieval"
+    },
+    {
+      "id": "rag",
+      "title": "End-to-End RAG Templates",
+      "path": "/syntax-guide/rag"
+    },
+    {
+      "id": "langgraph",
+      "title": "LangGraph Workflow Patterns",
+      "path": "/syntax-guide/langgraph"
+    },
+    {
+      "id": "agents",
+      "title": "AI Agents and Tools",
+      "path": "/syntax-guide/agents"
+    },
+    {
+      "id": "memory",
+      "title": "Memory, Persistence and Production",
+      "path": "/syntax-guide/memory"
+    },
+    {
+      "id": "langsmith",
+      "title": "LangSmith and Observability",
+      "path": "/syntax-guide/langsmith"
+    },
+    {
+      "id": "evals",
+      "title": "LLM Evaluation",
+      "path": "/syntax-guide/evals"
+    },
+    {
+      "id": "interview",
+      "title": "Interview Coding Patterns and Mini Challenges",
+      "path": "/syntax-guide/interview"
+    }
+  ],
+  "entries": [
+    {
+      "id": "python-collections",
+      "category": "python",
+      "title": "Lists, tuples, dictionaries and sets",
+      "when": "Store retrieved IDs, metadata records, and unique document sets.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nhits = [\"hr-26\", \"hr-us\", \"hr-26\"]\nrecord = {\"id\": \"hr-26\", \"year\": 2026}\npair = (\"question\", \"India leave 2026\")\nunique_ids = set(hits)\nprint(hits[0], record[\"year\"], pair[1], sorted(unique_ids))\n# Expected: hr-26 2026 India leave 2026 ['hr-26', 'hr-us']\n",
+      "expected": "hr-26 2026 India leave 2026 ['hr-26', 'hr-us']",
+      "types": "list[str], dict[str, object], tuple[str, str], set[str]",
+      "params": "Indexing is zero-based. Sets drop duplicates and do not preserve order.",
+      "interview": "Interviewers often ask why a set is wrong for ranked retrieval. Ranked hits stay in a list; a set is only for membership tests.",
+      "mistake": "Using a set for top-k results silently destroys ranking.",
+      "keywords": [
+        "list",
+        "tuple",
+        "dict",
+        "set",
+        "retrieval ids"
+      ],
+      "lesson": "/retrievers",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-comprehensions",
+      "category": "python",
+      "title": "List and dictionary comprehensions",
+      "when": "Project document IDs or build a lookup from retrieved records.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndocs = [\n    {\"id\": \"hr-26\", \"text\": \"India employees receive 20 days.\"},\n    {\"id\": \"eng-e403\", \"text\": \"E403 means permission failure.\"},\n]\nids = [doc[\"id\"] for doc in docs]\nby_id = {doc[\"id\"]: doc[\"text\"] for doc in docs}\nprint(ids)\nprint(by_id[\"eng-e403\"])\n# Expected:\n# ['hr-26', 'eng-e403']\n# E403 means permission failure.\n",
+      "expected": "['hr-26', 'eng-e403'] then E403 means permission failure.",
+      "types": "list[dict] -> list[str] and dict[str, str]",
+      "params": "Keep comprehensions readable; extract a helper if the expression needs branching.",
+      "interview": "A comprehension is a map/filter over retrieved documents. Say the input and output types out loud.",
+      "mistake": "Mutating the source list while iterating a comprehension over it.",
+      "keywords": [
+        "comprehension",
+        "list",
+        "dict"
+      ],
+      "lesson": "/document-loaders",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-sort-lambda",
+      "category": "python",
+      "title": "Sorting with lambda",
+      "when": "Rank scored candidates with a deterministic tie-break.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nscored = [(\"hr-us\", 0.81), (\"hr-26\", 0.81), (\"eng-e403\", 0.93)]\nranked = sorted(scored, key=lambda item: (-item[1], item[0]))\nprint([doc_id for doc_id, _ in ranked])\n# Expected: ['eng-e403', 'hr-26', 'hr-us']\n",
+      "expected": "['eng-e403', 'hr-26', 'hr-us']",
+      "types": "list[tuple[str, float]] -> list[tuple[str, float]]",
+      "params": "Use a tuple key: primary score descending, then ID ascending.",
+      "interview": "Always state the tie-break. Equal scores without a tie-break make tests flake.",
+      "mistake": "Sorting by score only and assuming insertion order is stable across runs of different inputs.",
+      "keywords": [
+        "sorted",
+        "lambda",
+        "top-k",
+        "tie-break"
+      ],
+      "lesson": "/advanced-rag/retrieval",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-enumerate-zip",
+      "category": "python",
+      "title": "enumerate() and zip()",
+      "when": "Attach ranks to retrieved IDs or pair queries with gold labels.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nranked = [\"eng-e403\", \"eng-token\", \"hr-26\"]\nfor rank, doc_id in enumerate(ranked, start=1):\n    print(rank, doc_id)\n\nqueries = [\"E403\", \"leave\"]\ngolds = [{\"eng-e403\"}, {\"hr-26\"}]\nprint(list(zip(queries, golds)))\n# Expected ranks 1..3, then [('E403', {'eng-e403'}), ('leave', {'hr-26'})]\n",
+      "expected": "Ranks start at 1; zip pairs each query with its gold set.",
+      "types": "enumerate -> iterator[tuple[int, T]]; zip -> iterator[tuple]",
+      "params": "start=1 matches ranking metrics. zip stops at the shorter input.",
+      "interview": "MRR uses enumerate(..., start=1). Off-by-one ranks are a common interview bug.",
+      "mistake": "Using enumerate default start=0 for rank metrics.",
+      "keywords": [
+        "enumerate",
+        "zip",
+        "rank"
+      ],
+      "lesson": "/llm-evals",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-dict-get-setdefault",
+      "category": "python",
+      "title": "Dictionary get() and setdefault()",
+      "when": "Read optional metadata and accumulate postings without KeyError.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nmeta = {\"id\": \"hr-26\", \"year\": 2026}\nprint(meta.get(\"access\", \"all\"))\ninverted = {}\nfor token, doc_id in [(\"leave\", \"hr-26\"), (\"leave\", \"hr-25\")]:\n    inverted.setdefault(token, []).append(doc_id)\nprint(inverted)\n# Expected: all\n# {'leave': ['hr-26', 'hr-25']}\n",
+      "expected": "all then {'leave': ['hr-26', 'hr-25']}",
+      "types": "dict.get(key, default); dict.setdefault(key, default)",
+      "params": "get never inserts. setdefault inserts the default when the key is missing.",
+      "interview": "Inverted indexes are the sparse-retrieval teaching structure behind BM25.",
+      "mistake": "Using meta['access'] on optional metadata and crashing the retriever.",
+      "keywords": [
+        "get",
+        "setdefault",
+        "metadata",
+        "inverted index"
+      ],
+      "lesson": "/advanced-rag/indexing",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-defaultdict-counter",
+      "category": "python",
+      "title": "defaultdict and Counter",
+      "when": "Count tokens for BM25 or accumulate RRF scores.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nfrom collections import Counter, defaultdict\n\ntokens = [\"e403\", \"permission\", \"e403\"]\nprint(Counter(tokens)[\"e403\"])\nscores = defaultdict(float)\nscores[\"hr-26\"] += 1 / 61\nprint(round(scores[\"hr-26\"], 4), scores[\"missing\"])\n# Expected: 2\n# 0.0164 0.0\n",
+      "expected": "2 then 0.0164 0.0",
+      "types": "Counter[str] -> int; defaultdict(float) -> float",
+      "params": "Counter is a dict subclass. defaultdict(float) starts missing keys at 0.0.",
+      "interview": "RRF implementations almost always use defaultdict(float).",
+      "mistake": "Using a normal dict and forgetting to initialize the first score.",
+      "keywords": [
+        "defaultdict",
+        "Counter",
+        "RRF",
+        "BM25"
+      ],
+      "related": [
+        "rrf-from-scratch"
+      ],
+      "lesson": "/advanced-rag/retrieval",
+      "classification": "Standalone — Offline",
+      "language": "python"
+    },
+    {
+      "id": "python-slicing",
+      "category": "python",
+      "title": "Slicing and negative indexing",
+      "when": "Take top-k hits or inspect the last packed chunk.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nranked = [\"a\", \"b\", \"c\", \"d\", \"e\"]\nprint(ranked[:3])\nprint(ranked[-1])\nprint(ranked[::-1][:2])\n# Expected: ['a', 'b', 'c']\n# e\n# ['e', 'd']\n",
+      "expected": "['a', 'b', 'c'] / e / ['e', 'd']",
+      "types": "list[T] -> list[T] or T",
+      "params": "slice stop is exclusive. ranked[:k] is the usual top-k cut.",
+      "interview": "top-k is a slice after sorting, not a separate data structure.",
+      "mistake": "Using ranked[:k] before sorting.",
+      "keywords": [
+        "slice",
+        "top-k",
+        "negative index"
+      ],
+      "lesson": "/retrievers",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-dedupe",
+      "category": "python",
+      "title": "Deduplication while preserving order",
+      "when": "Merge hybrid hits without losing the first-seen rank.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nhits = [\"hr-26\", \"eng-e403\", \"hr-26\", \"hr-us\"]\nprint(list(dict.fromkeys(hits)))\n# Expected: ['hr-26', 'eng-e403', 'hr-us']\n",
+      "expected": "['hr-26', 'eng-e403', 'hr-us']",
+      "types": "list[str] -> list[str]",
+      "params": "dict.fromkeys keeps first occurrence order in Python 3.7+.",
+      "interview": "This is the usual unique() helper in fusion and parent-child retrieval.",
+      "mistake": "list(set(hits)) drops order and can change evaluation metrics.",
+      "keywords": [
+        "dedupe",
+        "unique",
+        "fromkeys"
+      ],
+      "lesson": "/advanced-rag/retrieval",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-functions-args",
+      "category": "python",
+      "title": "Functions and variable arguments",
+      "when": "Write retrieve(*queries) helpers and configurable metric functions.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef hit_at_k(gold, ranked, k=3, *extra_gold):\n    labels = set(gold) | set(extra_gold)\n    return int(any(doc_id in labels for doc_id in ranked[:k]))\n\nprint(hit_at_k({\"hr-26\"}, [\"hr-us\", \"hr-26\"], 2, \"hr-25\"))\n# Expected: 1\n",
+      "expected": "1",
+      "types": "(set[str], list[str], int, *str) -> int",
+      "params": "k is keyword-friendly. *extra_gold collects extra labels.",
+      "interview": "Show default arguments and explain mutable default pitfalls.",
+      "mistake": "def f(items=[]) shares one list across calls.",
+      "keywords": [
+        "def",
+        "*args",
+        "default argument"
+      ],
+      "lesson": "/llm-evals",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-classes",
+      "category": "python",
+      "title": "Classes and objects",
+      "when": "Wrap a tiny in-memory retriever with state.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nclass KeywordRetriever:\n    def __init__(self, docs):\n        self.docs = docs\n\n    def invoke(self, query, k=2):\n        scored = [\n            (sum(token in doc[\"text\"].lower() for token in query.lower().split()), doc[\"id\"])\n            for doc in self.docs\n        ]\n        scored.sort(key=lambda item: (-item[0], item[1]))\n        return [doc_id for score, doc_id in scored[:k] if score > 0]\n\nretriever = KeywordRetriever([\n    {\"id\": \"eng-e403\", \"text\": \"E403 permission failure\"},\n    {\"id\": \"hr-26\", \"text\": \"India leave 2026\"},\n])\nprint(retriever.invoke(\"E403 permission\"))\n# Expected: ['eng-e403']\n",
+      "expected": "['eng-e403']",
+      "types": "KeywordRetriever.invoke(str, k=2) -> list[str]",
+      "params": "self holds corpus state. invoke mirrors LangChain retriever naming.",
+      "interview": "A retriever is an object with a query method, not a prompt.",
+      "mistake": "Storing request-specific query text on self in a shared server object.",
+      "keywords": [
+        "class",
+        "retriever",
+        "invoke"
+      ],
+      "lesson": "/retrievers",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-type-hints",
+      "category": "python",
+      "title": "Type hints",
+      "when": "Document retriever contracts in interviews and production code.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef top_k(scores: dict[str, float], k: int = 2) -> list[str]:\n    return sorted(scores, key=lambda doc_id: (-scores[doc_id], doc_id))[:k]\n\nprint(top_k({\"hr-26\": 0.7, \"eng-e403\": 0.9, \"hr-us\": 0.7}))\n# Expected: ['eng-e403', 'hr-26']\n",
+      "expected": "['eng-e403', 'hr-26']",
+      "types": "dict[str, float] -> list[str]",
+      "params": "Hints are not runtime validators unless you add a checker or Pydantic.",
+      "interview": "Say the signature before writing the body.",
+      "mistake": "Believing type hints reject bad runtime values.",
+      "keywords": [
+        "type hints",
+        "annotations"
+      ],
+      "lesson": "/structured-output",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-typeddict",
+      "category": "python",
+      "title": "TypedDict",
+      "when": "Describe LangGraph state keys without runtime validation.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nfrom typing import NotRequired, TypedDict\n\nclass InvoiceState(TypedDict):\n    unit_price: int\n    quantity: int\n    total: NotRequired[int]\n\nstate: InvoiceState = {\"unit_price\": 50, \"quantity\": 3}\nstate[\"total\"] = state[\"unit_price\"] * state[\"quantity\"]\nprint(state)\n# Expected: {'unit_price': 50, 'quantity': 3, 'total': 150}\n",
+      "expected": "{'unit_price': 50, 'quantity': 3, 'total': 150}",
+      "types": "TypedDict instance is a plain dict at runtime.",
+      "params": "NotRequired marks keys that may be absent from the input.",
+      "interview": "TypedDict is a schema for readers and LangGraph channels. It does not validate values.",
+      "mistake": "Expecting TypedDict to raise if quantity is a string.",
+      "keywords": [
+        "TypedDict",
+        "NotRequired",
+        "LangGraph",
+        "state"
+      ],
+      "lesson": "/langgraph/foundations#ch-31",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-annotated-literal",
+      "category": "python",
+      "title": "Annotated and Literal",
+      "when": "Constrain route labels and attach reducer metadata.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nfrom typing import Annotated, Literal\nimport operator\n\nRoute = Literal[\"sparse\", \"dense\", \"sql\"]\nMessages = Annotated[list[str], operator.add]\n\ndef choose(route: Route) -> str:\n    return f\"using {route}\"\n\nprint(choose(\"sparse\"))\nprint(Messages.__metadata__)\n# Expected: using sparse\n# (<built-in function add>,)\n",
+      "expected": "using sparse, then the add reducer metadata.",
+      "types": "Literal limits allowed strings. Annotated attaches extra metadata.",
+      "params": "LangGraph reducers are commonly written Annotated[list, operator.add].",
+      "interview": "Literal is the routing vocabulary. Annotated is how reducers are declared.",
+      "mistake": "Using a free string route and missing an unhandled branch.",
+      "keywords": [
+        "Annotated",
+        "Literal",
+        "operator.add",
+        "reducer"
+      ],
+      "lesson": "/langgraph/foundations#ch-32",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-dataclasses",
+      "category": "python",
+      "title": "Dataclasses",
+      "when": "Hold evaluation cases without writing boilerplate constructors.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nfrom dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass EvalCase:\n    case_id: str\n    question: str\n    gold_ids: tuple[str, ...]\n\ncase = EvalCase(\"c1\", \"India leave 2026?\", (\"hr-26\",))\nprint(case.case_id, case.gold_ids)\n# Expected: c1 ('hr-26',)\n",
+      "expected": "c1 ('hr-26',)",
+      "types": "EvalCase frozen dataclass",
+      "params": "frozen=True makes cases hashable if all fields are hashable.",
+      "interview": "Golden datasets are records. Dataclasses keep the schema visible.",
+      "mistake": "Using a mutable list field as a default without default_factory.",
+      "keywords": [
+        "dataclass",
+        "eval case"
+      ],
+      "lesson": "/llm-evals",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-pydantic",
+      "category": "python",
+      "title": "Pydantic models and Field validation",
+      "when": "Validate structured LLM outputs and tool arguments.",
+      "setup": "Install pydantic.",
+      "classification": "Standalone — Offline",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install pydantic\n\nfrom pydantic import BaseModel, Field, ValidationError\n\nclass Rewrite(BaseModel):\n    standalone: str = Field(min_length=3)\n    step_back: str\n\nprint(Rewrite(standalone=\"Resolve E403\", step_back=\"What is scoped-token auth?\").standalone)\ntry:\n    Rewrite(standalone=\"x\", step_back=\"y\")\nexcept ValidationError as exc:\n    print(type(exc).__name__)\n# Expected: Resolve E403\n# ValidationError\n",
+      "expected": "Resolve E403 then ValidationError",
+      "types": "dict-like input -> Rewrite instance",
+      "params": "Field(min_length=3) rejects tiny rewrites.",
+      "interview": "with_structured_output uses a Pydantic schema as the contract.",
+      "mistake": "Reading .content after structured output already returned a model.",
+      "keywords": [
+        "Pydantic",
+        "BaseModel",
+        "Field",
+        "ValidationError",
+        "NameError"
+      ],
+      "lesson": "/structured-output",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-decorators",
+      "category": "python",
+      "title": "Decorators",
+      "when": "Register tools or tracing wrappers around functions.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef counted(fn):\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return fn(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper\n\n@counted\ndef retrieve(query: str) -> str:\n    return query.upper()\n\nprint(retrieve(\"e403\"), retrieve.calls)\n# Expected: E403 1\n",
+      "expected": "E403 1",
+      "types": "decorator(fn) -> wrapped fn",
+      "params": "@tool and @traceable are decorators that register metadata.",
+      "interview": "A decorator is a function that returns a function. Mention functools.wraps in production.",
+      "mistake": "Forgetting that @tool changes the object from a plain function into a Tool.",
+      "keywords": [
+        "decorator",
+        "tool",
+        "traceable"
+      ],
+      "lesson": "/tools",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-exceptions",
+      "category": "python",
+      "title": "Exception handling",
+      "when": "Fail closed on unknown departments or missing credentials.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef approved_total(dept: str) -> int:\n    if dept not in {\"hr\", \"engineering\"}:\n        raise ValueError(\"Unknown department\")\n    return {\"hr\": 600, \"engineering\": 1200}[dept]\n\ntry:\n    print(approved_total(\"sales\"))\nexcept ValueError as exc:\n    print(type(exc).__name__, str(exc))\n# Expected: ValueError Unknown department\n",
+      "expected": "ValueError Unknown department",
+      "types": "raises ValueError before any query runs",
+      "params": "Catch the specific exception you can handle.",
+      "interview": "Allowlists should reject before SQL executes.",
+      "mistake": "Bare except: hides the real failure.",
+      "keywords": [
+        "try",
+        "except",
+        "ValueError",
+        "allowlist"
+      ],
+      "lesson": "/advanced-rag/beyond-text#ch-23",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-generators",
+      "category": "python",
+      "title": "Generators and yield",
+      "when": "Stream chunks or evaluation rows without building a giant list.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef windows(tokens, size=2):\n    for i in range(0, len(tokens), size):\n        yield tokens[i:i + size]\n\nprint(list(windows([\"retrieve\", \"fuse\", \"rerank\", \"pack\"])))\n# Expected: [['retrieve', 'fuse'], ['rerank', 'pack']]\n",
+      "expected": "[['retrieve', 'fuse'], ['rerank', 'pack']]",
+      "types": "Iterator[list[str]]",
+      "params": "yield pauses the function and resumes on next().",
+      "interview": "Streaming token output is a generator/iterator pattern.",
+      "mistake": "Calling a generator twice and expecting the second pass to replay values.",
+      "keywords": [
+        "yield",
+        "generator",
+        "stream"
+      ],
+      "lesson": "/models",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-async",
+      "category": "python",
+      "title": "Async and await",
+      "when": "Overlap independent model or retrieval calls.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nimport asyncio\n\nasync def fake_retrieve(query: str) -> str:\n    await asyncio.sleep(0)\n    return query.upper()\n\nasync def main():\n    results = await asyncio.gather(fake_retrieve(\"e403\"), fake_retrieve(\"leave\"))\n    print(results)\n\nasyncio.run(main())\n# Expected: ['E403', 'LEAVE']\n",
+      "expected": "['E403', 'LEAVE']",
+      "types": "coroutine -> awaited result",
+      "params": "asyncio.run starts the event loop for a script.",
+      "interview": "ainvoke is the async twin of invoke. Do not mix blocking calls into the loop.",
+      "mistake": "Calling asyncio.run inside an already running notebook loop without nest_asyncio or await.",
+      "keywords": [
+        "async",
+        "await",
+        "ainvoke",
+        "gather"
+      ],
+      "lesson": "/langgraph/quality#ch-56",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-files-jsonl",
+      "category": "python",
+      "title": "File handling, JSON and JSONL",
+      "when": "Load golden datasets and write evaluation rows.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\n\nwith TemporaryDirectory() as folder:\n    path = Path(folder) / \"goldens.jsonl\"\n    rows = [{\"id\": \"c1\", \"q\": \"E403?\"}, {\"id\": \"c2\", \"q\": \"leave?\"}]\n    path.write_text(\"\\n\".join(json.dumps(row) for row in rows) + \"\\n\", encoding=\"utf-8\")\n    loaded = [json.loads(line) for line in path.read_text(encoding=\"utf-8\").splitlines() if line]\n    print([row[\"id\"] for row in loaded])\n# Expected: ['c1', 'c2']\n",
+      "expected": "['c1', 'c2']",
+      "types": "JSONL file -> list[dict]",
+      "params": "One JSON object per line. Always set encoding='utf-8'.",
+      "interview": "Eval datasets are usually JSONL so a bad line does not destroy the file.",
+      "mistake": "json.load on a JSONL file.",
+      "keywords": [
+        "json",
+        "jsonl",
+        "pathlib",
+        "file"
+      ],
+      "lesson": "/llm-evals",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "python-env",
+      "category": "python",
+      "title": "Environment variable management",
+      "when": "Load API keys without hard-coding secrets.",
+      "setup": "Optional python-dotenv. The snippet uses os.environ only.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nimport os\n\nos.environ.setdefault(\"CHAT_MODEL\", \"gpt-4o-mini\")\nprint(os.getenv(\"CHAT_MODEL\"))\nprint(os.getenv(\"OPENAI_API_KEY\") is None)\n# Expected: gpt-4o-mini\n# True  (when the key is unset in this teaching process)\n",
+      "expected": "gpt-4o-mini and a boolean for whether the key is missing.",
+      "types": "os.getenv(name, default) -> str | None",
+      "params": "Never print secret values. Check presence only.",
+      "interview": "Say where the key comes from and what happens if it is missing.",
+      "mistake": "Committing .env or hard-coding a key in a notebook.",
+      "keywords": [
+        "environment",
+        "dotenv",
+        "OPENAI_API_KEY",
+        "NameError"
+      ],
+      "lesson": "/models",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "numpy-vectors",
+      "category": "numpy",
+      "title": "Creating vectors, matrices, shapes and axes",
+      "when": "Inspect embedding batches before similarity math.",
+      "setup": "Install numpy.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install numpy\n\nimport numpy as np\n\nvec = np.array([3.0, 4.0])\nmat = np.array([[3.0, 4.0], [0.0, 1.0]])\nprint(vec.shape, mat.shape, mat.mean(axis=0), mat.mean(axis=1))\n# Expected: (2,) (2, 2) [1.5 2.5] [3.5 0.5]\n",
+      "expected": "(2,) (2, 2) [1.5 2.5] [3.5 0.5]",
+      "types": "ndarray",
+      "params": "axis=0 collapses rows; axis=1 collapses columns.",
+      "interview": "embed_documents returns a 2D array: (n_docs, dim).",
+      "mistake": "Confusing shape (n,) with (n, 1) during broadcasting.",
+      "keywords": [
+        "numpy",
+        "shape",
+        "axis",
+        "matrix"
+      ],
+      "lesson": "/advanced-rag/fundamentals#ch-2",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "numpy-broadcast-normalize",
+      "category": "numpy",
+      "title": "Broadcasting, normalization, /= and @",
+      "when": "L2-normalize embeddings before cosine similarity.",
+      "setup": "Install numpy.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install numpy\n\nimport numpy as np\n\nvec = np.array([[3.0, 4.0], [0.0, 2.0]])\nnorms = np.linalg.norm(vec, axis=1, keepdims=True)\nvec /= np.maximum(norms, 1e-12)\nprint(np.round(vec, 3))\nprint(round(float(vec[0] @ vec[1]), 3))\n# Expected:\n# [[0.6 0.8]\n#  [0.  1. ]]\n# 0.8\n",
+      "expected": "normalized rows and cosine 0.8",
+      "types": "ndarray /= broadcasts norms; @ is matrix multiply / dot",
+      "params": "keepdims=True keeps shape (n, 1) so division broadcasts across columns.",
+      "interview": "Explain /= as in-place divide and @ as the dot product after normalization.",
+      "mistake": "Dividing by a 1D norm vector and hitting a shape error.",
+      "keywords": [
+        "broadcasting",
+        "normalize",
+        "/=",
+        "@",
+        "cosine"
+      ],
+      "lesson": "/advanced-rag/fundamentals#ch-2",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "numpy-similarity",
+      "category": "numpy",
+      "title": "Dot product, cosine similarity, cosine distance, Euclidean distance",
+      "when": "Score a query vector against document vectors.",
+      "setup": "Install numpy.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install numpy\n\nimport numpy as np\n\nq = np.array([0.6, 0.8])\nd = np.array([0.8, 0.6])\ndot = float(q @ d)\ncosine = dot / (np.linalg.norm(q) * np.linalg.norm(d))\nprint(round(dot, 2), round(float(cosine), 2), round(1 - float(cosine), 2), round(float(np.linalg.norm(q - d)), 3))\n# Expected: 0.96 0.96 0.04 0.283\n",
+      "expected": "0.96 0.96 0.04 0.283",
+      "types": "vectors -> float scores",
+      "params": "On unit vectors, dot product equals cosine similarity.",
+      "interview": "Higher cosine is better. Lower cosine distance and Euclidean distance are better.",
+      "mistake": "Comparing raw unnormalized dots across documents of different lengths.",
+      "keywords": [
+        "dot",
+        "cosine",
+        "euclidean",
+        "distance"
+      ],
+      "lesson": "/advanced-rag/fundamentals#ch-2",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "numpy-topk",
+      "category": "numpy",
+      "title": "argmax, argsort, top-k, percentiles and thresholds",
+      "when": "Select the best documents from a score array.",
+      "setup": "Install numpy.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install numpy\n\nimport numpy as np\n\nscores = np.array([0.12, 0.93, 0.44, 0.93])\nprint(int(scores.argmax()))\norder = np.argsort(-scores, kind=\"stable\")\nprint(order[:2].tolist())\nprint(float(np.median(scores)), float(np.percentile(scores, 50)))\nprint(scores[scores >= 0.9].tolist())\nweights = np.array([0.2, 0.8])\nprint(round(float(np.average(np.array([0.5, 1.0]), weights=weights)), 2))\n# Expected: 1 then a stable top-2, median 0.685, threshold hits, weighted 0.9\n",
+      "expected": "argmax 1; stable argsort; median/percentile; threshold filter; weighted average 0.9",
+      "types": "ndarray -> indices or filtered scores",
+      "params": "kind='stable' keeps original order for ties.",
+      "interview": "Top-k is argsort plus a slice. State whether higher scores are better.",
+      "mistake": "Using argmax when you need the full ranking.",
+      "keywords": [
+        "argmax",
+        "argsort",
+        "topk",
+        "percentile",
+        "threshold"
+      ],
+      "lesson": "/advanced-rag/retrieval",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "chatopenai",
+      "category": "models",
+      "title": "ChatOpenAI invoke, batch and stream",
+      "when": "Call a hosted chat model from LangChain.",
+      "setup": "langchain-openai and OPENAI_API_KEY.",
+      "classification": "Standalone — API Required",
+      "code": "# Classification: Standalone — API Required\n# Install:\n# python -m pip install langchain-openai\n# Requires: OPENAI_API_KEY\n\nfrom langchain_openai import ChatOpenAI\n\nmodel = ChatOpenAI(model=\"gpt-4o-mini\", temperature=0)\nmessage = model.invoke(\"Reply with the single word: ready\")\nprint(type(message).__name__)\nprint(message.content)\n# Live output is provider-dependent. Static check only unless credentials are authorized.\n",
+      "expected": "AIMessage and a short content string. Live output is not claimed here.",
+      "types": "str | list[messages] -> AIMessage; batch -> list[AIMessage]; stream -> iterator",
+      "params": "temperature=0 for deterministic teaching. Pin the model name.",
+      "interview": "invoke returns an AIMessage, not a bare string.",
+      "mistake": "Printing the message object and expecting only the text.",
+      "keywords": [
+        "ChatOpenAI",
+        "invoke",
+        "batch",
+        "stream",
+        "ainvoke"
+      ],
+      "lesson": "/models",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "other-chat-models",
+      "category": "models",
+      "title": "ChatAnthropic, Google GenAI and Hugging Face chat models",
+      "when": "Swap providers without rewriting the rest of the chain.",
+      "setup": "Provider package plus the matching API key or local runtime.",
+      "classification": "Standalone — API Required",
+      "code": "# Classification: Standalone — API Required\n# Install:\n# python -m pip install langchain-anthropic langchain-google-genai langchain-huggingface\n# Requires: ANTHROPIC_API_KEY and/or GOOGLE_API_KEY, or a local Hugging Face runtime.\n\nfrom langchain_anthropic import ChatAnthropic\nfrom langchain_google_genai import ChatGoogleGenerativeAI\n\nclaude = ChatAnthropic(model=\"claude-3-5-sonnet-latest\", temperature=0)\ngemini = ChatGoogleGenerativeAI(model=\"gemini-2.0-flash\", temperature=0)\nprint(type(claude).__name__, type(gemini).__name__)\n# Construction can succeed without a call. Live invoke needs credentials and is not claimed here.\n",
+      "expected": "Class names after construction. No live call is claimed.",
+      "types": "same Runnable interface: invoke/batch/stream",
+      "params": "Pin model IDs. Hugging Face can be local or endpoint-based.",
+      "interview": "The point of the Models abstraction is provider swap with the same LCEL pipe.",
+      "mistake": "Assuming every provider returns identical metadata fields.",
+      "keywords": [
+        "ChatAnthropic",
+        "Google",
+        "HuggingFace",
+        "provider"
+      ],
+      "lesson": "/models",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "embeddings-api",
+      "category": "models",
+      "title": "OpenAIEmbeddings and local embedding alternatives",
+      "when": "Turn queries and documents into vectors.",
+      "setup": "langchain-openai for hosted embeddings; sentence-transformers for a local model.",
+      "classification": "Standalone — API Required",
+      "code": "# Classification: Standalone — API Required\n# Install:\n# python -m pip install langchain-openai sentence-transformers\n# Requires: OPENAI_API_KEY for OpenAIEmbeddings. Local models may download weights.\n\nfrom langchain_openai import OpenAIEmbeddings\n\nembeddings = OpenAIEmbeddings(model=\"text-embedding-3-small\")\n# query_vec = embeddings.embed_query(\"India leave 2026\")  # list[float]\n# doc_vecs = embeddings.embed_documents([\"doc one\", \"doc two\"])  # list[list[float]]\nprint(type(embeddings).__name__)\n",
+      "expected": "OpenAIEmbeddings. Live vectors are not claimed without an authorized API call.",
+      "types": "embed_query(str) -> list[float]; embed_documents(list[str]) -> list[list[float]]",
+      "params": "Query and documents must use the same embedding model.",
+      "interview": "Never mix embedding models between index time and query time.",
+      "mistake": "Calling embed_query on a list of documents.",
+      "keywords": [
+        "OpenAIEmbeddings",
+        "embed_query",
+        "embed_documents",
+        "sentence-transformers"
+      ],
+      "lesson": "/models",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "prompts-messages",
+      "category": "models",
+      "title": "PromptTemplate, ChatPromptTemplate and messages",
+      "when": "Fill slots and build role-based chat prompts.",
+      "setup": "langchain-core.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-core\n\nfrom langchain_core.messages import AIMessage, HumanMessage, SystemMessage\nfrom langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder, PromptTemplate\n\nprompt = PromptTemplate.from_template(\"Explain {topic} in one sentence.\")\nprint(prompt.invoke({\"topic\": \"RAG\"}).to_string())\nchat = ChatPromptTemplate.from_messages([\n    (\"system\", \"Answer only from context.\"),\n    MessagesPlaceholder(\"history\"),\n    (\"human\", \"{question}\"),\n])\nvalue = chat.invoke({\"history\": [HumanMessage(\"Hi\"), AIMessage(\"Hello\")], \"question\": \"Leave policy?\"})\nprint(len(value.messages), isinstance(SystemMessage(\"x\"), SystemMessage))\n",
+      "expected": "Formatted prompt text, then message count 4.",
+      "types": "dict -> PromptValue / ChatPromptValue",
+      "params": "MessagesPlaceholder inserts a list of messages.",
+      "interview": "Prompt templates separate the wording from the runtime values.",
+      "mistake": "Forgetting a placeholder key and getting a KeyError at invoke time.",
+      "keywords": [
+        "PromptTemplate",
+        "ChatPromptTemplate",
+        "MessagesPlaceholder",
+        "SystemMessage"
+      ],
+      "lesson": "/prompts",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "few-shot-structured-parsers",
+      "category": "models",
+      "title": "Few-shot prompting, structured output and parsers",
+      "when": "Show examples, or force a typed result.",
+      "setup": "langchain-core, langchain-openai, pydantic. Live structured output needs an API key.",
+      "classification": "Standalone — API Required",
+      "code": "# Classification: Standalone — API Required\n# Install:\n# python -m pip install langchain-core langchain-openai pydantic\n# Requires: OPENAI_API_KEY for a live model call.\n\nfrom langchain_core.output_parsers import StrOutputParser\nfrom langchain_core.prompts import ChatPromptTemplate, FewShotChatMessagePromptTemplate\nfrom pydantic import BaseModel\n\nexample_prompt = ChatPromptTemplate.from_messages([\n    (\"human\", \"{question}\"),\n    (\"ai\", \"{answer}\"),\n])\nfew_shot = FewShotChatMessagePromptTemplate(\n    example_prompt=example_prompt,\n    examples=[{\"question\": \"2+2?\", \"answer\": \"4\"}],\n)\nprint(few_shot.invoke({}).to_messages()[0].content)\n\nclass Topic(BaseModel):\n    name: str\n\nprint(StrOutputParser().invoke(\"plain text\"))\n# model.with_structured_output(Topic) returns Topic, not AIMessage.\n",
+      "expected": "Few-shot example text and parser output 'plain text'. Live structured output is not claimed.",
+      "types": "StrOutputParser -> str; with_structured_output(Model) -> Model instance",
+      "params": "JsonOutputParser and PydanticOutputParser remain useful when native structured output is unavailable.",
+      "interview": "Prefer native structured output; keep parsers as the fallback contract.",
+      "mistake": "Parsing a Pydantic object as if it were still an AIMessage.",
+      "keywords": [
+        "few-shot",
+        "structured output",
+        "StrOutputParser",
+        "PydanticOutputParser"
+      ],
+      "lesson": "/output-parsers",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "lcel-pipe",
+      "category": "lcel",
+      "title": "Pipe operator, sequential chains and RunnableSequence",
+      "when": "Compose prompt, model and parser without manual handoff.",
+      "setup": "langchain-core. A live model is optional for this shape demo.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-core\n\nfrom langchain_core.output_parsers import StrOutputParser\nfrom langchain_core.prompts import PromptTemplate\nfrom langchain_core.runnables import RunnableLambda, RunnableSequence\n\nprompt = PromptTemplate.from_template(\"Topic: {topic}\")\nfake_model = RunnableLambda(lambda prompt_value: prompt_value.to_string().upper())\nparser = StrOutputParser()\nchain = prompt | fake_model | parser\nsame = RunnableSequence(prompt, fake_model, parser)\nprint(chain.invoke({\"topic\": \"rag\"}))\nprint(same.invoke({\"topic\": \"rag\"}))\n# Expected: TOPIC: RAG twice\n",
+      "expected": "TOPIC: RAG twice",
+      "types": "dict -> str",
+      "params": "| builds a sequence. RunnableSequence is the explicit form.",
+      "interview": "LCEL is function composition with a shared Runnable interface.",
+      "mistake": "Calling invoke on each step by hand after already building a pipe.",
+      "keywords": [
+        "LCEL",
+        "pipe",
+        "RunnableSequence"
+      ],
+      "related": [
+        "runnable-table"
+      ],
+      "lesson": "/chains",
+      "classification": "Standalone — Offline",
+      "language": "python"
+    },
+    {
+      "id": "runnable-parallel-passthrough",
+      "category": "lcel",
+      "title": "RunnableParallel, RunnableLambda and RunnablePassthrough",
+      "when": "Fan out branches or keep the original input beside a retrieval result.",
+      "setup": "langchain-core.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-core\n\nfrom langchain_core.runnables import RunnableLambda, RunnableParallel, RunnablePassthrough\n\nchain = RunnableParallel({\n    \"original\": RunnablePassthrough(),\n    \"upper\": RunnableLambda(lambda text: text.upper()),\n})\nprint(chain.invoke(\"e403\"))\n# Expected: {'original': 'e403', 'upper': 'E403'}\n",
+      "expected": "{'original': 'e403', 'upper': 'E403'}",
+      "types": "input -> dict of branch outputs",
+      "params": "RunnablePassthrough returns its input unchanged.",
+      "interview": "RAG chains often use passthrough to keep the question next to retrieved context.",
+      "mistake": "Expecting RunnableParallel to return a list instead of a dict.",
+      "keywords": [
+        "RunnableParallel",
+        "RunnableLambda",
+        "RunnablePassthrough"
+      ],
+      "lesson": "/runnables",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "runnable-branch-retry",
+      "category": "lcel",
+      "title": "Conditional chains, retry, fallback, config and streaming",
+      "when": "Route by input, retry a flaky step, or stream tokens.",
+      "setup": "langchain-core.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-core\n\nfrom langchain_core.runnables import RunnableBranch, RunnableLambda\n\nbranch = RunnableBranch(\n    (lambda text: text.startswith(\"sql:\"), RunnableLambda(lambda text: \"SQL path\")),\n    RunnableLambda(lambda text: \"RAG path\"),\n)\nprint(branch.invoke(\"sql: trips\"))\nprint(branch.invoke(\"leave policy\"))\n# Retry/fallback: runnable.with_retry() and runnable.with_fallbacks([backup])\n# Config: chain.invoke(value, config={\"tags\": [\"interview\"], \"metadata\": {\"user\": \"demo\"}})\n# Stream: for chunk in chain.stream(value): ...\n",
+      "expected": "SQL path then RAG path",
+      "types": "branch input -> selected runnable output",
+      "params": "The last branch is the default. Tags and metadata flow into tracing.",
+      "interview": "Name the condition, the selected path, and the default path.",
+      "mistake": "Putting the default branch first so later conditions never run.",
+      "keywords": [
+        "RunnableBranch",
+        "retry",
+        "fallback",
+        "tags",
+        "stream"
+      ],
+      "lesson": "/chains",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "runnable-table",
+      "category": "lcel",
+      "title": "Runnable input and output table",
+      "when": "Revise what each primitive receives and returns.",
+      "setup": "Reference table. No code execution required.",
+      "classification": "Illustrative Excerpt",
+      "language": "text",
+      "code": "RunnableSequence: input of step 1 -> output of last step\nRunnableParallel: same input -> dict of branch outputs\nRunnableLambda: any Python value -> function return value\nRunnablePassthrough: input -> same input\nRunnableBranch: input -> output of the first matching branch\nRetriever: query string -> list[Document]\nChat model: messages or string -> AIMessage\nParser: model output -> str / dict / Pydantic object\n",
+      "expected": "Use this table while explaining an LCEL graph.",
+      "types": "See each row.",
+      "params": "Always state the invoke input type.",
+      "interview": "Interviewers listen for input/output types more than class names.",
+      "mistake": "Saying a chat model returns a string by default.",
+      "keywords": [
+        "Runnable",
+        "table",
+        "invoke"
+      ],
+      "lesson": "/runnables",
+      "related": []
+    },
+    {
+      "id": "document-object",
+      "category": "loading",
+      "title": "Document object creation",
+      "when": "Normalize any loader output before splitting or indexing.",
+      "setup": "langchain-core.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-core\n\nfrom langchain_core.documents import Document\n\ndoc = Document(page_content=\"India employees receive 20 days.\", metadata={\"id\": \"hr-26\"})\nprint(doc.page_content)\nprint(doc.metadata[\"id\"])\n# Expected: India employees receive 20 days.\n# hr-26\n",
+      "expected": "page text and id hr-26",
+      "types": "Document(page_content: str, metadata: dict)",
+      "params": "Keep a stable metadata id for citations and evaluation.",
+      "interview": "Every loader should end as Document objects.",
+      "mistake": "Indexing raw strings and losing source IDs.",
+      "keywords": [
+        "Document",
+        "metadata"
+      ],
+      "lesson": "/document-loaders",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "text-loaders",
+      "category": "loading",
+      "title": "Text, CSV, Markdown, directory and PDF loading",
+      "when": "Bring local files into Documents.",
+      "setup": "langchain-community and pypdf for PDFs. Provide a real file path.",
+      "classification": "Local Project Example",
+      "code": "# Classification: Local Project Example\n# Setup:\n# Create sample files first. PDF loading requires an explicit path such as ./notes.pdf.\n# Install:\n# python -m pip install langchain-community langchain-core pypdf\n\nfrom pathlib import Path\nfrom langchain_community.document_loaders import CSVLoader, DirectoryLoader, PyPDFLoader, TextLoader\n\nPath(\"sample.txt\").write_text(\"Scoped tokens expire after 60 minutes.\", encoding=\"utf-8\")\nprint(TextLoader(\"sample.txt\", encoding=\"utf-8\").load()[0].page_content)\n# CSVLoader(\"rows.csv\").load()\n# DirectoryLoader(\"docs\", glob=\"**/*.md\", loader_cls=TextLoader).load()\n# PyPDFLoader(\"notes.pdf\").load()  # requires that PDF path to exist\n",
+      "expected": "The sample text sentence. Other loaders need their files.",
+      "types": "loader.load() -> list[Document]",
+      "params": "Always pass encoding for text. PDF path is a prerequisite.",
+      "interview": "Name the loader, the path, and the Document fields you keep.",
+      "mistake": "Calling PyPDFLoader without a real file.",
+      "keywords": [
+        "TextLoader",
+        "CSVLoader",
+        "PyPDFLoader",
+        "DirectoryLoader",
+        "Markdown"
+      ],
+      "lesson": "/document-loaders",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "web-loader",
+      "category": "loading",
+      "title": "Web document loading",
+      "when": "Fetch a public page for a teaching demo.",
+      "setup": "Network access and a maintained HTML loader. Opt in only.",
+      "classification": "Standalone — API Required",
+      "code": "# Classification: Standalone — API Required\n# Install:\n# python -m pip install langchain-community beautifulsoup4\n# Requires: network access. Do not scrape private pages.\n\n# from langchain_community.document_loaders import WebBaseLoader\n# docs = WebBaseLoader(\"https://example.com\").load()\nprint(\"Web loading is opt-in and needs a reachable URL.\")\n",
+      "expected": "No live fetch is claimed in the default offline path.",
+      "types": "URL -> list[Document]",
+      "params": "Set a user agent if the site requires it. Respect robots and auth.",
+      "interview": "Web loaders are ingestion, not retrieval.",
+      "mistake": "Treating fetched HTML as already cleaned text.",
+      "keywords": [
+        "WebBaseLoader",
+        "html"
+      ],
+      "lesson": "/document-loaders",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "recursive-token-markdown-split",
+      "category": "loading",
+      "title": "Recursive, token and Markdown heading splitters",
+      "when": "Chunk long text while preserving useful boundaries.",
+      "setup": "langchain-text-splitters. Token splitting may need tiktoken.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-text-splitters tiktoken\n\nfrom langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter, TokenTextSplitter\n\ntext = \"Leave policy. \" * 20\nchunks = RecursiveCharacterTextSplitter(chunk_size=40, chunk_overlap=10).split_text(text)\nprint(len(chunks) > 1, chunks[0][:12])\nheaders = MarkdownHeaderTextSplitter(headers_to_split_on=[(\"#\", \"h1\")]).split_text(\"# Leave\\nIndia 20 days\")\nprint(headers[0].metadata.get(\"h1\"))\nprint(len(TokenTextSplitter(chunk_size=8, chunk_overlap=0).split_text(text)) > 1)\n",
+      "expected": "Multiple recursive chunks, Markdown header metadata, and multiple token chunks.",
+      "types": "str -> list[str] or list[Document]",
+      "params": "chunk_size and chunk_overlap control recall vs duplication.",
+      "interview": "Recursive splitting is the default teaching splitter. Token splitting matches model context units.",
+      "mistake": "Setting overlap larger than chunk_size.",
+      "keywords": [
+        "RecursiveCharacterTextSplitter",
+        "TokenTextSplitter",
+        "MarkdownHeaderTextSplitter"
+      ],
+      "lesson": "/text-splitters",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "semantic-window-parent-chunking",
+      "category": "loading",
+      "title": "Semantic, sentence-window and parent-child chunking",
+      "when": "Keep local coherence or retrieve small chunks and return larger parents.",
+      "setup": "Offline teaching versions need no API. Library semantic chunking needs embeddings.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nsentences = [\n    \"India employees receive 20 days.\",\n    \"Contractors follow signed contracts.\",\n    \"Scoped tokens expire after 60 minutes.\",\n]\n\ndef sentence_window(items, index, radius=1):\n    start = max(0, index - radius)\n    stop = min(len(items), index + radius + 1)\n    return \" \".join(items[start:stop])\n\nparent = \" \".join(sentences[:2])\nchild = sentences[0]\nprint(sentence_window(sentences, 1, 1))\nprint(parent)\nprint(child)\n# Semantic chunking compares neighbouring sentence embeddings and splits on a distance threshold.\n",
+      "expected": "A 3-sentence window around the contractor sentence, then parent and child text.",
+      "types": "list[str] -> window string; parent/child keep metadata links",
+      "params": "radius controls neighbour context. Parent-child retrieval returns the parent after a child hit.",
+      "interview": "Small-to-big retrieval indexes children and answers from parents.",
+      "mistake": "Returning only the child and losing the exception sentence.",
+      "keywords": [
+        "semantic chunking",
+        "sentence window",
+        "parent-child"
+      ],
+      "lesson": "/advanced-rag/indexing#ch-3",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "chunk-metadata",
+      "category": "loading",
+      "title": "Chunk metadata",
+      "when": "Carry source IDs, page numbers and ACL fields through splitting.",
+      "setup": "langchain-core and langchain-text-splitters.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-core langchain-text-splitters\n\nfrom langchain_core.documents import Document\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\n\ndoc = Document(page_content=\"A \" * 30, metadata={\"id\": \"hr-26\", \"page\": 1})\nchunks = RecursiveCharacterTextSplitter(chunk_size=20, chunk_overlap=0).split_documents([doc])\nprint(chunks[0].metadata[\"id\"], chunks[0].metadata[\"page\"])\n# Expected: hr-26 1\n",
+      "expected": "hr-26 1",
+      "types": "list[Document] -> list[Document]",
+      "params": "split_documents copies metadata onto each chunk.",
+      "interview": "Citations fail when chunking drops the source ID.",
+      "mistake": "Using split_text on a Document and losing metadata.",
+      "keywords": [
+        "chunk metadata",
+        "split_documents"
+      ],
+      "lesson": "/text-splitters",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "inmemory-vectorstore",
+      "category": "vectors",
+      "title": "InMemoryVectorStore add, search, scores and retriever",
+      "when": "Practice vector search without a database server.",
+      "setup": "langchain-core plus an embeddings object. Hosted embeddings need an API key.",
+      "classification": "Standalone — API Required",
+      "code": "# Classification: Standalone — API Required\n# Install:\n# python -m pip install langchain-core langchain-openai\n# Requires: OPENAI_API_KEY\n\nfrom langchain_core.documents import Document\nfrom langchain_core.vectorstores import InMemoryVectorStore\nfrom langchain_openai import OpenAIEmbeddings\n\nembeddings = OpenAIEmbeddings(model=\"text-embedding-3-small\")\nstore = InMemoryVectorStore(embeddings)\nstore.add_documents([Document(page_content=\"E403 means permission failure.\", metadata={\"id\": \"eng-e403\"})], ids=[\"eng-e403\"])\n# hits = store.similarity_search(\"permission error\", k=1)           # list[Document]\n# scored = store.similarity_search_with_score(\"permission error\", k=1)  # list[tuple[Document, float]]\nretriever = store.as_retriever(search_kwargs={\"k\": 1})\nprint(type(retriever).__name__)\n",
+      "expected": "VectorStoreRetriever after construction. Live search is not claimed without credentials.",
+      "types": "add_documents -> ids; similarity_search -> list[Document]; as_retriever -> retriever",
+      "params": "k controls result count. Filter support depends on the store.",
+      "interview": "A vector store becomes a retriever through as_retriever().",
+      "mistake": "Calling similarity_search on the retriever instead of invoke.",
+      "keywords": [
+        "InMemoryVectorStore",
+        "similarity_search",
+        "as_retriever",
+        "FAISS",
+        "Chroma"
+      ],
+      "lesson": "/vector-stores",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "faiss-chroma",
+      "category": "vectors",
+      "title": "FAISS and Chroma local indexes",
+      "when": "Persist a local prototype index.",
+      "setup": "faiss-cpu or langchain-chroma. Load only indexes you created.",
+      "classification": "Standalone — API Required",
+      "code": "# Classification: Standalone — API Required\n# Install:\n# python -m pip install langchain-community faiss-cpu langchain-chroma langchain-openai\n# Requires: OPENAI_API_KEY for hosted embeddings.\n# Security: never enable unsafe deserialization for untrusted saved indexes.\n\nprint(\"Create the index locally, save it, and reload only files you trust.\")\n# FAISS.from_documents(docs, embeddings).save_local(\"faiss-handbook\")\n# FAISS.load_local(\"faiss-handbook\", embeddings, allow_dangerous_deserialization=False)\n# Chroma.from_documents(docs, embeddings, persist_directory=\"./chroma-handbook\")\n",
+      "expected": "Setup notes. Persistence APIs vary by package version; verify against the installed docs.",
+      "types": "save/load local index objects",
+      "params": "persist_directory keeps Chroma on disk.",
+      "interview": "Say how you would rebuild the index and how you protect saved files.",
+      "mistake": "Loading a downloaded pickle/FAISS file with dangerous deserialization enabled.",
+      "keywords": [
+        "FAISS",
+        "Chroma",
+        "save_local",
+        "persist_directory"
+      ],
+      "lesson": "/vector-stores",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "vector-ops",
+      "category": "vectors",
+      "title": "Metadata filtering, update, delete and production stores",
+      "when": "Restrict search by year or tenant and maintain the index.",
+      "setup": "Store-specific. Teaching filter example is offline.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndocs = [\n    {\"id\": \"hr-26\", \"year\": 2026, \"text\": \"20 days\"},\n    {\"id\": \"hr-25\", \"year\": 2025, \"text\": \"15 days\"},\n]\nprint([doc[\"id\"] for doc in docs if doc[\"year\"] == 2026])\n# Production stores: pgvector, Qdrant, Weaviate, Pinecone. Filter before generation.\n# Update/delete by stable ID. Do not rebuild the whole corpus for one changed page unless required.\n",
+      "expected": "['hr-26']",
+      "types": "filter predicate -> matching IDs",
+      "params": "ACL filters are authorization, not relevance ranking.",
+      "interview": "Metadata filters must be applied before the model sees restricted text.",
+      "mistake": "Retrieving everything and asking the model to ignore private pages.",
+      "keywords": [
+        "metadata filter",
+        "delete",
+        "update",
+        "pgvector",
+        "Qdrant"
+      ],
+      "lesson": "/advanced-rag/indexing#ch-6",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "bm25-sparse-retrieval",
+      "category": "retrieval",
+      "title": "BM25 sparse retrieval",
+      "when": "Exact codes, names and rare tokens matter.",
+      "setup": "rank-bm25.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install rank-bm25\n\nimport re\nfrom rank_bm25 import BM25Okapi\n\ndocs = [\"E403 means permission failure\", \"India employees receive 20 leave days\"]\ndef tokenize(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\nbm25 = BM25Okapi([tokenize(doc) for doc in docs])\nscores = bm25.get_scores(tokenize(\"E403\"))\nbest = int(scores.argmax()) if hasattr(scores, \"argmax\") else max(range(len(scores)), key=lambda i: scores[i])\nprint(docs[best])\n# Expected: E403 means permission failure\n",
+      "expected": "E403 means permission failure",
+      "types": "query tokens -> score per document",
+      "params": "k1 and b control term saturation and length normalization.",
+      "interview": "BM25 is lexical. It will miss paraphrases that dense retrieval can catch.",
+      "mistake": "Tokenizing documents and queries with different rules.",
+      "keywords": [
+        "BM25",
+        "rank_bm25",
+        "sparse"
+      ],
+      "lesson": "/advanced-rag/retrieval#ch-8",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "rrf-from-scratch",
+      "category": "retrieval",
+      "title": "Reciprocal Rank Fusion from scratch",
+      "when": "Merge rankings whose raw scores are not comparable.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nfrom collections import defaultdict\n\ndef reciprocal_rank_fusion(rankings, k=60):\n    scores = defaultdict(float)\n    for ranking in rankings:\n        for rank, doc_id in enumerate(dict.fromkeys(ranking), start=1):\n            scores[doc_id] += 1 / (k + rank)\n    return sorted(scores, key=lambda doc_id: (-scores[doc_id], doc_id))\n\nrankings = [\n    [\"A\", \"B\", \"C\"],\n    [\"B\", \"D\", \"A\"],\n]\nprint(reciprocal_rank_fusion(rankings))\n# Expected: ['B', 'A', 'D', 'C']\n",
+      "expected": "['B', 'A', 'D', 'C']",
+      "types": "list[list[str]] -> list[str]",
+      "params": "k=60 is a common constant, not a universal optimum. Tie-break is alphabetical here.",
+      "interview": "RRF ignores raw scores and adds 1/(k+rank). State the tie-break.",
+      "mistake": "Adding BM25 and cosine scores directly.",
+      "keywords": [
+        "RRF",
+        "reciprocal rank fusion",
+        "hybrid"
+      ],
+      "lesson": "/advanced-rag/retrieval#ch-9",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "hybrid-mmr-filter",
+      "category": "retrieval",
+      "title": "Dense, hybrid, MMR and metadata-filtered retrieval",
+      "when": "Combine lexical and semantic search, then diversify or filter.",
+      "setup": "Offline teaching sketch. Industry dense search needs a vector store.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndense = [\"hr-26\", \"hr-us\", \"finance-26\"]\nsparse = [\"hr-26\", \"eng-e403\"]\nhybrid = list(dict.fromkeys(sparse + dense))\nprint(\"hybrid\", hybrid)\n\ndocs = {\n    \"hr-26\": {\"year\": 2026, \"text\": \"india leave 2026\"},\n    \"hr-25\": {\"year\": 2025, \"text\": \"india leave 2025\"},\n    \"hr-us\": {\"year\": 2026, \"text\": \"us leave 2026\"},\n}\nprint(\"filtered\", [doc_id for doc_id in hybrid if docs.get(doc_id, {}).get(\"year\") == 2026])\n\ndef mmr(candidates, selected, lambda_mult=0.5):\n    def overlap(a, b):\n        return len(set(a.split()) & set(b.split()))\n    scored = []\n    for doc_id in candidates:\n        relevance = overlap(\"leave 2026\", docs[doc_id][\"text\"])\n        diversity = max((overlap(docs[doc_id][\"text\"], docs[prev][\"text\"]) for prev in selected), default=0)\n        scored.append((lambda_mult * relevance - (1 - lambda_mult) * diversity, doc_id))\n    scored.sort(key=lambda item: (-item[0], item[1]))\n    return scored[0][1]\n\nprint(\"mmr\", mmr([\"hr-26\", \"hr-us\"], [\"hr-26\"]))\n# Expected:\n# hybrid ['hr-26', 'eng-e403', 'hr-us', 'finance-26']\n# filtered ['hr-26', 'hr-us']\n# mmr hr-us\n",
+      "expected": "hybrid IDs, then 2026 survivors, then MMR picks hr-us after hr-26.",
+      "types": "rankings -> fused IDs -> filtered IDs",
+      "params": "MMR uses fetch_k and lambda_mult. Filters use trusted metadata.",
+      "interview": "Hybrid retrieval is usually sparse + dense + fusion, not one magic class.",
+      "mistake": "Filtering after generation.",
+      "keywords": [
+        "dense",
+        "hybrid",
+        "MMR",
+        "metadata"
+      ],
+      "lesson": "/retrievers",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "rerank-multiquery-hyde",
+      "category": "retrieval",
+      "title": "Reranking, multi-query, RAG-Fusion, rewrite, HyDE and decomposition",
+      "when": "Improve candidate order or repair a weak query.",
+      "setup": "Offline teaching versions. Production rerankers and rewrites usually call a model.",
+      "classification": "Standalone — Offline",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndocs = {\n    \"eng-e403\": \"E403 means an access permission failure.\",\n    \"eng-token\": \"Scoped tokens expire after 60 minutes.\",\n    \"hr-26\": \"India employees receive 20 leave days in 2026.\",\n}\n\ndef retrieve(query):\n    tokens = set(query.lower().replace(\"?\", \"\").split())\n    scored = []\n    for doc_id, text in docs.items():\n        score = len(tokens & set(text.lower().replace(\".\", \"\").split()))\n        if score:\n            scored.append((score, doc_id))\n    scored.sort(key=lambda item: (-item[0], item[1]))\n    return [doc_id for _, doc_id in scored]\n\ndef rerank(query, candidate_ids):\n    return sorted(\n        candidate_ids,\n        key=lambda doc_id: (-sum(tok in docs[doc_id].lower() for tok in query.lower().split()), doc_id),\n    )\n\ndef rrf(rankings, k=60):\n    scores = {}\n    for ranking in rankings:\n        for rank, doc_id in enumerate(ranking, start=1):\n            scores[doc_id] = scores.get(doc_id, 0.0) + 1 / (k + rank)\n    return sorted(scores, key=lambda doc_id: (-scores[doc_id], doc_id))\n\nqueries = [\"E403 permission\", \"tokens expire\"]\nfused = rrf([retrieve(q) for q in queries])\nprint(\"multiquery\", fused)\nprint(\"rerank\", rerank(\"E403\", [\"eng-token\", \"eng-e403\"]))\n\nhypothesis = \"Scoped tokens expire after 60 minutes and reduce credential lifetime.\"\nprint(\"hyde\", retrieve(hypothesis))\nprint(\"rewrite\", retrieve(\"India leave days 2026\"))\nprint(\"decompose\", retrieve(\"E403\"), retrieve(\"tokens expire\"))\n# HyDE uses the hypothesis only as a search probe. Cite the real document, never the hypothesis.\n",
+      "expected": "multiquery ['eng-e403', 'eng-token']; rerank ['eng-e403', 'eng-token']; hyde ['eng-token']; rewrite ['hr-26']; decompose ['eng-e403'] ['eng-token']",
+      "types": "Depends on the assembled components.",
+      "params": "Bound the number of rewrites, hops and candidates.",
+      "interview": "Say which component is learned and which is deterministic.",
+      "mistake": "Citing a HyDE hypothesis as evidence.",
+      "keywords": [
+        "rerank",
+        "multi-query",
+        "RAG-Fusion",
+        "HyDE",
+        "rewrite",
+        "decomposition"
+      ],
+      "lesson": "/advanced-rag/query",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "advanced-retrieval-patterns",
+      "category": "retrieval",
+      "title": "Self-query, parent-child, compression, multi-hop, CRAG, adaptive and Self-RAG",
+      "when": "Choose a retrieval policy instead of one fixed top-k search.",
+      "setup": "Offline teaching loops. These are assembled patterns, not paper reproductions.",
+      "classification": "Standalone — Offline",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nparents = {\"hr\": \"India leave is 20 days. Contractors differ.\"}\nchildren = {\"hr-a\": \"hr\", \"hr-b\": \"hr\"}\nprint(\"parent-child\", parents[children[\"hr-a\"]])\n\ndef compress(question, passages):\n    tokens = set(question.lower().split())\n    kept = []\n    for passage in passages:\n        sentences = [part.strip() for part in passage.split(\".\") if part.strip()]\n        kept.extend(sentence for sentence in sentences if tokens & set(sentence.lower().split()))\n    return kept\n\nprint(\"compress\", compress(\"leave\", [\"India leave is 20 days. The cafeteria is closed.\"]))\n\ndef grade(hits):\n    return \"answer\" if hits else \"retry\"\n\nprint(\"corrective\", grade([]), grade([\"hr-26\"]))\nprint(\"adaptive\", \"bm25\" if \"E403\" in \"Resolve E403\" else \"dense\")\nprint(\"self-query\", {\"query\": \"leave policy\", \"filter\": {\"year\": 2026}})\n# Self-RAG teaching view: critique relevance, then critique whether the answer is supported.\n",
+      "expected": "Parent text, compressed leave sentence, retry then answer, bm25 route, and a metadata filter.",
+      "types": "question + policy -> evidence list",
+      "params": "Bound retries and keep authorization filters on every path.",
+      "interview": "Name the failure each pattern repairs.",
+      "mistake": "Calling a teaching loop a full Self-RAG reproduction.",
+      "keywords": [
+        "self-query",
+        "CRAG",
+        "adaptive",
+        "Self-RAG",
+        "compression",
+        "multi-hop"
+      ],
+      "lesson": "/advanced-rag/intelligent",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "minimal-rag",
+      "category": "rag",
+      "title": "Minimal RAG in a single Python file",
+      "when": "An interviewer asks you to implement RAG from scratch.",
+      "setup": "Offline lexical version. Swap in embeddings for dense RAG.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndocs = [\n    {\"id\": \"hr-26\", \"text\": \"India employees receive 20 annual leave days in 2026.\"},\n    {\"id\": \"eng-e403\", \"text\": \"E403 means an access permission failure.\"},\n]\n\ndef retrieve(question, k=1):\n    scored = []\n    q = set(question.lower().split())\n    for doc in docs:\n        score = len(q & set(doc[\"text\"].lower().split()))\n        scored.append((score, doc[\"id\"], doc[\"text\"]))\n    scored.sort(key=lambda item: (-item[0], item[1]))\n    return [item for item in scored[:k] if item[0] > 0]\n\ndef answer(question):\n    hits = retrieve(question)\n    if not hits:\n        return \"I do not know from the handbook.\"\n    context = \" \".join(f\"[{doc_id}] {text}\" for _, doc_id, text in hits)\n    return f\"From {context}\"\n\nprint(answer(\"How many leave days in India 2026?\"))\n# Expected: a grounded sentence citing hr-26\n",
+      "expected": "A grounded sentence citing hr-26.",
+      "types": "question str -> answer str",
+      "params": "Keep retrieve and generate separate so you can evaluate each.",
+      "interview": "The cleanest interview RAG is retrieve, pack, generate, cite, abstain.",
+      "mistake": "Sending the whole corpus to the model and calling it RAG.",
+      "keywords": [
+        "minimal RAG",
+        "from scratch"
+      ],
+      "lesson": "/rag",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "rag-variants",
+      "category": "rag",
+      "title": "PDF, conversational, hybrid, citation, abstention, SQL and agentic RAG",
+      "when": "Extend the minimal pipeline for a specific interview variant.",
+      "setup": "Offline variants. PDF loading needs a real file path. SQL stays read-only and allowlisted.",
+      "classification": "Standalone — Offline",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nimport sqlite3\n\ndocs = [{\"id\": \"hr-26\", \"text\": \"India employees receive 20 annual leave days in 2026.\"}]\n\ndef retrieve(question):\n    tokens = set(question.lower().split())\n    return [doc for doc in docs if tokens & set(doc[\"text\"].lower().split())]\n\ndef answer(question):\n    hits = retrieve(question)\n    if not hits:\n        return {\"answer\": \"I do not know from the handbook.\", \"citations\": [], \"abstained\": True}\n    hit = hits[0]\n    return {\"answer\": hit[\"text\"], \"citations\": [hit[\"id\"]], \"abstained\": False}\n\nprint(answer(\"India leave 2026\"))\nprint(answer(\"quantum payroll\"))\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE trips(dept TEXT, amount INTEGER, approved INTEGER)\")\ndb.execute(\"INSERT INTO trips VALUES ('engineering', 1200, 1)\")\nALLOWED = {\"engineering\", \"hr\"}\n\ndef approved_total(dept):\n    if dept not in ALLOWED:\n        raise ValueError(\"Unknown department\")\n    value = db.execute(\n        \"SELECT COALESCE(SUM(amount), 0) FROM trips WHERE dept=? AND approved=1\",\n        (dept,),\n    ).fetchone()[0]\n    return {\"department\": dept, \"approved_total_inr\": value}\n\nprint(approved_total(\"engineering\"))\n# Conversation-aware RAG rewrites the follow-up with history, then retrieves.\n# Hybrid RAG fuses BM25 and dense ranks, then optionally reranks.\n# Agentic / corrective RAG retrieves, grades, retries at most once, then stops.\n",
+      "expected": "A cited hr-26 answer, an abstention, and engineering approved total 1200.",
+      "types": "Depends on the variant; keep citations and abstention explicit.",
+      "params": "Bound agent loops. Keep SQL parameterized and read-only.",
+      "interview": "Start from minimal RAG, then add the one constraint the interviewer named.",
+      "mistake": "Letting a model emit arbitrary SQL.",
+      "keywords": [
+        "PDF RAG",
+        "SQL RAG",
+        "citation",
+        "abstention",
+        "agentic RAG"
+      ],
+      "lesson": "/advanced-rag/production",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "stategraph-basic",
+      "category": "langgraph",
+      "title": "StateGraph, TypedDict state, START, END, compile and invoke",
+      "when": "Build a deterministic workflow without an API key.",
+      "setup": "langgraph.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langgraph\n\nfrom typing import NotRequired, TypedDict\nfrom langgraph.graph import END, START, StateGraph\n\nclass InvoiceState(TypedDict):\n    unit_price: int\n    quantity: int\n    total: NotRequired[int]\n\ndef calculate(state: InvoiceState) -> dict:\n    return {\"total\": state[\"unit_price\"] * state[\"quantity\"]}\n\nbuilder = StateGraph(InvoiceState)\nbuilder.add_node(\"calculate\", calculate)\nbuilder.add_edge(START, \"calculate\")\nbuilder.add_edge(\"calculate\", END)\napp = builder.compile()\nprint(app.invoke({\"unit_price\": 50, \"quantity\": 3}))\n# Expected: {'unit_price': 50, 'quantity': 3, 'total': 150}\n",
+      "expected": "{'unit_price': 50, 'quantity': 3, 'total': 150}",
+      "types": "state dict -> updated state dict",
+      "params": "Nodes return partial updates. compile() produces the runnable app.",
+      "interview": "START injects input. END stops scheduling. Edges are control flow; data lives in state.",
+      "mistake": "Calling invoke on the builder before compile().",
+      "keywords": [
+        "StateGraph",
+        "START",
+        "END",
+        "compile",
+        "TypedDict"
+      ],
+      "lesson": "/langgraph/foundations#ch-30",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "langgraph-routing-reducers",
+      "category": "langgraph",
+      "title": "Conditional edges, reducers, messages and parallel updates",
+      "when": "Route, accumulate lists, or keep chat history.",
+      "setup": "langgraph.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langgraph\n\nimport operator\nfrom typing import Annotated, Literal, TypedDict\nfrom langgraph.graph import END, START, StateGraph\nfrom langgraph.graph.message import add_messages\nfrom langchain_core.messages import HumanMessage\n\nclass RouteState(TypedDict):\n    text: str\n    route: Literal[\"short\", \"long\"]\n    notes: Annotated[list[str], operator.add]\n\ndef choose(state: RouteState) -> dict:\n    route = \"short\" if len(state[\"text\"]) < 12 else \"long\"\n    return {\"route\": route, \"notes\": [route]}\n\nbuilder = StateGraph(RouteState)\nbuilder.add_node(\"choose\", choose)\nbuilder.add_edge(START, \"choose\")\nbuilder.add_edge(\"choose\", END)\nprint(builder.compile().invoke({\"text\": \"E403\", \"notes\": []}))\nprint(add_messages([], [HumanMessage(\"hi\")])[-1].content)\n",
+      "expected": "route short with notes ['short'], then message content hi.",
+      "types": "reducer(old, new) -> combined value",
+      "params": "operator.add concatenates lists. add_messages merges chat messages.",
+      "interview": "Without a reducer, a parallel update to the same key is a conflict.",
+      "mistake": "Returning the whole state from every node when a partial update is enough.",
+      "keywords": [
+        "conditional edges",
+        "reducer",
+        "add_messages",
+        "operator.add"
+      ],
+      "lesson": "/langgraph/workflows",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "langgraph-send-command",
+      "category": "langgraph",
+      "title": "Send, Command, checkpoints, interrupt and SQLite persistence",
+      "when": "Fan out workers, jump with state updates, or resume a thread.",
+      "setup": "langgraph. SQLite persistence uses langgraph-checkpoint-sqlite in the LangGraph labs.",
+      "classification": "Standalone — Offline",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langgraph\n\nimport operator\nfrom typing import Annotated, TypedDict\nfrom langgraph.checkpoint.memory import InMemorySaver\nfrom langgraph.graph import END, START, StateGraph\nfrom langgraph.types import Command, Send, interrupt\n\nclass FanState(TypedDict):\n    items: list[str]\n    notes: Annotated[list[str], operator.add]\n\ndef fanout(state: FanState):\n    return [Send(\"worker\", {\"item\": item}) for item in state[\"items\"]]\n\ndef worker(payload: dict):\n    return {\"notes\": [payload[\"item\"].upper()]}\n\nbuilder = StateGraph(FanState)\nbuilder.add_node(\"worker\", worker)\nbuilder.add_conditional_edges(START, fanout, [\"worker\"])\nbuilder.add_edge(\"worker\", END)\napp = builder.compile(checkpointer=InMemorySaver())\nconfig = {\"configurable\": {\"thread_id\": \"demo\"}}\nprint(sorted(app.invoke({\"items\": [\"e403\", \"hr-26\"], \"notes\": []}, config)[\"notes\"]))\n\nclass JumpState(TypedDict):\n    step: str\n\ndef decide(state: JumpState):\n    return Command(goto=\"finish\", update={\"step\": \"approved\"})\n\ndef finish(state: JumpState):\n    return {\"step\": state[\"step\"] + \"-done\"}\n\njump = StateGraph(JumpState)\njump.add_node(\"decide\", decide)\njump.add_node(\"finish\", finish)\njump.add_edge(START, \"decide\")\njump.add_edge(\"finish\", END)\nprint(jump.compile().invoke({\"step\": \"start\"}))\n\nclass ApprovalState(TypedDict):\n    draft: str\n    outcome: str\n\ndef review(state: ApprovalState):\n    choice = interrupt({\"question\": \"Approve?\", \"draft\": state[\"draft\"]})\n    return {\"outcome\": \"approved\" if choice == \"approve\" else \"rejected\"}\n\napproval = StateGraph(ApprovalState)\napproval.add_node(\"review\", review)\napproval.add_edge(START, \"review\")\napproval.add_edge(\"review\", END)\napprover = approval.compile(checkpointer=InMemorySaver())\ncfg = {\"configurable\": {\"thread_id\": \"approve-1\"}}\npaused = approver.invoke({\"draft\": \"leave-3\", \"outcome\": \"\"}, cfg)\nprint(\"paused\", \"__interrupt__\" in paused)\nprint(approver.invoke(Command(resume=\"approve\"), cfg)[\"outcome\"])\n# SqliteSaver.from_conn_string(\"checkpoints.sqlite\") persists the same thread_id contract.\n",
+      "expected": "['E403', 'HR-26'], {'step': 'approved-done'}, paused True, then approved",
+      "types": "Depends on the API. Checkpoints are keyed by thread_id.",
+      "params": "Never reuse one thread_id for two users.",
+      "interview": "Persistence is what makes interrupt/resume and time travel possible.",
+      "mistake": "Approving a tool call in the prompt without an actual interrupt boundary.",
+      "keywords": [
+        "Send",
+        "Command",
+        "interrupt",
+        "checkpointer",
+        "thread_id",
+        "SqliteSaver"
+      ],
+      "lesson": "/langgraph/persistence",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "langgraph-patterns",
+      "category": "langgraph",
+      "title": "Sequential, parallel, iterative, evaluator-optimizer, subgraphs and bounded agents",
+      "when": "Pick a workflow shape before writing nodes.",
+      "setup": "langgraph. Deterministic nodes need no API key.",
+      "classification": "Standalone — Offline",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langgraph\n\nfrom typing import Literal, TypedDict\nfrom langgraph.graph import END, START, StateGraph\n\nclass LoopState(TypedDict):\n    n: int\n    score: int\n    route: Literal[\"again\", \"stop\"]\n\ndef generate(state: LoopState):\n    return {\"n\": state[\"n\"] + 1, \"score\": state[\"score\"] + 2}\n\ndef evaluate(state: LoopState):\n    return {\"route\": \"stop\" if state[\"score\"] >= 4 or state[\"n\"] >= 3 else \"again\"}\n\nbuilder = StateGraph(LoopState)\nbuilder.add_node(\"generate\", generate)\nbuilder.add_node(\"evaluate\", evaluate)\nbuilder.add_edge(START, \"generate\")\nbuilder.add_edge(\"generate\", \"evaluate\")\nbuilder.add_conditional_edges(\"evaluate\", lambda state: state[\"route\"], {\"again\": \"generate\", \"stop\": END})\nprint(builder.compile().invoke({\"n\": 0, \"score\": 0, \"route\": \"again\"}))\n# Sequential: A -> B -> C\n# Parallel: START fans out, a reducer joins\n# Subgraph: compile a child graph and add it as a node\n# Bounded agent: tool loop with max steps and an allowlist\n",
+      "expected": "{'n': 2, 'score': 4, 'route': 'stop'}",
+      "types": "graph invoke input -> final state",
+      "params": "Always bound cycles.",
+      "interview": "A loop without a stop condition is the usual agent failure.",
+      "mistake": "Using an unbounded while-tool loop.",
+      "keywords": [
+        "workflow",
+        "evaluator-optimizer",
+        "subgraph",
+        "bounded agent"
+      ],
+      "lesson": "/langgraph/workflows",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "tools-schema",
+      "category": "agents",
+      "title": "@tool, schemas, invocation and tool calls",
+      "when": "Expose a safe Python function to a model.",
+      "setup": "langchain-core.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-core pydantic\n\nfrom langchain_core.tools import tool\n\n@tool\ndef multiply(a: int, b: int) -> int:\n    \"\"\"Multiply two integers.\"\"\"\n    return a * b\n\nprint(multiply.name)\nprint(multiply.invoke({\"a\": 6, \"b\": 7}))\n# Expected: multiply\n# 42\n",
+      "expected": "multiply then 42",
+      "types": "tool.invoke(dict) -> return value; model.bind_tools -> AIMessage with tool_calls",
+      "params": "The docstring becomes the tool description. Type hints become the schema.",
+      "interview": "The model proposes a tool call. Your runtime decides whether to execute it.",
+      "mistake": "Executing every proposed tool call without an allowlist.",
+      "keywords": [
+        "@tool",
+        "tool_calls",
+        "ToolMessage",
+        "bind_tools"
+      ],
+      "lesson": "/tools",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "tool-loop",
+      "category": "agents",
+      "title": "Processing tool results and trusted execution",
+      "when": "Turn a model-proposed call into a ToolMessage.",
+      "setup": "langchain-core.",
+      "code": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-core\n\nfrom langchain_core.messages import AIMessage, ToolMessage\nfrom langchain_core.tools import tool\n\n@tool\ndef multiply(a: int, b: int) -> int:\n    \"\"\"Multiply two integers.\"\"\"\n    return a * b\n\nproposal = AIMessage(content=\"\", tool_calls=[{\"name\": \"multiply\", \"args\": {\"a\": 6, \"b\": 7}, \"id\": \"call-1\"}])\nallowed = {\"multiply\": multiply}\ncall = proposal.tool_calls[0]\nresult = allowed[call[\"name\"]].invoke(call[\"args\"])\nmessage = ToolMessage(content=str(result), tool_call_id=call[\"id\"])\nprint(message.content)\n# Expected: 42\n",
+      "expected": "42",
+      "types": "AIMessage.tool_calls -> ToolMessage",
+      "params": "Match tool_call_id so the model can read the result.",
+      "interview": "Distinguish proposal from execution. Log both.",
+      "mistake": "Trusting a tool name that is not on the allowlist.",
+      "keywords": [
+        "ToolMessage",
+        "allowlist",
+        "trusted execution"
+      ],
+      "lesson": "/tool-calling",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "agent-patterns",
+      "category": "agents",
+      "title": "Modern agents, approval, allowlists, multi-agent, MCP mocks, retry and stop",
+      "when": "Build a bounded tool-using assistant.",
+      "setup": "Mock tools only. No real-world side effects.",
+      "classification": "Standalone — Offline",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nclass MockMCPServer:\n    def list_tools(self):\n        return [\"lookup_policy\"]\n\n    def call(self, name, args):\n        if name != \"lookup_policy\":\n            raise PermissionError(\"tool not allowlisted\")\n        return {\"text\": \"India leave is 20 days.\", \"id\": \"hr-26\"}\n\nserver = MockMCPServer()\nprint(server.list_tools())\n\ndef run_agent(question, approved=False, max_steps=2):\n    trace = []\n    for step in range(max_steps):\n        proposal = {\"name\": \"lookup_policy\", \"args\": {\"q\": question}}\n        trace.append((\"propose\", proposal[\"name\"]))\n        if not approved:\n            trace.append((\"interrupt\", \"human approval required\"))\n            return trace\n        result = server.call(proposal[\"name\"], proposal[\"args\"])\n        trace.append((\"observe\", result[\"id\"]))\n        return trace\n    trace.append((\"stop\", \"max_steps\"))\n    return trace\n\nprint(run_agent(\"leave\"))\nprint(run_agent(\"leave\", approved=True))\n# Retry only idempotent reads. Stop on max steps or repeated identical calls.\n",
+      "expected": "Allowlisted tool list, then an approval interrupt, then a successful hr-26 observation.",
+      "types": "agent state includes messages and tool results",
+      "params": "max steps, allowlist, timeout.",
+      "interview": "A safe agent is a bounded loop with trusted execution.",
+      "mistake": "Giving the model a shell tool in an interview demo.",
+      "keywords": [
+        "agent",
+        "approval",
+        "MCP",
+        "allowlist",
+        "termination"
+      ],
+      "lesson": "/agents",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "memory-threads",
+      "category": "memory",
+      "title": "In-memory and persistent conversation state",
+      "when": "Keep follow-up questions attached to one thread.",
+      "setup": "Python dict for the teaching version. LangGraph checkpointers for persistence.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nthreads = {}\n\ndef append(thread_id, role, text):\n    threads.setdefault(thread_id, []).append({\"role\": role, \"text\": text})\n\nappend(\"user-a\", \"user\", \"What is E403?\")\nappend(\"user-b\", \"user\", \"Leave policy?\")\nprint(threads[\"user-a\"][0][\"text\"], len(threads[\"user-b\"]))\n# Expected: What is E403? 1\n",
+      "expected": "What is E403? 1",
+      "types": "thread_id -> list[messages]",
+      "params": "Isolate threads. Never key memory only by a display name.",
+      "interview": "Thread isolation is a security property, not just a UX feature.",
+      "mistake": "Using one global chat history for every user.",
+      "keywords": [
+        "memory",
+        "thread_id",
+        "conversation"
+      ],
+      "lesson": "/langgraph/persistence#ch-39",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "trim-summarize-cache",
+      "category": "memory",
+      "title": "Trimming, summarization, long-term memory, cache, retry, timeout, idempotency",
+      "when": "Keep context bounded and production calls safe.",
+      "setup": "Offline teaching helpers.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef trim(messages, max_messages=4):\n    return messages[-max_messages:]\n\nhistory = [f\"m{i}\" for i in range(6)]\nprint(trim(history))\ncache = {}\ndef cached_lookup(key, loader):\n    if key not in cache:\n        cache[key] = loader()\n    return cache[key]\nprint(cached_lookup(\"hr-26\", lambda: \"20 days\"))\n# Retries belong on transient read failures. Timeouts belong on every network call.\n# Idempotency keys stop a retried write from applying twice.\n",
+      "expected": "Last 4 messages, then cached handbook value.",
+      "types": "list -> trimmed list; cache key -> value",
+      "params": "Summarize older turns instead of dropping required constraints.",
+      "interview": "Name what you trim, what you summarize, and what you persist.",
+      "mistake": "Retrying a non-idempotent payment or email send.",
+      "keywords": [
+        "trim",
+        "summarize",
+        "cache",
+        "retry",
+        "timeout",
+        "idempotency"
+      ],
+      "lesson": "/langsmith/memory",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "fastapi-logging-tests",
+      "category": "memory",
+      "title": "Structured logging, FastAPI serving, streaming, rate limits and tests",
+      "when": "Expose a handbook endpoint without leaking secrets.",
+      "setup": "fastapi and uvicorn for a live server. The snippet shows the handler shape.",
+      "classification": "Illustrative Excerpt",
+      "code": "# Classification: Illustrative Excerpt\n# Install:\n# python -m pip install fastapi uvicorn\n#\n# Log event names and IDs, never raw secrets or private documents.\n# POST /answer with a synthetic question; return {answer, citations}.\n# Stream tokens with Server-Sent Events if the UI needs them.\n# Rate-limit by authenticated user. Test retrieve() offline with fixtures.\nprint(\"serving checklist\")\n",
+      "expected": "A production answer API returns citations and hides internals.",
+      "types": "HTTP JSON in -> JSON out",
+      "params": "Timeouts, auth, request IDs.",
+      "interview": "Serving is not just model.invoke in a route.",
+      "mistake": "Returning stack traces or retrieved private text to the client.",
+      "keywords": [
+        "FastAPI",
+        "logging",
+        "streaming",
+        "rate limit",
+        "pytest"
+      ],
+      "lesson": "/advanced-rag/production#ch-27",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "langsmith-setup",
+      "category": "langsmith",
+      "title": "LangSmith environment, tracing and @traceable",
+      "when": "Inspect a chain after it fails.",
+      "setup": "langsmith. Tracing uploads stay opt-in.",
+      "classification": "Standalone — API Required",
+      "code": "# Classification: Standalone — API Required\n# Install:\n# python -m pip install langsmith\n# Opt-in only:\n# LANGSMITH_TRACING=true\n# LANGSMITH_API_KEY=...\n# Default teaching mode keeps tracing off.\n\nimport os\nprint(os.getenv(\"LANGSMITH_TRACING\", \"false\"))\n# from langsmith import traceable\n# @traceable(name=\"retrieve\", tags=[\"handbook\"], metadata={\"stage\": \"retrieval\"})\n# def retrieve(question: str) -> list[str]:\n#     return [\"hr-26\"]\n",
+      "expected": "false unless you explicitly enable tracing.",
+      "types": "decorator wraps a function and records a run when enabled",
+      "params": "tags and metadata must be sanitized.",
+      "interview": "A trace is a tree of runs: parent chain, child retriever, child model.",
+      "mistake": "Uploading private prompts or credentials into a shared workspace.",
+      "keywords": [
+        "LangSmith",
+        "traceable",
+        "tags",
+        "metadata"
+      ],
+      "lesson": "/langsmith/foundations",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "langsmith-eval-feedback",
+      "category": "langsmith",
+      "title": "Datasets, experiments, feedback, custom evaluators and monitoring",
+      "when": "Turn traces into a regression set.",
+      "setup": "Offline stand-in. LangSmith network calls stay opt-in.",
+      "classification": "Standalone — Offline",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndataset = [\n    {\"id\": \"q1\", \"question\": \"India leave 2026?\", \"gold\": \"hr-26\"},\n    {\"id\": \"q2\", \"question\": \"E403?\", \"gold\": \"eng-e403\"},\n]\n\ndef target(question):\n    return \"hr-26\" if \"leave\" in question.lower() else \"eng-e403\"\n\ndef exact_match(example, output):\n    return {\"key\": \"exact_match\", \"score\": int(output == example[\"gold\"])}\n\nresults = []\nfor example in dataset:\n    output = target(example[\"question\"])\n    results.append({\"id\": example[\"id\"], \"output\": output, \"eval\": exact_match(example, output)})\nprint(results)\nprint(\"accuracy\", sum(row[\"eval\"][\"score\"] for row in results) / len(results))\n# Record latency and token counts separately. Sanitize online monitoring payloads.\n# Do not upload private traces or credentials.\n",
+      "expected": "Two scored rows and accuracy 1.0 on this tiny synthetic set.",
+      "types": "example -> run -> evaluator score",
+      "params": "Keep dataset versions immutable.",
+      "interview": "Evaluation without a frozen dataset is just a demo.",
+      "mistake": "Editing gold labels after seeing model outputs.",
+      "keywords": [
+        "dataset",
+        "experiment",
+        "feedback",
+        "evaluator",
+        "TTFT"
+      ],
+      "lesson": "/langsmith/evaluation",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "classification-metrics",
+      "category": "evals",
+      "title": "Accuracy, precision, recall and F1",
+      "when": "Grade labels such as route choice or abstain/answer.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    tp = sum(t == positive and p == positive for t, p in zip(y_true, y_pred))\n    fp = sum(t != positive and p == positive for t, p in zip(y_true, y_pred))\n    fn = sum(t == positive and p != positive for t, p in zip(y_true, y_pred))\n    tn = sum(t != positive and p != positive for t, p in zip(y_true, y_pred))\n    precision = tp / (tp + fp) if tp + fp else 0.0\n    recall = tp / (tp + fn) if tp + fn else 0.0\n    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0\n    accuracy = (tp + tn) / len(y_true)\n    return {\"accuracy\": accuracy, \"precision\": precision, \"recall\": recall, \"f1\": f1}\n\nprint(classification_metrics([1, 0, 1, 1], [1, 0, 0, 1]))\n# Higher is better for all four values.\n",
+      "expected": "accuracy 0.75, precision 1.0, recall 2/3, F1 0.8",
+      "types": "lists of labels -> metric dict",
+      "params": "Choose the positive class explicitly.",
+      "interview": "Accuracy can hide a rare-class failure. Report precision and recall too.",
+      "mistake": "Using accuracy alone on an imbalanced safety set.",
+      "keywords": [
+        "accuracy",
+        "precision",
+        "recall",
+        "F1"
+      ],
+      "lesson": "/llm-evals",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "retrieval-metrics",
+      "category": "evals",
+      "title": "Hit@k, Precision@k, Recall@k, MRR, MAP and nDCG",
+      "when": "Grade ranked retrieval before judging the answer.",
+      "setup": "Python 3.11+. Local course helpers live in examples/llm-evals.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nfrom math import log2\n\ndef rank_metrics(gold, ranked, k):\n    gold = set(gold)\n    ranked = list(dict.fromkeys(ranked))[:k]\n    hits = 0\n    rr = 0.0\n    ap = 0.0\n    for rank, doc_id in enumerate(ranked, start=1):\n        if doc_id in gold:\n            hits += 1\n            rr = rr or 1 / rank\n            ap += hits / rank\n    return {\n        \"hit\": int(hits > 0),\n        \"precision\": hits / k,\n        \"recall\": hits / len(gold),\n        \"mrr\": rr,\n        \"map\": ap / min(len(gold), k),\n    }\n\ndef ndcg(ranked_grades, all_gold_grades, k):\n    def dcg(grades):\n        return sum((2**grade - 1) / log2(i + 2) for i, grade in enumerate(grades[:k]))\n    ideal = dcg(sorted(all_gold_grades, reverse=True))\n    return None if ideal == 0 else dcg(ranked_grades) / ideal\n\nprint(rank_metrics({\"A\", \"C\"}, [\"B\", \"A\", \"D\", \"E\", \"C\"], 3))\nprint(round(ndcg([0, 2, 1], [2, 1, 0], 3), 3))\n# Higher is better. Hit is 0/1. Precision@k uses denominator k.\n",
+      "expected": "hit 1, precision 1/3, recall 0.5, mrr 0.5, map 0.25; nDCG 0.659",
+      "types": "gold set + ranked IDs + k -> metric dict",
+      "params": "Deduplicate ranked IDs before scoring.",
+      "interview": "Say the denominator. Precision@k and Recall@k answer different questions.",
+      "mistake": "Computing precision with denominator = returned hits only, without saying so.",
+      "keywords": [
+        "Hit@k",
+        "Precision@k",
+        "Recall@k",
+        "MRR",
+        "MAP",
+        "nDCG"
+      ],
+      "related": [
+        "local-eval-lab"
+      ],
+      "lesson": "/llm-evals",
+      "classification": "Standalone — Offline",
+      "language": "python"
+    },
+    {
+      "id": "local-eval-lab",
+      "category": "evals",
+      "title": "Local course.retrieval_metrics lab",
+      "when": "Run the repository's tested metric helpers.",
+      "setup": "examples/llm-evals. course is a local package, not PyPI.",
+      "classification": "Local Project Example",
+      "code": "# Classification: Local Project Example\n# Setup:\n# cd examples/llm-evals\n# python -m pip install -r requirements-core.txt\n# python -c \"from course.retrieval_metrics import rank_metrics; print(rank_metrics({'A','C'}, ['B','A','D'], 3))\"\n#\n# The course package lives at examples/llm-evals/course. It is not a PyPI distribution.\n\nfrom course.retrieval_metrics import rank_metrics\nprint(rank_metrics({\"A\", \"C\"}, [\"B\", \"A\", \"D\"], 3))\n",
+      "expected": "The same rank metric dict as the pure-Python version, using the lab conventions.",
+      "types": "see course.retrieval_metrics.rank_metrics",
+      "params": "Run from examples/llm-evals so the local package resolves.",
+      "interview": "If you import course, say it is the local lab package.",
+      "mistake": "pip install course",
+      "keywords": [
+        "course.retrieval_metrics",
+        "local project",
+        "llm-evals"
+      ],
+      "lesson": "/llm-evals",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "rag-triad-judge",
+      "category": "evals",
+      "title": "Faithfulness, contextual metrics, RAG Triad, judges and G-Eval",
+      "when": "Grade whether the answer is supported by retrieved context.",
+      "setup": "Pure-Python claim overlap is a teaching proxy. DeepEval/Ragas are optional.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef faithfulness(answer_claims, context_claims):\n    if not answer_claims:\n        return 1.0\n    supported = sum(claim in context_claims for claim in answer_claims)\n    return supported / len(answer_claims)\n\nprint(faithfulness([\"20 days\", \"contractors differ\"], [\"20 days\", \"contractors differ\", \"receipt\"]))\n# Higher is better. RAG Triad teaching view: context relevance, faithfulness, answer relevance.\n# LLM-as-a-judge and G-Eval need a rubric, calibration cases, and usually a model.\n# DeepEval and Ragas adapters in this repo are opt-in.\n",
+      "expected": "1.0 for fully supported claims.",
+      "types": "claim lists -> float in [0, 1]",
+      "params": "A teaching overlap score is not semantic entailment.",
+      "interview": "Faithfulness asks whether the answer is supported. Relevance asks whether the answer addresses the question.",
+      "mistake": "Treating a fluent answer as faithful.",
+      "keywords": [
+        "faithfulness",
+        "contextual precision",
+        "contextual recall",
+        "G-Eval",
+        "DeepEval",
+        "Ragas",
+        "RAG Triad"
+      ],
+      "lesson": "/llm-evals",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "safety-latency-cost-gates",
+      "category": "evals",
+      "title": "Safety, citations, latency, TTFT, cost, regression and release gates",
+      "when": "Decide whether a candidate version may ship.",
+      "setup": "Offline teaching gate.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef release_gate(baseline, candidate, max_latency_ms=800):\n    if candidate[\"acl_failures\"] > 0:\n        return \"BLOCK\"\n    if candidate[\"recall\"] + 1e-9 < baseline[\"recall\"]:\n        return \"BLOCK\"\n    if candidate[\"latency_ms\"] > max_latency_ms:\n        return \"REVIEW\"\n    return \"PROMOTE\"\n\nprint(release_gate({\"recall\": 0.8}, {\"recall\": 0.82, \"acl_failures\": 0, \"latency_ms\": 120}))\n# TTFT is time to first token. Lower latency and cost are better. Higher recall is better.\n# Agent trajectory evals check tool order, allowlists and stop conditions.\n",
+      "expected": "PROMOTE",
+      "types": "metric dicts -> BLOCK | REVIEW | PROMOTE",
+      "params": "Safety failures outrank quality gains.",
+      "interview": "A release gate is a decision rule, not a single average score.",
+      "mistake": "Promoting a version that improved BLEU and leaked a restricted document.",
+      "keywords": [
+        "release gate",
+        "TTFT",
+        "latency",
+        "cost",
+        "citation",
+        "trajectory"
+      ],
+      "lesson": "/llm-evals",
+      "classification": "Standalone — Offline",
+      "related": [],
+      "language": "python"
+    },
+    {
+      "id": "hyde-offline",
+      "category": "retrieval",
+      "title": "HyDE with an offline hypothetical passage",
+      "when": "A short query needs a richer retrieval probe.",
+      "setup": "Python 3.11+. No external packages.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndocs = {\n    \"eng-token\": \"Scoped tokens expire after 60 minutes.\",\n    \"hr-26\": \"India employees receive 20 leave days in 2026.\",\n}\n\ndef retrieve(text):\n    tokens = set(text.lower().replace(\".\", \"\").split())\n    scored = []\n    for doc_id, passage in docs.items():\n        score = len(tokens & set(passage.lower().replace(\".\", \"\").split()))\n        scored.append((score, doc_id))\n    scored.sort(key=lambda item: (-item[0], item[1]))\n    return [doc_id for score, doc_id in scored if score]\n\nquestion = \"Why do short-lived credentials help?\"\nhypothesis = \"Scoped tokens expire after 60 minutes.\"\nhits = retrieve(hypothesis)\nprint({\"hypothesis\": hypothesis, \"hits\": hits, \"answer_from\": docs[hits[0]]})\n# Cite the real document. Never present the hypothesis as evidence.\n",
+      "expected": "hits ['eng-token'] and an answer taken from the real handbook sentence.",
+      "types": "question -> hypothesis -> real document IDs",
+      "params": "Keep the hypothesis out of the citation list.",
+      "interview": "HyDE embeds a fake passage to search, then answers from retrieved real documents.",
+      "mistake": "Returning the hypothetical passage to the user as if it were retrieved evidence.",
+      "keywords": [
+        "HyDE",
+        "hypothetical",
+        "query expansion"
+      ],
+      "related": [
+        "rerank-multiquery-hyde"
+      ],
+      "lesson": "/advanced-rag/query#ch-14",
+      "classification": "Standalone — Offline",
+      "language": "python"
+    },
+    {
+      "id": "sql-rag-readonly",
+      "category": "rag",
+      "title": "Read-only SQL RAG",
+      "when": "The interviewer asks for structured-data question answering.",
+      "setup": "Python sqlite3. Keep queries parameterized and allowlisted.",
+      "code": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\nimport sqlite3\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE trips(dept TEXT, amount INTEGER, approved INTEGER)\")\ndb.executemany(\n    \"INSERT INTO trips VALUES (?, ?, ?)\",\n    [(\"engineering\", 1200, 1), (\"engineering\", 800, 0), (\"hr\", 600, 1)],\n)\nALLOWED = {\"engineering\", \"hr\", \"finance\"}\n\ndef approved_total(dept):\n    if dept not in ALLOWED:\n        raise ValueError(\"Unknown department\")\n    value = db.execute(\n        \"SELECT COALESCE(SUM(amount), 0) FROM trips WHERE dept=? AND approved=1\",\n        (dept,),\n    ).fetchone()[0]\n    return {\"department\": dept, \"approved_total_inr\": value, \"source\": \"trips rollup\"}\n\nprint(approved_total(\"engineering\"))\nprint(approved_total(\"finance\"))\n",
+      "expected": "engineering 1200, then finance 0.",
+      "types": "department str -> metric dict",
+      "params": "Allowlist the metric. Bind values. Never execute arbitrary generated SQL.",
+      "interview": "The clean approach is a named read-only function, not a free-form SQL agent.",
+      "mistake": "Interpolating the user string into SQL.",
+      "keywords": [
+        "SQL RAG",
+        "sqlite",
+        "allowlist",
+        "read-only"
+      ],
+      "related": [
+        "rag-variants"
+      ],
+      "lesson": "/advanced-rag/beyond-text#ch-23",
+      "classification": "Standalone — Offline",
+      "language": "python"
+    }
+  ],
+  "challenges": [
+    {
+      "id": "challenge-cosine",
+      "title": "Implement cosine similarity without a library",
+      "prompt": "Write cosine(a, b) for two equal-length numeric lists. Return 0.0 if either vector has zero norm.",
+      "io": "cosine([1, 0], [1, 0]) -> 1.0; cosine([1, 0], [0, 1]) -> 0.0",
+      "hint": "Dot product divided by the product of L2 norms.",
+      "solution": "# Install: No external packages required.\nfrom math import sqrt\n\ndef cosine(a, b):\n    dot = sum(x * y for x, y in zip(a, b))\n    na = sqrt(sum(x * x for x in a))\n    nb = sqrt(sum(y * y for y in b))\n    if na == 0 or nb == 0:\n        return 0.0\n    return dot / (na * nb)\n\nprint(cosine([1, 0], [1, 0]), cosine([1, 0], [0, 1]))\n# Expected: 1.0 0.0\n",
+      "explanation": "Cosine ignores magnitude after normalization. Zero vectors need a defined fallback.",
+      "complexity": "O(n) time, O(1) extra space.",
+      "mistakes": "Forgetting the zero-norm guard; using zip without checking lengths.",
+      "followups": "How does this change for batches of embeddings? When would you use cosine distance instead?",
+      "related": [
+        "numpy-similarity"
+      ],
+      "lesson": "/advanced-rag/fundamentals#ch-2"
+    },
+    {
+      "id": "challenge-semantic-chunk",
+      "title": "Build semantic chunking",
+      "prompt": "Group neighbouring sentences when cosine distance exceeds a threshold. Use the provided synthetic vectors.",
+      "io": "Three sentences with vectors [3,4], [4,3], [0,1] and threshold 0.35 should split before the last sentence.",
+      "hint": "Normalize, compare adjacent pairs, start a new group on a large distance.",
+      "solution": "# Install:\n# python -m pip install numpy\nimport numpy as np\n\nsentences = [\"leave policy\", \"contractor terms\", \"token expiry\"]\nvec = np.array([[3, 4], [4, 3], [0, 1]], dtype=float)\nvec /= np.maximum(np.linalg.norm(vec, axis=1, keepdims=True), 1e-12)\ngroups = [[sentences[0]]]\nfor i in range(1, len(sentences)):\n    if 1 - float(vec[i - 1] @ vec[i]) > 0.35:\n        groups.append([])\n    groups[-1].append(sentences[i])\nprint([\" \".join(group) for group in groups])\n",
+      "explanation": "The first two teaching vectors are close; the third is not.",
+      "complexity": "O(n d) for n sentences of dimension d.",
+      "mistakes": "Comparing unnormalized vectors; using a global rather than adjacent threshold without saying so.",
+      "followups": "How would a real embedding model change the threshold?",
+      "related": [
+        "semantic-window-parent-chunking"
+      ],
+      "lesson": "/advanced-rag/indexing#ch-3"
+    },
+    {
+      "id": "challenge-topk",
+      "title": "Return the top-k relevant documents",
+      "prompt": "Given scored (doc_id, score) pairs, return the top k IDs with a deterministic tie-break.",
+      "io": "[('b', 0.5), ('a', 0.5), ('c', 0.9)], k=2 -> ['c', 'a']",
+      "hint": "Sort by score descending, then ID ascending.",
+      "solution": "# Install: No external packages required.\ndef top_k(scored, k):\n    ranked = sorted(scored, key=lambda item: (-item[1], item[0]))\n    return [doc_id for doc_id, _ in ranked[:k]]\n\nprint(top_k([(\"b\", 0.5), (\"a\", 0.5), (\"c\", 0.9)], 2))\n# Expected: ['c', 'a']\n",
+      "explanation": "The tie-break makes the result testable.",
+      "complexity": "O(n log n) with a full sort; a heap can do O(n log k).",
+      "mistakes": "Unstable ties; returning scores when the interviewer asked for IDs.",
+      "followups": "How would you keep documents and scores together?",
+      "related": [
+        "python-sort-lambda"
+      ],
+      "lesson": "/retrievers"
+    },
+    {
+      "id": "challenge-bm25",
+      "title": "Implement BM25 scoring",
+      "prompt": "Score one query against a tiny tokenized corpus with a simplified BM25 or a library BM25Okapi.",
+      "io": "Query e403 should rank the E403 sentence first.",
+      "hint": "Use the same tokenizer at index and query time.",
+      "solution": "# Install:\n# python -m pip install rank-bm25\nimport re\nfrom rank_bm25 import BM25Okapi\n\ndocs = [\"e403 permission failure\", \"india leave 2026\"]\ntok = lambda text: re.findall(r\"[a-z0-9]+\", text.lower())\nbm25 = BM25Okapi([tok(doc) for doc in docs])\nscores = bm25.get_scores(tok(\"e403\"))\nprint(docs[max(range(len(scores)), key=lambda i: scores[i])])\n",
+      "explanation": "The rare token e403 dominates the lexical score.",
+      "complexity": "Index build is linear in tokens; query scoring is linear in documents for this library path.",
+      "mistakes": "Different tokenization; ignoring document length.",
+      "followups": "Write the IDF formula and explain k1.",
+      "related": [
+        "bm25-sparse-retrieval"
+      ],
+      "lesson": "/advanced-rag/retrieval#ch-8"
+    },
+    {
+      "id": "challenge-rrf",
+      "title": "Implement Reciprocal Rank Fusion",
+      "prompt": "Fuse two ranked ID lists with k=60 and an alphabetical tie-break.",
+      "io": "[['A','B','C'], ['B','D','A']] -> ['B','A','D','C']",
+      "hint": "Add 1/(k+rank) and sort by score then ID.",
+      "solution": "# Install: No external packages required.\nfrom collections import defaultdict\n\ndef rrf(rankings, k=60):\n    scores = defaultdict(float)\n    for ranking in rankings:\n        for rank, doc_id in enumerate(dict.fromkeys(ranking), start=1):\n            scores[doc_id] += 1 / (k + rank)\n    return sorted(scores, key=lambda doc_id: (-scores[doc_id], doc_id))\n\nprint(rrf([[\"A\", \"B\", \"C\"], [\"B\", \"D\", \"A\"]]))\n# Expected: ['B', 'A', 'D', 'C']\n",
+      "explanation": "B wins because it is rank 2 and rank 1. A is rank 1 and rank 3.",
+      "complexity": "O(total ranked items + u log u) for u unique IDs.",
+      "mistakes": "Using 0-based ranks; adding raw scores.",
+      "followups": "How do weights change the formula?",
+      "related": [
+        "rrf-from-scratch"
+      ],
+      "lesson": "/advanced-rag/retrieval#ch-9"
+    },
+    {
+      "id": "challenge-merge-dedupe",
+      "title": "Merge and deduplicate retrieved documents",
+      "prompt": "Merge two hit lists, keep first-seen order, unique by ID.",
+      "io": "['hr-26','eng-e403'] + ['hr-26','hr-us'] -> ['hr-26','eng-e403','hr-us']",
+      "hint": "dict.fromkeys on the concatenated IDs.",
+      "solution": "# Install: No external packages required.\ndef merge_unique(*rankings):\n    return list(dict.fromkeys(doc_id for ranking in rankings for doc_id in ranking))\n\nprint(merge_unique([\"hr-26\", \"eng-e403\"], [\"hr-26\", \"hr-us\"]))\n",
+      "explanation": "First-seen order preserves the stronger list if you concatenate it first.",
+      "complexity": "O(n)",
+      "mistakes": "Using a set; deduping after generation.",
+      "followups": "When is RRF better than union?",
+      "related": [
+        "python-dedupe"
+      ],
+      "lesson": "/advanced-rag/retrieval#ch-9"
+    },
+    {
+      "id": "challenge-minimal-rag",
+      "title": "Build a minimal RAG pipeline",
+      "prompt": "Retrieve, abstain if nothing matches, otherwise answer from the hit.",
+      "io": "Question about India leave 2026 should cite hr-26.",
+      "hint": "Keep retrieve and answer as separate functions.",
+      "solution": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndocs = [\n    {\"id\": \"hr-26\", \"text\": \"India employees receive 20 annual leave days in 2026.\"},\n    {\"id\": \"eng-e403\", \"text\": \"E403 means an access permission failure.\"},\n]\n\ndef retrieve(question, k=1):\n    scored = []\n    q = set(question.lower().split())\n    for doc in docs:\n        score = len(q & set(doc[\"text\"].lower().split()))\n        scored.append((score, doc[\"id\"], doc[\"text\"]))\n    scored.sort(key=lambda item: (-item[0], item[1]))\n    return [item for item in scored[:k] if item[0] > 0]\n\ndef answer(question):\n    hits = retrieve(question)\n    if not hits:\n        return \"I do not know from the handbook.\"\n    context = \" \".join(f\"[{doc_id}] {text}\" for _, doc_id, text in hits)\n    return f\"From {context}\"\n\nprint(answer(\"How many leave days in India 2026?\"))\n# Expected: a grounded sentence citing hr-26\n",
+      "explanation": "The interview version is small, inspectable and grounded.",
+      "complexity": "Linear scan is fine for a tiny corpus.",
+      "mistakes": "No abstention path; no source IDs.",
+      "followups": "Where would you add a reranker?",
+      "related": [
+        "minimal-rag"
+      ],
+      "lesson": "/rag"
+    },
+    {
+      "id": "challenge-metadata-retriever",
+      "title": "Implement a metadata-filtered retriever",
+      "prompt": "Return only documents whose year is 2026 and whose text matches the query tokens.",
+      "io": "Query leave with year 2026 should exclude hr-25.",
+      "hint": "Filter first, then score.",
+      "solution": "# Install: No external packages required.\ndocs = [\n    {\"id\": \"hr-26\", \"year\": 2026, \"text\": \"india leave 2026\"},\n    {\"id\": \"hr-25\", \"year\": 2025, \"text\": \"india leave 2025\"},\n]\n\ndef retrieve(query, year):\n    tokens = set(query.lower().split())\n    hits = [doc for doc in docs if doc[\"year\"] == year and tokens & set(doc[\"text\"].split())]\n    return [doc[\"id\"] for doc in hits]\n\nprint(retrieve(\"leave\", 2026))\n",
+      "explanation": "Authorization and version filters belong before ranking or at least before generation.",
+      "complexity": "O(n)",
+      "mistakes": "Filtering after the model has already seen private text.",
+      "followups": "How do you test that a restricted ID never appears?",
+      "related": [
+        "vector-ops"
+      ],
+      "lesson": "/advanced-rag/indexing#ch-6"
+    },
+    {
+      "id": "challenge-rerank",
+      "title": "Build a reranking pipeline",
+      "prompt": "Take first-stage hits and reorder them with a pairwise teaching score.",
+      "io": "The passage containing the exact error code should move to rank 1.",
+      "hint": "Score (query, passage) and sort.",
+      "solution": "# Install: No external packages required.\ncandidates = [\n    {\"id\": \"eng-token\", \"text\": \"tokens expire\"},\n    {\"id\": \"eng-e403\", \"text\": \"E403 permission failure\"},\n]\n\ndef rerank(query, docs):\n    def score(doc):\n        return sum(token in doc[\"text\"].lower() for token in query.lower().split())\n    return sorted(docs, key=lambda doc: (-score(doc), doc[\"id\"]))\n\nprint([doc[\"id\"] for doc in rerank(\"E403\", candidates)])\n",
+      "explanation": "A reranker reorders candidates. It cannot recover a document that first-stage retrieval missed.",
+      "complexity": "O(c) scoring for c candidates, plus sort.",
+      "mistakes": "Reranking the whole corpus on every query without a candidate cap.",
+      "followups": "Why retrieve k=20 and rerank to n=4?",
+      "related": [
+        "rerank-multiquery-hyde"
+      ],
+      "lesson": "/advanced-rag/retrieval#ch-10"
+    },
+    {
+      "id": "challenge-conditional-graph",
+      "title": "Create a conditional LangGraph workflow",
+      "prompt": "Route short questions to a sparse node and longer questions to a dense node.",
+      "io": "Input 'E403' should take the short path.",
+      "hint": "Use add_conditional_edges or a node that writes a route key.",
+      "solution": "# Install:\n# python -m pip install langgraph\nfrom typing import TypedDict\nfrom langgraph.graph import END, START, StateGraph\n\nclass State(TypedDict):\n    question: str\n    route: str\n\ndef route(state: State) -> dict:\n    return {\"route\": \"sparse\" if len(state[\"question\"]) < 8 else \"dense\"}\n\nbuilder = StateGraph(State)\nbuilder.add_node(\"route\", route)\nbuilder.add_edge(START, \"route\")\nbuilder.add_edge(\"route\", END)\nprint(builder.compile().invoke({\"question\": \"E403\", \"route\": \"\"}))\n",
+      "explanation": "The route is state, so later nodes and tests can inspect it.",
+      "complexity": "O(1) for this teaching router.",
+      "mistakes": "Hiding the route in a local variable that never enters state.",
+      "followups": "How would you add a SQL path?",
+      "related": [
+        "langgraph-routing-reducers"
+      ],
+      "lesson": "/langgraph/workflows#ch-35"
+    },
+    {
+      "id": "challenge-reducer",
+      "title": "Implement a reducer",
+      "prompt": "Show that two updates to a list key concatenate when the reducer is operator.add.",
+      "io": "['a'] reduced with ['b'] -> ['a', 'b']",
+      "hint": "A reducer is just a function (old, new) -> combined.",
+      "solution": "# Install: No external packages required.\nimport operator\nprint(operator.add([\"a\"], [\"b\"]))\n# Expected: ['a', 'b']\n",
+      "explanation": "LangGraph uses the reducer when multiple writes hit the same key.",
+      "complexity": "O(n)",
+      "mistakes": "Expecting the second write to overwrite a reduced list.",
+      "followups": "When would you write a custom merge-by-id reducer?",
+      "related": [
+        "python-annotated-literal"
+      ],
+      "lesson": "/langgraph/foundations#ch-32"
+    },
+    {
+      "id": "challenge-tool-agent",
+      "title": "Build a tool-calling agent",
+      "prompt": "Execute an allowlisted multiply tool from a proposed tool call and return a ToolMessage.",
+      "io": "6 * 7 -> 42",
+      "hint": "Do not execute unknown tool names.",
+      "solution": "# Classification: Standalone — Offline\n# Install:\n# python -m pip install langchain-core\n\nfrom langchain_core.messages import AIMessage, ToolMessage\nfrom langchain_core.tools import tool\n\n@tool\ndef multiply(a: int, b: int) -> int:\n    \"\"\"Multiply two integers.\"\"\"\n    return a * b\n\nproposal = AIMessage(content=\"\", tool_calls=[{\"name\": \"multiply\", \"args\": {\"a\": 6, \"b\": 7}, \"id\": \"call-1\"}])\nallowed = {\"multiply\": multiply}\ncall = proposal.tool_calls[0]\nresult = allowed[call[\"name\"]].invoke(call[\"args\"])\nmessage = ToolMessage(content=str(result), tool_call_id=call[\"id\"])\nprint(message.content)\n# Expected: 42\n",
+      "explanation": "The model proposes; the runtime checks the allowlist and executes.",
+      "complexity": "O(1) for one call.",
+      "mistakes": "Executing arbitrary tool names.",
+      "followups": "Where do you add human approval?",
+      "related": [
+        "tool-loop"
+      ],
+      "lesson": "/tool-calling"
+    },
+    {
+      "id": "challenge-approval",
+      "title": "Add human approval",
+      "prompt": "Pause before a side-effecting action and continue only if the reviewer approves.",
+      "io": "approved=False -> blocked; approved=True -> executed",
+      "hint": "Keep the pending action in state.",
+      "solution": "# Install: No external packages required.\ndef run(action, approved):\n    if action == \"send_email\" and not approved:\n        return \"blocked pending approval\"\n    return f\"executed {action}\"\n\nprint(run(\"send_email\", False))\nprint(run(\"send_email\", True))\n",
+      "explanation": "Approval is a control-flow boundary, not a polite prompt sentence.",
+      "complexity": "O(1)",
+      "mistakes": "Asking the model to self-approve.",
+      "followups": "How does LangGraph interrupt/resume implement this?",
+      "related": [
+        "langgraph-send-command"
+      ],
+      "lesson": "/langgraph/persistence#ch-41"
+    },
+    {
+      "id": "challenge-metrics",
+      "title": "Write retrieval evaluation metrics",
+      "prompt": "Implement hit, precision, recall and reciprocal rank at k=3.",
+      "io": "gold {A,C}, ranked [B,A,D] -> hit 1, precision 1/3, recall 1/2, rr 1/2",
+      "hint": "Use 1-based ranks and denominator k for precision.",
+      "solution": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef rank_metrics(gold, ranked, k):\n    gold = set(gold)\n    ranked = list(dict.fromkeys(ranked))[:k]\n    hits = 0\n    rr = 0.0\n    ap = 0.0\n    for rank, doc_id in enumerate(ranked, start=1):\n        if doc_id in gold:\n            hits += 1\n            rr = rr or 1 / rank\n            ap += hits / rank\n    return {\n        \"hit\": int(hits > 0),\n        \"precision\": hits / k,\n        \"recall\": hits / len(gold),\n        \"mrr\": rr,\n        \"map\": ap / min(len(gold), k),\n    }\n\nprint(rank_metrics({\"A\", \"C\"}, [\"B\", \"A\", \"D\", \"E\", \"C\"], 3))\n# Higher is better. Hit is 0/1. Precision@k uses denominator k.\n",
+      "explanation": "State the denominators. They change the number.",
+      "complexity": "O(k)",
+      "mistakes": "0-based ranks; empty gold without a separate policy.",
+      "followups": "How does nDCG use graded relevance?",
+      "related": [
+        "retrieval-metrics"
+      ],
+      "lesson": "/llm-evals"
+    },
+    {
+      "id": "challenge-harness",
+      "title": "Build an LLM evaluation harness",
+      "prompt": "Run a list of cases through a fake target and aggregate mean recall.",
+      "io": "Two cases with recalls 1 and 0 -> mean 0.5",
+      "hint": "Keep the target, metric and aggregator separate.",
+      "solution": "# Install: No external packages required.\ncases = [\n    {\"gold\": {\"hr-26\"}, \"ranked\": [\"hr-26\"]},\n    {\"gold\": {\"hr-26\"}, \"ranked\": [\"hr-us\"]},\n]\n\ndef recall(gold, ranked):\n    return len(gold & set(ranked)) / len(gold)\n\nscores = [recall(case[\"gold\"], case[\"ranked\"]) for case in cases]\nprint(sum(scores) / len(scores))\n# Expected: 0.5\n",
+      "explanation": "A harness is cases + target + metrics + aggregation.",
+      "complexity": "O(number of cases)",
+      "mistakes": "Changing gold labels after seeing outputs.",
+      "followups": "How do you freeze a dataset version?",
+      "related": [
+        "classification-metrics"
+      ],
+      "lesson": "/llm-evals"
+    },
+    {
+      "id": "challenge-gate",
+      "title": "Implement a regression release gate",
+      "prompt": "Block on ACL failures or a recall drop; otherwise promote.",
+      "io": "ACL failure -> BLOCK even if recall improved",
+      "hint": "Order the checks. Safety first.",
+      "solution": "# Classification: Standalone — Offline\n# Install: No external packages required.\n\ndef release_gate(baseline, candidate, max_latency_ms=800):\n    if candidate[\"acl_failures\"] > 0:\n        return \"BLOCK\"\n    if candidate[\"recall\"] + 1e-9 < baseline[\"recall\"]:\n        return \"BLOCK\"\n    if candidate[\"latency_ms\"] > max_latency_ms:\n        return \"REVIEW\"\n    return \"PROMOTE\"\n\nprint(release_gate({\"recall\": 0.8}, {\"recall\": 0.82, \"acl_failures\": 0, \"latency_ms\": 120}))\n# TTFT is time to first token. Lower latency and cost are better. Higher recall is better.\n# Agent trajectory evals check tool order, allowlists and stop conditions.\n",
+      "explanation": "A gate is a decision procedure with precedence.",
+      "complexity": "O(1)",
+      "mistakes": "Averaging a safety failure into a quality score.",
+      "followups": "When would you return REVIEW instead of BLOCK?",
+      "related": [
+        "safety-latency-cost-gates"
+      ],
+      "lesson": "/llm-evals"
+    }
+  ],
+  "revision": {
+    "thirty": [
+      "python-typeddict",
+      "lcel-pipe",
+      "bm25-sparse-retrieval",
+      "stategraph-basic",
+      "retrieval-metrics"
+    ],
+    "twoHour": [
+      "challenge-minimal-rag",
+      "challenge-conditional-graph",
+      "challenge-tool-agent",
+      "challenge-metrics"
+    ],
+    "mock": [
+      "minimal-rag",
+      "rag-variants",
+      "safety-latency-cost-gates",
+      "challenge-gate"
+    ]
+  }
+}

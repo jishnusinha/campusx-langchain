@@ -4,6 +4,7 @@ type Props = {
   code: string
   language?: string
   title?: string
+  classification?: string
 }
 
 const KEYWORDS = new Set([
@@ -80,7 +81,7 @@ function highlightLine(line: string, language: string) {
   return line
 }
 
-export function CodeBlock({ code, language = 'python', title }: Props) {
+export function CodeBlock({ code, language = 'python', title, classification }: Props) {
   const [copied, setCopied] = useState(false)
   const source = code.replace(/\n$/, '')
   const lines = useMemo(() => source.split('\n'), [source])
@@ -120,7 +121,11 @@ export function CodeBlock({ code, language = 'python', title }: Props) {
   return (
     <div className={`code-block${showLines ? '' : ' no-lines'}`}>
       <div className="code-header">
-        <span>{title ?? language}</span>
+        <div className="code-header-meta">
+          <span className="code-title">{title ?? language}</span>
+          {classification ? <span className="code-class">{classification}</span> : null}
+          <span className="code-lang">{language}</span>
+        </div>
         <button
           type="button"
           className={copied ? 'copied' : undefined}

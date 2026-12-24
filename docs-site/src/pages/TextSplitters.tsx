@@ -142,7 +142,12 @@ export default function TextSplitters() {
         </p>
         <CodeBlock
           title="Split a string or loaded documents"
-          code={`from langchain_text_splitters import CharacterTextSplitter
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-text-splitters langchain-community
+
+from langchain_text_splitters import CharacterTextSplitter
 from langchain_community.document_loaders import PyPDFLoader
 
 splitter = CharacterTextSplitter(
@@ -156,6 +161,7 @@ result = splitter.split_text(long_string)
 loader = PyPDFLoader("dl-curriculum.pdf")
 docs = loader.load()
 chunks = splitter.split_documents(docs)  # list[Document]`}
+          classification="Continuation"
         />
         <p>
           The CampusX length-based script used the same idea on the curriculum PDF, with{' '}
@@ -164,7 +170,11 @@ chunks = splitter.split_documents(docs)  # list[Document]`}
         </p>
         <CodeBlock
           title="CampusX length_based.py pattern"
-          code={`from langchain.text_splitter import CharacterTextSplitter
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain langchain-community
+
+from langchain.text_splitter import CharacterTextSplitter
 from langchain_community.document_loaders import PyPDFLoader
 
 loader = PyPDFLoader("dl-curriculum.pdf")
@@ -178,6 +188,7 @@ splitter = CharacterTextSplitter(
 
 result = splitter.split_documents(docs)
 print(result[1].page_content)`}
+          classification="Standalone — Offline"
         />
         <h3>Parameter rationale: chunk_size</h3>
         <p>
@@ -283,7 +294,12 @@ chunk_overlap = 2
         />
         <CodeBlock
           title="Recommended default for general text"
-          code={`from langchain_text_splitters import RecursiveCharacterTextSplitter
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-text-splitters
+
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 splitter = RecursiveCharacterTextSplitter(
     chunk_size=300,
@@ -291,6 +307,7 @@ splitter = RecursiveCharacterTextSplitter(
 )
 chunks = splitter.split_text(article_text)
 print(len(chunks))`}
+          classification="Continuation"
         />
         <p>
           The CampusX structure demo used a two-paragraph space-exploration passage and{' '}
@@ -300,7 +317,11 @@ print(len(chunks))`}
         </p>
         <CodeBlock
           title="CampusX text_structure_based.py"
-          code={`from langchain.text_splitter import RecursiveCharacterTextSplitter
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain
+
+from langchain.text_splitter import RecursiveCharacterTextSplitter
 
 text = """
 Space exploration has led to incredible scientific discoveries. From landing on the Moon to exploring Mars, humanity continues to push the boundaries of what's possible beyond our planet.
@@ -316,6 +337,7 @@ splitter = RecursiveCharacterTextSplitter(
 chunks = splitter.split_text(text)
 print(len(chunks))
 print(chunks)`}
+          classification="Standalone — Offline"
         />
         <Callout type="tip">
           For most RAG on prose, start here. Tune <code>chunk_size</code> to your embedding model and
@@ -339,7 +361,12 @@ print(chunks)`}
           Markdown.
         </p>
         <CodeBlock
-          code={`from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-text-splitters
+
+from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
 
 py_splitter = RecursiveCharacterTextSplitter.from_language(
     language=Language.PYTHON,
@@ -354,6 +381,7 @@ md_splitter = RecursiveCharacterTextSplitter.from_language(
     chunk_overlap=0,
 )
 md_chunks = md_splitter.split_text(markdown_text)`}
+          classification="Continuation"
         />
         <p>
           The CampusX Python demo split a small <code>Student</code> class. A good chunk keeps{' '}
@@ -363,7 +391,11 @@ md_chunks = md_splitter.split_text(markdown_text)`}
         </p>
         <CodeBlock
           title="CampusX python_code_splitting.py (excerpt)"
-          code={`from langchain.text_splitter import RecursiveCharacterTextSplitter, Language
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain
+
+from langchain.text_splitter import RecursiveCharacterTextSplitter, Language
 
 text = """
 class Student:
@@ -387,6 +419,7 @@ splitter = RecursiveCharacterTextSplitter.from_language(
 chunks = splitter.split_text(text)
 print(len(chunks))
 print(chunks[1])`}
+          classification="Standalone — Offline"
         />
         <p>
           The Markdown demo used a README-style project page and <code>chunk_size=200</code>. Headings
@@ -424,7 +457,12 @@ print(chunks[1])`}
         />
         <CodeBlock
           title="Requires OpenAI (or other) embeddings"
-          code={`from dotenv import load_dotenv
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install python-dotenv langchain-experimental langchain-openai
+
+from dotenv import load_dotenv
 from langchain_experimental.text_splitter import SemanticChunker
 from langchain_openai import OpenAIEmbeddings
 
@@ -437,6 +475,7 @@ text_splitter = SemanticChunker(
 )
 docs = text_splitter.create_documents([mixed_topic_paragraph])
 print(len(docs))`}
+          classification="Continuation"
         />
         <p>
           The CampusX sample paragraph deliberately jumps from farming, to the IPL, to terrorism.
@@ -445,7 +484,10 @@ print(len(docs))`}
         </p>
         <CodeBlock
           title="CampusX mixed-topic sample"
-          code={`sample = """
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+sample = """
 Farmers were working hard in the fields, preparing the soil and planting seeds for the next season. The sun was bright, and the air smelled of earth and fresh grass. The Indian Premier League (IPL) is the biggest cricket league in the world. People all over the world watch the matches and cheer for their favourite teams.
 
 Terrorism is a big danger to peace and safety. It causes harm to people and creates fear in cities and villages. When such attacks happen, they leave behind pain and sadness. To fight terrorism, we need strong laws, alert security forces, and support from people who care about peace and safety.
@@ -454,6 +496,7 @@ Terrorism is a big danger to peace and safety. It causes harm to people and crea
 docs = text_splitter.create_documents([sample])
 print(len(docs))
 print(docs)`}
+          classification="Continuation"
         />
         <h3>Parameter rationale: breakpoint_threshold_amount</h3>
         <p>
@@ -506,19 +549,27 @@ RNNs read sequences.`}
         </p>
         <CodeBlock
           title="Print the intermediate chunk list"
-          code={`chunks = splitter.split_text(article_text)
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+chunks = splitter.split_text(article_text)
 for i, chunk in enumerate(chunks):
     print(i, len(chunk), repr(chunk))`}
+          classification="Continuation"
         />
         <p>
           When you switch to <code>split_documents</code>, print metadata too:
         </p>
         <CodeBlock
           title="Chunks keep parent metadata"
-          code={`chunks = splitter.split_documents(docs)
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+chunks = splitter.split_documents(docs)
 print(len(docs), "pages ->", len(chunks), "chunks")
 print(chunks[0].metadata)
 print(chunks[0].page_content)`}
+          classification="Continuation"
         />
         <Callout type="practice" title="What a healthy dry run looks like">
           You should see more chunks than pages, each chunk shorter than or near{' '}

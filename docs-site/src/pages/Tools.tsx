@@ -152,7 +152,11 @@ export default function Tools() {
         </p>
         <CodeBlock
           title="DuckDuckGo + ShellTool demo"
-          code={`from langchain_community.tools import DuckDuckGoSearchRun, ShellTool
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-community
+
+from langchain_community.tools import DuckDuckGoSearchRun, ShellTool
 
 search_tool = DuckDuckGoSearchRun()
 print(search_tool.invoke("top news in india today"))
@@ -161,6 +165,7 @@ print(search_tool.invoke("top news in india today"))
 shell_tool = ShellTool()
 print(shell_tool.invoke("whoami"))
 print(shell_tool.invoke("ls"))`}
+          classification="Standalone — Offline"
         />
         <p>
           <code>DuckDuckGoSearchRun</code> takes a query string and returns a text digest of search
@@ -185,6 +190,8 @@ search_tool.invoke("top news in india today")
 
 shell_tool.invoke("whoami")
 # "your-username"`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
       </Section>
 
@@ -202,7 +209,11 @@ shell_tool.invoke("whoami")
 
         <h3>Method 1 — <code>@tool</code> decorator (~80–90% of cases)</h3>
         <CodeBlock
-          code={`from langchain_core.tools import tool
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.tools import tool
 
 @tool
 def multiply(a: int, b: int) -> int:
@@ -211,6 +222,7 @@ def multiply(a: int, b: int) -> int:
 
 print(multiply.invoke({"a": 3, "b": 5}))  # 15
 print(multiply.name, multiply.description, multiply.args)`}
+          classification="Standalone — Offline"
         />
         <p>
           The decorator reads the function name as <code>name</code>, the docstring as{' '}
@@ -229,12 +241,18 @@ multiply.description
 
 multiply.args
 # {"a": {"title": "A", "type": "integer"}, "b": {"title": "B", "type": "integer"}}`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
 
         <h3>Method 2 — StructuredTool + Pydantic</h3>
         <p>Stricter validation for production: define an <code>args_schema</code> with Field descriptions.</p>
         <CodeBlock
-          code={`from langchain.tools import StructuredTool
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain pydantic
+
+from langchain.tools import StructuredTool
 from pydantic import BaseModel, Field
 
 class MultiplyInput(BaseModel):
@@ -250,6 +268,7 @@ multiply_tool = StructuredTool.from_function(
     description="Multiply two numbers",
     args_schema=MultiplyInput,
 )`}
+          classification="Standalone — Offline"
         />
         <p>
           Pydantic earns its keep when argument meaning is easy to get wrong. “First number” and
@@ -262,7 +281,11 @@ multiply_tool = StructuredTool.from_function(
         <h3>Method 3 — subclass BaseTool</h3>
         <p>Maximum control—including async <code>_arun</code> for concurrent tool execution.</p>
         <CodeBlock
-          code={`from langchain.tools import BaseTool
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain pydantic
+
+from langchain.tools import BaseTool
 from pydantic import BaseModel, Field
 from typing import Type
 
@@ -277,6 +300,7 @@ class MultiplyTool(BaseTool):
 
     def _run(self, a: int, b: int) -> int:
         return a * b`}
+          classification="Standalone — Offline"
         />
         <p>
           Subclassing is the escape hatch. You own <code>_run</code> for sync work and can add{' '}
@@ -326,7 +350,11 @@ class MultiplyTool(BaseTool):
         </p>
         <CodeBlock
           title="Custom MathToolkit"
-          code={`from langchain_core.tools import tool
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.tools import tool
 
 @tool
 def add(a: int, b: int) -> int:
@@ -345,6 +373,7 @@ class MathToolkit:
 tools = MathToolkit().get_tools()
 for t in tools:
     print(t.name, "=>", t.description)`}
+          classification="Standalone — Offline"
         />
         <p>
           The toolkit class is a bag with one method. <code>get_tools()</code> returns the list an
@@ -355,6 +384,8 @@ for t in tools:
           title="Toolkit dry-run output"
           code={`add => Add two numbers
 multiply => Multiply two numbers`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
         <Callout type="tip" title="Next video">
           Tools alone do nothing until an LLM can <strong>bind</strong> them, emit structured{' '}

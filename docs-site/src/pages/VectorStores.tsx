@@ -274,7 +274,12 @@ export default function VectorStores() {
         </p>
         <CodeBlock
           title="Five players, metadata, persist"
-          code={`from langchain_openai import OpenAIEmbeddings
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai langchain-chroma langchain-core
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_openai import OpenAIEmbeddings
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 
@@ -319,6 +324,7 @@ vector_store = Chroma(
 )
 
 vector_store.add_documents(docs)`}
+          classification="Standalone — API Required"
         />
         <h3>Parameter rationale for the Chroma constructor</h3>
         <table className="compare-table">
@@ -369,7 +375,10 @@ vector_store.add_documents(docs)`}
       <Section id="operations" title="Search, scores, filters, updates">
         <CodeBlock
           title="Query patterns"
-          code={`# Top-k semantic search
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+# Top-k semantic search
 hits = vector_store.similarity_search(
     query="Who among these are a bowler?",
     k=2,
@@ -394,6 +403,7 @@ vector_store.get(include=["embeddings", "documents", "metadatas"])
 # Update / delete by id after add_documents returns ids
 # vector_store.update_document(document_id="...", document=updated_doc)
 # vector_store.delete(ids=["..."])`}
+          classification="Continuation"
         />
         <h3>Parameter rationale: k</h3>
         <p>
@@ -413,8 +423,12 @@ vector_store.get(include=["embeddings", "documents", "metadatas"])
         </p>
         <CodeBlock
           title="Print Documents with scores"
-          code={`for doc, score in hits_scored:
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+for doc, score in hits_scored:
     print(round(score, 4), doc.metadata["team"], doc.page_content)`}
+          classification="Continuation"
         />
         <p>
           A plausible teaching outcome for the bowler query is that Bumrah ranks first, Jadeja ranks

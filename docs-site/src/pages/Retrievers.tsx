@@ -112,12 +112,16 @@ export default function Retrievers() {
         </p>
         <CodeBlock
           title="Inspect what a retriever returns"
-          code={`docs = retriever.invoke("What is Chroma used for?")
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+docs = retriever.invoke("What is Chroma used for?")
 print(type(docs), len(docs))
 for doc in docs:
     print(doc.metadata)
     print(doc.page_content[:200])
     print("---")`}
+          classification="Continuation"
         />
       </Section>
 
@@ -158,7 +162,11 @@ for doc in docs:
           demos without managing your own index.
         </p>
         <CodeBlock
-          code={`from langchain_community.retrievers import WikipediaRetriever
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-community
+
+from langchain_community.retrievers import WikipediaRetriever
 
 retriever = WikipediaRetriever(top_k_results=2, lang="en")
 docs = retriever.invoke(
@@ -167,6 +175,7 @@ docs = retriever.invoke(
 for i, doc in enumerate(docs):
     print(f"--- Result {i + 1} ---")
     print(doc.page_content[:500])`}
+          classification="Standalone — Offline"
         />
         <h3>Parameter rationale</h3>
         <ul>
@@ -202,7 +211,12 @@ for i, doc in enumerate(docs):
           <code>search_type</code> strategies (MMR, etc.) and drops cleanly into LCEL.
         </p>
         <CodeBlock
-          code={`from langchain_chroma import Chroma
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-chroma langchain-openai
+
+from langchain_chroma import Chroma
 from langchain_openai import OpenAIEmbeddings
 
 vectorstore = Chroma.from_documents(
@@ -213,6 +227,7 @@ vectorstore = Chroma.from_documents(
 
 retriever = vectorstore.as_retriever(search_kwargs={"k": 4})
 results = retriever.invoke("What is Chroma used for?")`}
+          classification="Continuation"
         />
         <FlowDiagram
           nodes={[
@@ -260,7 +275,12 @@ results = retriever.invoke("What is Chroma used for?")`}
           <code>0.0</code> maximizes diversity; <code>0.5</code> balances both.
         </p>
         <CodeBlock
-          code={`from langchain_community.vectorstores import FAISS
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-community langchain-openai
+
+from langchain_community.vectorstores import FAISS
 from langchain_openai import OpenAIEmbeddings
 
 vectorstore = FAISS.from_documents(docs, OpenAIEmbeddings())
@@ -270,6 +290,7 @@ retriever = vectorstore.as_retriever(
     search_kwargs={"k": 3, "lambda_mult": 0.5},
 )
 results = retriever.invoke("What is LangChain?")`}
+          classification="Continuation"
         />
         <DiagramFrame caption="MMR: first take the closest chunk, then prefer relevant chunks that add new information">
           <FlowDiagram
@@ -354,7 +375,12 @@ results = retriever.invoke("What is LangChain?")`}
           caption="One surface query → many embedding-friendly sub-queries"
         />
         <CodeBlock
-          code={`from langchain.retrievers.multi_query import MultiQueryRetriever
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain langchain-openai
+
+from langchain.retrievers.multi_query import MultiQueryRetriever
 from langchain_openai import ChatOpenAI
 
 base = vectorstore.as_retriever(search_type="similarity", search_kwargs={"k": 4})
@@ -367,6 +393,7 @@ multi_query_retriever = MultiQueryRetriever.from_llm(
 results = multi_query_retriever.invoke(
     "How to improve energy levels and maintain balance?"
 )`}
+          classification="Continuation"
         />
         <h3>Dry-run sketch of the rewrites</h3>
         <p>
@@ -402,7 +429,12 @@ results = multi_query_retriever.invoke(
           that keeps only query-relevant sentences.
         </p>
         <CodeBlock
-          code={`from langchain.retrievers.contextual_compression import ContextualCompressionRetriever
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain langchain-openai
+
+from langchain.retrievers.contextual_compression import ContextualCompressionRetriever
 from langchain.retrievers.document_compressors import LLMChainExtractor
 from langchain_openai import ChatOpenAI
 
@@ -415,6 +447,7 @@ compression_retriever = ContextualCompressionRetriever(
 )
 
 compressed = compression_retriever.invoke("What is photosynthesis?")`}
+          classification="Continuation"
         />
         <FlowDiagram
           nodes={[
@@ -490,12 +523,16 @@ D. Farmers are testing drought-resistant wheat varieties.`}
         <p>Always print the intermediate list, not only the final LLM answer:</p>
         <CodeBlock
           title="Compare retrievers on one query"
-          code={`query = "How is climate change affecting ice and coasts?"
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+query = "How is climate change affecting ice and coasts?"
 
 for name, r in [("similarity", sim_retriever), ("mmr", mmr_retriever)]:
     print("====", name, "====")
     for doc in r.invoke(query):
         print("-", doc.page_content[:120])`}
+          classification="Continuation"
         />
       </Section>
 

@@ -66,12 +66,16 @@ export default function DocumentLoaders() {
         </p>
         <CodeBlock
           title="Naive PDF handling"
-          code={`# This looks simple. It is the wrong shape for RAG.
+          code={`# Classification: Standalone — Offline
+# Install: No external packages required.
+
+# This looks simple. It is the wrong shape for RAG.
 with open("dl-curriculum.pdf", "rb") as f:
     raw = f.read()
 
 text = raw.decode("latin-1", errors="ignore")
 print(text[:200])  # binary noise, not curriculum text`}
+          classification="Standalone — Offline"
         />
         <p>Three things go wrong immediately:</p>
         <ol>
@@ -159,7 +163,11 @@ print(text[:200])  # binary noise, not curriculum text`}
         </p>
         <CodeBlock
           title="What a Document looks like"
-          code={`from langchain_core.documents import Document
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.documents import Document
 
 doc = Document(
     page_content="Beneath the sun or floodlight's gleam,",
@@ -168,6 +176,7 @@ doc = Document(
 
 print(doc.page_content)  # the text the model will eventually read
 print(doc.metadata)      # the stamp: where this text came from`}
+          classification="Standalone — Offline"
         />
         <DiagramFrame caption="One Document = readable text + a metadata dictionary">
           <FlowDiagram
@@ -208,7 +217,11 @@ Where legends rise and tales are found.`}
         />
         <CodeBlock
           title="cricket.txt"
-          code={`from langchain_community.document_loaders import TextLoader
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-community
+
+from langchain_community.document_loaders import TextLoader
 
 loader = TextLoader("cricket.txt", encoding="utf-8")
 docs = loader.load()
@@ -217,6 +230,7 @@ print(type(docs))       # list
 print(len(docs))        # 1
 print(docs[0].page_content)
 print(docs[0].metadata)  # {'source': 'cricket.txt'}`}
+          classification="Standalone — Offline"
         />
         <h3>What each line does</h3>
         <ol>
@@ -247,7 +261,12 @@ print(docs[0].metadata)  # {'source': 'cricket.txt'}`}
         </p>
         <CodeBlock
           title="Sanity check: summarize the loaded poem"
-          code={`from langchain_community.document_loaders import TextLoader
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-community langchain-openai langchain-core python-dotenv
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_community.document_loaders import TextLoader
 from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
@@ -267,6 +286,7 @@ docs = loader.load()
 
 chain = prompt | model | parser
 print(chain.invoke({"poem": docs[0].page_content}))`}
+          classification="Standalone — API Required"
         />
       </Section>
 
@@ -287,7 +307,11 @@ print(chain.invoke({"poem": docs[0].page_content}))`}
         />
         <CodeBlock
           title="Page-by-page PDF"
-          code={`# pip install pypdf
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-community
+
+# pip install pypdf
 from langchain_community.document_loaders import PyPDFLoader
 
 loader = PyPDFLoader("dl-curriculum.pdf")
@@ -296,6 +320,7 @@ docs = loader.load()
 print(len(docs))  # e.g. 23
 print(docs[0].page_content[:200])
 print(docs[0].metadata)`}
+          classification="Standalone — Offline"
         />
         <h3>Intermediate objects after load()</h3>
         <p>
@@ -338,7 +363,11 @@ docs[1] = Document(
         </p>
         <CodeBlock
           title="Many PDFs in books/"
-          code={`from langchain_community.document_loaders import DirectoryLoader, PyPDFLoader
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-community
+
+from langchain_community.document_loaders import DirectoryLoader, PyPDFLoader
 
 loader = DirectoryLoader(
     path="books",
@@ -347,6 +376,7 @@ loader = DirectoryLoader(
 )
 docs = loader.load()
 print(len(docs))  # sum of pages across all PDFs`}
+          classification="Standalone — Offline"
         />
         <p>
           Useful <code>glob</code> patterns: <code>**/*.txt</code> (recursive), <code>data/*.csv</code>
@@ -435,9 +465,13 @@ print(len(docs))  # sum of pages across all PDFs`}
           </tbody>
         </table>
         <CodeBlock
-          code={`docs = loader.lazy_load()
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+docs = loader.lazy_load()
 for document in docs:
     print(document.metadata)`}
+          classification="Continuation"
         />
         <p>
           The original DirectoryLoader demo used <code>lazy_load()</code> and printed metadata for
@@ -458,7 +492,11 @@ for document in docs:
         </p>
         <CodeBlock
           title="Single URL"
-          code={`from langchain_community.document_loaders import WebBaseLoader
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-community
+
+from langchain_community.document_loaders import WebBaseLoader
 
 url = "https://example.com/product/macbook-air-m2"
 loader = WebBaseLoader(url)
@@ -467,6 +505,7 @@ docs = loader.load()
 # Chain example: Q&A on page text
 # chain = prompt | model | parser
 # chain.invoke({"context": docs[0].page_content, "question": "..."})`}
+          classification="Standalone — Offline"
         />
         <p>
           The CampusX notebook loaded a Flipkart MacBook Air M2 listing, then asked the model what
@@ -475,7 +514,12 @@ docs = loader.load()
         </p>
         <CodeBlock
           title="Q&A over loaded page text"
-          code={`from langchain_community.document_loaders import WebBaseLoader
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-community langchain-openai langchain-core python-dotenv
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_community.document_loaders import WebBaseLoader
 from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
@@ -499,6 +543,7 @@ print(chain.invoke({
     "question": "What is the product that we are talking about?",
     "text": docs[0].page_content,
 }))`}
+          classification="Standalone — API Required"
         />
         <Callout type="warn">
           JavaScript-rendered SPAs need browser automation—e.g. <code>SeleniumURLLoader</code>—because
@@ -518,12 +563,17 @@ print(chain.invoke({
           metadata includes <code>source</code> and <code>row</code> index.
         </p>
         <CodeBlock
-          code={`from langchain_community.document_loaders import CSVLoader
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-community
+
+from langchain_community.document_loaders import CSVLoader
 
 loader = CSVLoader(file_path="Social_Network_Ads.csv")
 docs = loader.load()
 print(len(docs))  # e.g. 400
 print(docs[0])`}
+          classification="Standalone — Offline"
         />
         <p>
           The CampusX CSV has 400 data rows plus a header:{' '}
@@ -585,9 +635,13 @@ print(docs[0])`}
         <p>Print these three checks every time you try a new loader:</p>
         <CodeBlock
           title="Loader health checks"
-          code={`print(type(docs), len(docs))
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+print(type(docs), len(docs))
 print(docs[0].metadata)
 print(docs[0].page_content[:300])`}
+          classification="Continuation"
         />
         <p>
           If <code>len(docs)</code> is surprising, stop. A PDF that returns 1 Document may have been

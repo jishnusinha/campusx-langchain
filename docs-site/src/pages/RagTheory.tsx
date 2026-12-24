@@ -171,6 +171,8 @@ If the context is insufficient, just say you don't know.
 {context}
 
 Question: {question}`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
         <p>
           Each line is an operation. The first line sets the role. The second line is the grounding
@@ -272,7 +274,12 @@ Question: {question}`}
 
         <CodeBlock
           title="Minimal indexing + retrieval sketch"
-          code={`from langchain.text_splitter import RecursiveCharacterTextSplitter
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain langchain-openai langchain-community
+
+from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings
 from langchain_community.vectorstores import FAISS
 
@@ -285,6 +292,7 @@ retriever = vector_store.as_retriever(search_kwargs={"k": 4})
 
 docs = retriever.invoke("What is gradient descent?")
 context = "\\n\\n".join(d.page_content for d in docs)`}
+          classification="Continuation"
         />
         <p>
           Walk the sketch line by line. <code>chunk_size=1000</code> targets roughly a short
@@ -336,6 +344,8 @@ context starts with docs[0].page_content, then a blank line, then docs[1]...
 # After generation (grounded)
 "Gradient descent updates parameters by moving opposite the gradient.
  The learning rate sets the step size. Too large a step can diverge."`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
         <p>
           Notice what retrieval did <em>not</em> return: the welcome message, the homework reminder,

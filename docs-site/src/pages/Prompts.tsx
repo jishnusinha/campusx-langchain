@@ -143,7 +143,11 @@ export default function Prompts() {
 
         <CodeBlock
           title="Dynamic research summarizer template"
-          code={`from langchain_core.prompts import PromptTemplate
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import PromptTemplate
 
 # from_template infers input_variables from the {placeholders} it finds.
 template = PromptTemplate.from_template(
@@ -168,6 +172,7 @@ prompt = template.invoke({
 #   Focus on main contributions and limitations. Do not invent citations.
 
 # pipe to model: template | model`}
+          classification="Standalone — Offline"
         />
 
         <h3>What PromptTemplate.invoke produces</h3>
@@ -224,7 +229,12 @@ prompt = template.invoke({
 
         <CodeBlock
           title="Save, load, and chain"
-          code={`from langchain_core.prompts import PromptTemplate, load_prompt
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import PromptTemplate, load_prompt
 
 template = PromptTemplate(
     input_variables=["topic", "emotion"],
@@ -243,6 +253,7 @@ print(chain.invoke({"topic": "monsoon rain", "emotion": "nostalgic"}).content)
 
 # Conceptual filled prompt before the model call:
 #   "Write a short paragraph about monsoon rain in a nostalgic tone."`}
+          classification="Continuation"
         />
 
         <h3>Dry run: validate, save, load, generate</h3>
@@ -281,13 +292,17 @@ print(chain.invoke({"topic": "monsoon rain", "emotion": "nostalgic"}).content)
         <h3>Step 1: Naive loop</h3>
         <CodeBlock
           title="Infinite loop until exit"
-          code={`while True:
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+while True:
     user_input = input("You: ")
     if user_input.strip().lower() == "exit":
         break
     # Each invoke is independent. The model sees only this one string.
     result = model.invoke(user_input)
     print("AI:", result.content)`}
+          classification="Continuation"
         />
         <Callout type="warn" title="Problem: no context">
           If you ask &quot;Which is greater: 2 or 0?&quot; and then &quot;Multiply the bigger number
@@ -313,7 +328,10 @@ print(chain.invoke({"topic": "monsoon rain", "emotion": "nostalgic"}).content)
         <h3>Fix 1: Keep a flat history list</h3>
         <CodeBlock
           title="Append user + assistant strings"
-          code={`chat_history = []
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+chat_history = []
 
 while True:
     user_input = input("You: ")
@@ -333,6 +351,7 @@ while True:
 # ]
 # The facts are present, but nothing labels which lines are the user
 # and which lines are the assistant.`}
+          classification="Continuation"
         />
 
         <h3>Problem 2: unlabeled history</h3>
@@ -364,7 +383,12 @@ while True:
         </ul>
         <CodeBlock
           title="SystemMessage, HumanMessage, AIMessage"
-          code={`from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
 messages = [
     SystemMessage(content="You are a helpful assistant."),
@@ -379,6 +403,7 @@ messages.append(AIMessage(content=result.content))
 #   [SystemMessage("You are a helpful assistant."),
 #    HumanMessage("Tell me about LangChain."),
 #    AIMessage("<the model's explanation>")]`}
+          classification="Continuation"
         />
 
         <h3>Dry run: one typed turn</h3>
@@ -411,7 +436,12 @@ messages.append(AIMessage(content=result.content))
 
         <CodeBlock
           title="Working tuple syntax"
-          code={`from langchain_core.prompts import ChatPromptTemplate
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import ChatPromptTemplate
 
 chat_template = ChatPromptTemplate([
     ("system", "You are a helpful {domain} expert."),
@@ -425,6 +455,7 @@ prompt = chat_template.invoke({"domain": "cricket", "topic": "the doosra"})
 
 chain = chat_template | model
 print(chain.invoke({"domain": "cricket", "topic": "the doosra"}).content)`}
+          classification="Continuation"
         />
 
         <h3>What ChatPromptTemplate.invoke produces</h3>
@@ -466,7 +497,12 @@ print(chain.invoke({"domain": "cricket", "topic": "the doosra"}).content)`}
 
         <CodeBlock
           title="Support bot with chat history slot"
-          code={`from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 chat_template = ChatPromptTemplate([
     ("system", "You are a helpful customer support agent."),
@@ -492,6 +528,7 @@ prompt = chat_template.invoke({
 #   Human:  Where is my refund?
 
 result = model.invoke(prompt.to_messages())`}
+          classification="Continuation"
         />
 
         <h3>Dry run: day-two refund question</h3>
@@ -545,7 +582,12 @@ result = model.invoke(prompt.to_messages())`}
 
         <CodeBlock
           title="Full LCEL chat with history placeholder"
-          code={`from langchain_core.output_parsers import StrOutputParser
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.output_parsers import StrOutputParser
 
 # StrOutputParser pulls .content out of the AIMessage so the chain
 # returns a plain Python string.
@@ -557,6 +599,7 @@ answer = support_chain.invoke({
 })
 # answer is a str, e.g. "Case R-19 for order 1842 is still in review."
 # You no longer need answer.content.`}
+          classification="Continuation"
         />
 
         <h3>Dry run: the support chain</h3>

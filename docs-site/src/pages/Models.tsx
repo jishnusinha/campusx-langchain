@@ -147,7 +147,12 @@ export default function Models() {
 
         <CodeBlock
           title="Legacy LLM vs Chat Model (OpenAI)"
-          code={`from dotenv import load_dotenv
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install python-dotenv langchain-openai
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from dotenv import load_dotenv
 from langchain_openai import OpenAI, ChatOpenAI
 
 # load_dotenv() reads .env into process environment variables.
@@ -168,6 +173,7 @@ result = chat.invoke("What is the capital of India?")
 #   result.content = "The capital of India is New Delhi."
 #   result.type    = "ai"
 print(result.content)`}
+          classification="Standalone — API Required"
         />
 
         <h3>Dry run: same question, two return types</h3>
@@ -262,7 +268,12 @@ pip install -r requirements.txt
 
         <CodeBlock
           title="OpenAI ChatOpenAI"
-          code={`from dotenv import load_dotenv
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install python-dotenv langchain-openai
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 
 load_dotenv()
@@ -275,11 +286,17 @@ result = model.invoke("Write a 5-line poem on cricket.")
 print(result.content)
 # Conceptual output: five short lines about cricket.
 # If the poem would exceed 256 completion tokens, generation stops at the cap.`}
+          classification="Standalone — API Required"
         />
 
         <CodeBlock
           title="Anthropic ChatAnthropic"
-          code={`from dotenv import load_dotenv
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install python-dotenv langchain-anthropic
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from dotenv import load_dotenv
 from langchain_anthropic import ChatAnthropic
 
 load_dotenv()  # expects ANTHROPIC_API_KEY in the environment
@@ -289,17 +306,24 @@ print(result.content)
 # Same application-level shape as ChatOpenAI:
 #   result is an AIMessage
 #   result.content is a string, conceptually "New Delhi" or a full sentence`}
+          classification="Standalone — API Required"
         />
 
         <CodeBlock
           title="Google ChatGoogleGenerativeAI"
-          code={`from dotenv import load_dotenv
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install python-dotenv langchain-google-genai
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 load_dotenv()  # expects GOOGLE_API_KEY in the environment
 model = ChatGoogleGenerativeAI(model="gemini-1.5-pro")
 result = model.invoke("What is the capital of India?")
 print(result.content)`}
+          classification="Standalone — API Required"
         />
 
         <h3>Dry run: swapping providers without rewriting the app</h3>
@@ -392,6 +416,8 @@ print(result.content)`}
 # max_completion_tokens=16 with a poem prompt:
 #   the model may stop mid-line because it hit the cap.
 #   Raise the cap or shorten the requested output.`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
       </Section>
 
@@ -478,7 +504,11 @@ print(result.content)`}
 
         <CodeBlock
           title="Hugging Face Inference API"
-          code={`from dotenv import load_dotenv
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install python-dotenv langchain-huggingface
+
+from dotenv import load_dotenv
 from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
 
 load_dotenv()
@@ -490,11 +520,16 @@ llm = HuggingFaceEndpoint(
 # ChatHuggingFace adapts that endpoint to the chat invoke/content pattern.
 model = ChatHuggingFace(llm=llm)
 print(model.invoke("What is the capital of India?").content)`}
+          classification="Standalone — Offline"
         />
 
         <CodeBlock
           title="Hugging Face local download"
-          code={`import os
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-huggingface
+
+import os
 from langchain_huggingface import ChatHuggingFace, HuggingFacePipeline
 
 os.environ["HF_HOME"] = "D:/huggingface_cache"  # optional cache path
@@ -510,6 +545,7 @@ llm = HuggingFacePipeline.from_model_id(
 )
 model = ChatHuggingFace(llm=llm)
 print(model.invoke("What is the capital of India?").content)`}
+          classification="Standalone — Offline"
         />
 
         <h3>Dry run: first local invoke</h3>
@@ -546,7 +582,12 @@ print(model.invoke("What is the capital of India?").content)`}
 
         <CodeBlock
           title="OpenAI embeddings (with optional dimensions)"
-          code={`from dotenv import load_dotenv
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install python-dotenv langchain-openai
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from dotenv import load_dotenv
 from langchain_openai import OpenAIEmbeddings
 
 load_dotenv()
@@ -567,11 +608,16 @@ doc_vecs = embedding.embed_documents([
 #   len(doc_vecs) == 3          # one vector per input string
 #   len(doc_vecs[0]) == 300     # same width as the query vector
 #   doc_vecs[0] should be closest to query_vec`}
+          classification="Standalone — API Required"
         />
 
         <CodeBlock
           title="Hugging Face embeddings (local, 384-dim MiniLM)"
-          code={`from langchain_huggingface import HuggingFaceEmbeddings
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-huggingface
+
+from langchain_huggingface import HuggingFaceEmbeddings
 
 embedding = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2"
@@ -581,6 +627,7 @@ print(len(vector[0]), "dimensions")
 # Expected print: 384 dimensions
 # vector is a list of one vector because embed_documents always returns a batch.
 # vector[0] is the 384 floats for that single sentence.`}
+          classification="Standalone — Offline"
         />
 
         <h3>What embed_documents returns, conceptually</h3>
@@ -614,7 +661,12 @@ print(len(vector[0]), "dimensions")
 
         <CodeBlock
           title="document_similarity.py (from the series)"
-          code={`from dotenv import load_dotenv
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install python-dotenv langchain-openai sklearn
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from dotenv import load_dotenv
 from langchain_openai import OpenAIEmbeddings
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -637,6 +689,7 @@ query_embedding = embedding.embed_query(query)
 scores = cosine_similarity([query_embedding], doc_embeddings)[0]
 best_idx = scores.argmax()
 print("Best match:", documents[best_idx])`}
+          classification="Standalone — API Required"
         />
 
         <CodeBlock
@@ -654,6 +707,8 @@ print("Best match:", documents[best_idx])`}
 #
 # The query never said "Kohli". Similarity still ranks the aggressive-batting
 # bio first because the embedding space placed those meanings nearby.`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
 
         <h3>Dry run: line by line</h3>

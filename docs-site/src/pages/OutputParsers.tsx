@@ -77,7 +77,12 @@ export default function OutputParsers() {
         </p>
         <CodeBlock
           title="stroutputparser.py — manual handoff"
-          code={`from langchain_core.prompts import PromptTemplate
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import PromptTemplate
 
 template1 = PromptTemplate(
     template="Write a detailed report on {topic}",
@@ -95,6 +100,7 @@ prompt2 = template2.invoke({"text": result.content})
 result1 = model.invoke(prompt2)
 
 print(result1.content)`}
+          classification="Continuation"
         />
         <h3>What each value is</h3>
         <ol>
@@ -182,7 +188,12 @@ print(result1.content)`}
 
         <CodeBlock
           title="Multi-step chain with StrOutputParser"
-          code={`from langchain_core.prompts import PromptTemplate
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-core langchain-openai
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_openai import ChatOpenAI
 
@@ -199,6 +210,7 @@ template2 = PromptTemplate.from_template(
 chain = template1 | model | parser | template2 | model | parser
 result = chain.invoke({"topic": "black hole"})
 print(result)`}
+          classification="Standalone — API Required"
         />
 
         <h3>Pipe stages and return types</h3>
@@ -254,7 +266,12 @@ print(result)`}
 
         <CodeBlock
           title="JsonOutputParser + get_format_instructions()"
-          code={`from langchain_core.output_parsers import JsonOutputParser
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.prompts import PromptTemplate
 
 parser = JsonOutputParser()
@@ -268,6 +285,7 @@ template = PromptTemplate(
 chain = template | model | parser
 result = chain.invoke({})
 print(result)  # e.g. {"name": "...", "age": 28, "city": "..."}`}
+          classification="Continuation"
         />
 
         <h3>Playlist variant: five facts about a topic</h3>
@@ -278,7 +296,15 @@ print(result)  # e.g. {"name": "...", "age": 28, "city": "..."}`}
         </p>
         <CodeBlock
           title="jsonoutputparser.py"
-          code={`parser = JsonOutputParser()
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.output_parsers import JsonOutputParser
+from langchain_core.prompts import PromptTemplate
+
+parser = JsonOutputParser()
 
 template = PromptTemplate(
     template="Give me 5 facts about {topic}\\n{format_instruction}",
@@ -289,6 +315,7 @@ template = PromptTemplate(
 chain = template | model | parser
 result = chain.invoke({"topic": "black hole"})
 print(result)`}
+          classification="Continuation"
         />
 
         <h3>What the stages return</h3>
@@ -342,7 +369,12 @@ print(result)`}
 
         <CodeBlock
           title="Three named facts about a topic"
-          code={`from langchain.output_parsers import StructuredOutputParser, ResponseSchema
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain langchain-core
+
+from langchain.output_parsers import StructuredOutputParser, ResponseSchema
 from langchain_core.prompts import PromptTemplate
 
 schema = [
@@ -361,6 +393,7 @@ template = PromptTemplate(
 chain = template | model | parser
 result = chain.invoke({"topic": "black hole"})
 print(result["fact_1"])`}
+          classification="Continuation"
         />
 
         <h3>Line-by-line</h3>
@@ -418,7 +451,12 @@ print(result["fact_1"])`}
 
         <CodeBlock
           title="Person model with age constraint"
-          code={`from langchain_core.output_parsers import PydanticOutputParser
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core pydantic
+
+from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import PromptTemplate
 from pydantic import BaseModel, Field
 
@@ -441,6 +479,7 @@ template = PromptTemplate(
 chain = template | model | parser
 person = chain.invoke({"place": "Sri Lankan"})
 print(person.name, person.age)`}
+          classification="Continuation"
         />
 
         <h3>Why each parameter exists</h3>

@@ -206,6 +206,8 @@ Observation: Paris population is about 2.1 million.
 
 Thought: I now know the capital and the population.
 Final Answer: Paris is the capital of France, with a population of about 2.1 million.`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
       </Section>
 
@@ -257,7 +259,12 @@ Final Answer: Paris is the capital of France, with a population of about 2.1 mil
         </p>
         <CodeBlock
           title="DuckDuckGo search agent"
-          code={`from langchain_openai import ChatOpenAI
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai langchain-community langchain
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_openai import ChatOpenAI
 from langchain_community.tools import DuckDuckGoSearchRun
 from langchain.agents import create_react_agent, AgentExecutor
 from langchain import hub
@@ -279,6 +286,7 @@ response = agent_executor.invoke({
     "input": "What are the 3 ways to reach Goa from Delhi by public transport?",
 })
 print(response["output"])`}
+          classification="Standalone — API Required"
         />
         <p>
           Line by line: <code>DuckDuckGoSearchRun</code> is the only action available.{' '}
@@ -304,7 +312,12 @@ print(response["output"])`}
         </p>
         <CodeBlock
           title="Custom get_weather_data (sketch)"
-          code={`import requests
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install requests langchain-core
+
+import requests
 from langchain_core.tools import tool
 
 @tool
@@ -321,6 +334,7 @@ agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
 agent_executor.invoke({
     "input": "Find the capital of Madhya Pradesh, then describe its current weather.",
 })`}
+          classification="Continuation"
         />
         <p>
           Replace <code>&lt;YOUR_KEY&gt;</code> with <code>os.environ[&quot;WEATHERSTACK_API_KEY&quot;]</code>.
@@ -349,6 +363,8 @@ Observation: {"location": {"name": "Bhopal"}, "current": {"temperature": 31, "we
 
 Thought: I have the capital and the current conditions.
 Final Answer: The capital of Madhya Pradesh is Bhopal. It is currently sunny and about 31°C.`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
       </Section>
 

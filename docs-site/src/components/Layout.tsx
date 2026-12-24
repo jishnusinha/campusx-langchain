@@ -40,6 +40,11 @@ const curricula = [
     title: llmEvalsTitle,
     groups: [llmEvalsTitle],
   },
+  {
+    id: 'syntax-guide',
+    title: 'Syntax Guide',
+    groups: ['Syntax Guide'],
+  },
 ] as const
 
 function readJson<T>(key: string, fallback: T): T {

@@ -186,7 +186,10 @@ The original baseline later in Chapter 2 is the from-scratch diagnostic lab. Bef
 
 A diagnostic record can look like this, with no API call required:
 
-```python
+```python title="1. Why naive RAG is not enough" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 record = {
     "question": "What is the 2026 leave policy for contractors in India?",
     "expected_ids": ["hr-26"],
@@ -234,7 +237,14 @@ Illustrative printed IDs for the India 2026 question: `['hr-26', 'hr-25', 'hr-us
 
 Industry teams start with a LangChain retriever, not a custom search loop:
 
-```python
+```python title="1. Why naive RAG is not enough" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 # Requires Chapter 2 objects: store
 retriever = store.as_retriever(search_type="similarity", search_kwargs={"k": 4})
 hits = retriever.invoke("How many leave days do India employees receive in 2026?")
@@ -313,7 +323,12 @@ Set `OPENAI_API_KEY` as an environment variable when using OpenAI. Never hard-co
 
 Every dense retrieval example in this course depends on one embedding client created in the lab below:
 
-```python
+```python title="2. Shared lab: reproduce the baseline" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
 from langchain_openai import OpenAIEmbeddings
 
 embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
@@ -370,7 +385,12 @@ Every metric agrees on these normalized vectors: `hr-26` ranks ahead of `finance
 
 Every document has a stable ID, source, and scope. Save as `lab.py` or run once in a notebook. All company facts below are fictional deliberately; do not confuse them with employment advice.
 
-```python
+```python title="2. Shared lab: reproduce the baseline" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-core langchain-openai
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
 import os, re
 from langchain_core.documents import Document
 from langchain_core.vectorstores import InMemoryVectorStore
@@ -482,7 +502,14 @@ Read the snippet as named objects, then as values.
 
 Illustrative intermediate values after the public filter, not a measured embedding result:
 
-```python
+```python title="2. Shared lab: reproduce the baseline" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 print(len(docs), len(public_docs))
 print([d.metadata["id"] for d in public_docs])
 print(public_docs[0].metadata)
@@ -532,7 +559,14 @@ flowchart LR
 
 **Exercise expansion and solution explanation.** Run three questions after the lab:
 
-```python
+```python title="2. Shared lab: reproduce the baseline" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 for question in [
     "What does E403 mean?",
     "What does E404 mean?",
@@ -608,7 +642,14 @@ The list `docs = [...]` is a list comprehension's cousin: a literal list of func
 
 `allowed_docs(role)` uses a **list comprehension**:
 
-```python
+```python title="2. Shared lab: reproduce the baseline" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 return [d for d in docs if d.metadata["access"] in {"all", role}]
 ```
 
@@ -652,8 +693,15 @@ Model-dependent: the printed ID list should include `hr-26` for the sample quest
 
 A persistent local store is the first industry step beyond memory:
 
-```python
-# pip install langchain-chroma
+```python title="2. Shared lab: reproduce the baseline" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-chroma
+
 from langchain_chroma import Chroma
 
 persistent = Chroma.from_documents(
@@ -747,7 +795,11 @@ flowchart TD
 
 ### Runnable core: token-aware and structure-aware splitters
 
-```python
+```python title="3. Structure-aware, token-based, semantic and sentence-window chunking" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-text-splitters
+
 from langchain_text_splitters import (
     RecursiveCharacterTextSplitter, MarkdownHeaderTextSplitter
 )
@@ -778,10 +830,18 @@ For semantic splitting, compare adjacent sentence embeddings; choose boundaries 
 - `embeddings.embed_documents(sentences)`: accepts `list[str]` and returns `list[list[float]]` of shape `(n_sentences, embedding_dim)` (for 4 sentences and `text-embedding-3-small`, shape `(4, 1536)`).
 - `numpy` (`import numpy as np`): performs vectorized L2 normalization and adjacent dot products.
 
-```python
+```python title="3. Structure-aware, token-based, semantic and sentence-window chunking" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai numpy
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
+import os
+from langchain_openai import OpenAIEmbeddings
+
 import numpy as np
 
-def semantic_groups(sentences, threshold=0.35):
+def semantic_groups(sentences, embeddings, threshold=0.35):
     if not sentences:
         return []
     vec = np.array(embeddings.embed_documents(sentences), dtype=float)
@@ -794,15 +854,20 @@ def semantic_groups(sentences, threshold=0.35):
         groups[-1].append(sentences[i])
     return [" ".join(g) for g in groups]
 
+embeddings = OpenAIEmbeddings(model=os.getenv("EMBEDDING_MODEL", "text-embedding-3-small"))
 print(semantic_groups([
     "Employees receive annual leave.", "Contractors have different terms.",
     "API tokens expire after sixty minutes.", "Rotate credentials regularly."
-]))
+], embeddings))
 ```
 
 **Offline runnable synthetic verification (zero API calls):** You can test the exact NumPy normalization and grouping mechanics offline with 3 synthetic 2D teaching vectors (not real model embeddings):
 
-```python
+```python title="3. Structure-aware, token-based, semantic and sentence-window chunking" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install numpy
+
 import numpy as np
 
 demo_sentences = [
@@ -833,7 +898,10 @@ print([" ".join(g) for g in groups])
 
 A sentence window is simpler and often useful:
 
-```python
+```python title="3. Structure-aware, token-based, semantic and sentence-window chunking" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 sentences = [
     "The company has a 2026 leave policy.",
     "India employees receive 20 days.",
@@ -953,7 +1021,10 @@ If `index=0` and `radius=1`, `max(0, -1)` becomes `0`, and the slice is `sentenc
 
 Illustrative window values:
 
-```python
+```python title="3. Structure-aware, token-based, semantic and sentence-window chunking" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 print(sentence_window(sentences, 0))
 print(sentence_window(sentences, 2))
 print(sentence_window(sentences, 3, radius=1))
@@ -1116,7 +1187,13 @@ Semantic grouping output is model-dependent because it uses real embeddings.
 
 **Structure and token splitters** are established library tools:
 
-```python
+```python title="3. Structure-aware, token-based, semantic and sentence-window chunking" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-text-splitters
+
+md = """# Leave\nIndia employees receive 20 days.\n## Contractors\nContractors follow signed contracts.\n"""
+
 from langchain_text_splitters import (
     MarkdownHeaderTextSplitter,
     RecursiveCharacterTextSplitter,
@@ -1136,11 +1213,19 @@ token_chunks = TokenTextSplitter(
 
 **Semantic chunking libraries** are related, not identical, to the teaching function:
 
-```python
+```python title="3. Structure-aware, token-based, semantic and sentence-window chunking" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai langchain-experimental
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
+import os
+from langchain_openai import OpenAIEmbeddings
+
 # Experimental / unmaintained package. Learning only.
-# pip install langchain-experimental
 from langchain_experimental.text_splitter import SemanticChunker
 
+embeddings = OpenAIEmbeddings(model=os.getenv("EMBEDDING_MODEL", "text-embedding-3-small"))
 chunker = SemanticChunker(
     embeddings,
     breakpoint_threshold_type="percentile",
@@ -1156,8 +1241,11 @@ LangChain's official chunking guide currently describes `SemanticChunker` as liv
 
 LlamaIndex provides a maintained alternative with a similar research origin:
 
-```python
-# pip install llama-index-core llama-index-embeddings-openai
+```python title="3. Structure-aware, token-based, semantic and sentence-window chunking" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install llama-index
+
 from llama_index.core import Document as LIDocument
 from llama_index.core.node_parser import SemanticSplitterNodeParser
 from llama_index.embeddings.openai import OpenAIEmbedding
@@ -1251,7 +1339,17 @@ flowchart TD
 - `build_store(items)` (Chapter 2 helper): embeds `items: list[Document]` using `embeddings` and returns an `InMemoryVectorStore`.
 - Input to `retrieve_parents(question, k=5)`: a query string `question: str` and integer child fetch count `k`. Output: a deduplicated `list[Document]` of full parent records.
 
-```python
+```python title="4. Parent-child and small-to-big retrieval" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-core langchain-text-splitters
+
+from langchain_core.documents import Document
+
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 parents = {d.metadata["id"]: d for d in public_docs}
 child_splitter = RecursiveCharacterTextSplitter(chunk_size=70, chunk_overlap=12)
@@ -1368,7 +1466,10 @@ The manual parent store above is the from-scratch lab. It depends on Chapter 2 `
 
 The nested loops are:
 
-```python
+```python title="4. Parent-child and small-to-big retrieval" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 for parent_id, p in parents.items():
     for i, text in enumerate(child_splitter.split_text(p.page_content)):
         print(parent_id, i, text)
@@ -1429,8 +1530,15 @@ Illustrative: `retrieve_parents("contractor leave")` should include `hr-26` if t
 
 `ParentDocumentRetriever` lives in `langchain-classic` after LangChain 1.x. Classification: established library integration, with an in-memory docstore that you should replace for production.
 
-```python
-# pip install langchain-classic langchain-chroma langchain-text-splitters
+```python title="4. Parent-child and small-to-big retrieval" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-classic langchain-chroma langchain-text-splitters
+
 from langchain_classic.retrievers import ParentDocumentRetriever
 from langchain_classic.storage import InMemoryStore
 from langchain_chroma import Chroma
@@ -1527,7 +1635,17 @@ flowchart LR
 - `Document` (`langchain_core.documents.Document`): wraps enriched `page_content` and copied `metadata`.
 - `numpy` (`import numpy as np`): required below for the `pool_chunks` late-chunking pooling function.
 
-```python
+```python title="5. Contextual retrieval, enrichment and late chunking" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.documents import Document
+
 enriched = []
 originals = {d.metadata["id"]: d for d in public_docs}
 for d in public_docs:
@@ -1566,7 +1684,13 @@ flowchart TD
 
 **Illustrative numerical core** (requires real token vectors and offset mappings from a compatible encoder; ordinary pooled embedding APIs alone are insufficient):
 
-```python
+```python title="5. Contextual retrieval, enrichment and late chunking" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install numpy
+
+import numpy as np
+
 def pool_chunks(token_vectors, spans):
     # token_vectors: N-by-D array of contextual token vectors
     pooled = []
@@ -1595,7 +1719,10 @@ India employees receive 20 annual leave days in 2026. Contractors use the terms 
 
 **`evidence = [originals[d.metadata["id"]] for d in matches]`.** The list comprehension maps each enriched hit back to the canonical document. Print both lists while debugging:
 
-```python
+```python title="5. Contextual retrieval, enrichment and late chunking" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 print([d.metadata["id"] for d in matches])
 print([d.page_content for d in evidence])
 ```
@@ -1608,7 +1735,12 @@ The first list is IDs. The second list should not contain the `Department:` pref
 
 **Dry run with 4 synthetic 2D token vectors (offline arithmetic).** These 4 rows are **synthetic teaching vectors** representing a 4-token document (not real encoder outputs), split into two chunks by `spans = [(0, 2), (2, 4)]`:
 
-```python
+```python title="5. Contextual retrieval, enrichment and late chunking" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install numpy
+
 import numpy as np
 
 # Synthetic 2D token vectors (shape: 4 tokens x 2 dims) — teaching only
@@ -1759,7 +1891,11 @@ Late chunking requires a long-context embedding model and inference API that exp
 
 A practical LangChain composition:
 
-```python
+```python title="5. Contextual retrieval, enrichment and late chunking" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
 # Chapter 2: embeddings, public_docs
 from langchain_core.documents import Document
 
@@ -1845,7 +1981,15 @@ flowchart TD
 - `build_store(items)` (Chapter 2 helper): builds a temporary `InMemoryVectorStore` over `eligible` (lab-only shortcut; production pushes filters into the database).
 - `pydantic` (`BaseModel`, `Field`) and `typing.Literal`: enforce the typed filter schema and reject out-of-range years or unknown departments.
 
-```python
+```python title="6. Metadata filtering, self-query retrieval, versions and ANN" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install pydantic
+
 from typing import Literal
 from pydantic import BaseModel, Field
 
@@ -1893,7 +2037,10 @@ flowchart LR
   H --> M
 ```
 
-```python
+```python title="6. Metadata filtering, self-query retrieval, versions and ANN" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def ann_recall(exact_ids, approx_ids):
     return len(set(exact_ids) & set(approx_ids)) / max(1, len(set(exact_ids)))
 
@@ -2056,7 +2203,15 @@ Notice why `hr-us` survives: the handbook schema has `department` and `year`, no
 
 Push filters into the database:
 
-```python
+```python title="6. Metadata filtering, self-query retrieval, versions and ANN" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-chroma
+
 # Chroma metadata filter. Chapter 2 embeddings and public_docs required.
 from langchain_chroma import Chroma
 
@@ -2079,8 +2234,15 @@ The universal production rule across all four: apply authorization and hard meta
 
 Self-query:
 
-```python
-# pip install langchain-classic lark
+```python title="6. Metadata filtering, self-query retrieval, versions and ANN" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-classic
+
 from langchain_classic.retrievers.self_query.base import SelfQueryRetriever
 from langchain_classic.chains.query_constructor.schema import AttributeInfo
 
@@ -2172,7 +2334,17 @@ This groups by department instead of learned embedding clusters. It illustrates 
 - `format_docs`, `build_store`, `unique` (Chapter 2 helpers): serialize each group for summarization, index the mixed leaf-plus-summary `hierarchy`, and deduplicate expanded leaves while preserving rank order.
 - `Document` (`langchain_core.documents.Document`) and `collections.defaultdict`: build summary nodes and group leaves without manual key-initialization boilerplate.
 
-```python
+```python title="7. Hierarchical retrieval and RAPTOR" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.documents import Document
+
 from collections import defaultdict
 groups = defaultdict(list)
 for d in public_docs:
@@ -2357,9 +2529,11 @@ There is no universal LangChain one-liner that *is* RAPTOR. Options:
 - LlamaIndex recursive / hierarchical retrievers: maintained hierarchy tools, not automatically RAPTOR clustering.
 - Custom business logic: heading trees or department summaries, as in this lab.
 
-```python
+```python title="7. Hierarchical retrieval and RAPTOR" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 # LlamaIndex hierarchical retrieval is a related maintained pattern.
-# pip install llama-index-core
 # Build a document hierarchy, then retrieve parents of matching nodes.
 # Consult the installed LlamaIndex version; class names have changed over time.
 ```
@@ -2526,7 +2700,16 @@ flowchart LR
 | `store` | Chapter 2 setup | In-memory vector store indexed over `public_docs` embeddings | `.similarity_search(str, k=5) -> list[Document]` |
 | `BM25Okapi` | `rank_bm25` package | Inverted-index Okapi BM25 scorer built from tokenized lists | `.get_scores(list[str]) -> ndarray[float]` |
 
-```python
+```python title="8. Sparse, dense and hybrid search" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install rank-bm25
+
+import re
 from rank_bm25 import BM25Okapi
 
 def tokenize(text):
@@ -2548,6 +2731,38 @@ print("sparse", [d.metadata["id"] for d in sparse_search(q)])
 print("dense", [d.metadata["id"] for d in dense_search(q)])
 ```
 
+A copyable offline companion uses a tiny local corpus, so `public_docs` and `store` from Chapter 2 are unnecessary:
+
+```python title="8. Sparse retrieval standalone companion" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install rank-bm25
+
+import re
+from rank_bm25 import BM25Okapi
+
+docs = [
+    {"id": "eng-e403", "text": "E403 means an access permission failure."},
+    {"id": "eng-e404", "text": "E404 means the requested resource was not found."},
+    {"id": "hr-26", "text": "India employees receive 20 annual leave days in 2026."},
+    {"id": "eng-token", "text": "Scoped API tokens expire after sixty minutes."},
+]
+
+def tokenize(text):
+    return re.findall(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", text.lower())
+
+bm25 = BM25Okapi([tokenize(doc["text"]) for doc in docs])
+
+def sparse_search(question, k=3):
+    scores = bm25.get_scores(tokenize(question))
+    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
+    return [docs[i] for i in order[:k] if scores[i] > 0]
+
+print([doc["id"] for doc in sparse_search("How do I resolve E403?")])
+# Expected: ['eng-e403']
+```
+
+
 Read the Python in the order it runs.
 
 `text.lower()` folds `E403` to `e403`, so index time and query time see the same token. `re.findall(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", ...)` returns every match of that pattern. `[a-z0-9]+` keeps letters and digits. `(?:[-_][a-z0-9]+)*` optionally keeps hyphen or underscore tails, so `error-code` stays one token. The pattern drops `?` and `.`. That is why `How do I resolve E403?` becomes `['how', 'do', 'i', 'resolve', 'e403']`, and `E403.` becomes `['e403']`. A default space split would keep `e403?` and miss the handbook token `e403`.
@@ -2566,7 +2781,10 @@ The two print lines extract `d.metadata["id"]` so you compare IDs, not prose. Fo
 
 A compressed BM25 loop, matching the library formula, looks like this. `rank_bm25` already does this work; the loop is here so the score is inspectable.
 
-```python
+```python title="8. Sparse, dense and hybrid search" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 import math
 
 def bm25_term_score(tf, df, doc_len, avgdl, n_docs, k1=1.5, b=0.75):
@@ -2651,7 +2869,10 @@ The list comprehension `[public_docs[i] for i in order[:k] if scores[i] > 0]` ke
 
 A BM25 scoring loop, written as the library would apply it, visits each query token, then each document:
 
-```python
+```python title="8. Sparse, dense and hybrid search" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def teaching_bm25_scores(query_tokens, corpus_tokens, idf, avgdl, k1=1.5, b=0.75):
     scores = [0.0] * len(corpus_tokens)
     for term in query_tokens:
@@ -2693,7 +2914,15 @@ On this lab corpus, the sparse list is exactly `['eng-e403']` if the tokenizer a
 
 Direct BM25 library, preferred for new local code because it does not depend on a sunset wrapper:
 
-```python
+```python title="8. Sparse, dense and hybrid search" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install rank-bm25
+
 from rank_bm25 import BM25Okapi
 bm25 = BM25Okapi([tokenize(d.page_content) for d in public_docs])
 scores = bm25.get_scores(tokenize("E403"))
@@ -2701,8 +2930,15 @@ scores = bm25.get_scores(tokenize("E403"))
 
 LangChain wrapper, still widely used, currently imported from `langchain_community`:
 
-```python
-# pip install langchain-community rank-bm25
+```python title="8. Sparse, dense and hybrid search" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-community
+
 from langchain_community.retrievers import BM25Retriever
 
 bm25_retriever = BM25Retriever.from_documents(public_docs, preprocess_func=tokenize)
@@ -2804,7 +3040,14 @@ B wins because a first-place dense rank plus a second-place BM25 rank beats a fi
 | `dense_search` | Chapter 8 | Dense vector retriever over Chapter 2 `store` | `(question: str, k: int) -> list[Document]` |
 | `store` | Chapter 2 | Vector store backing `dense_search` and `as_retriever(search_type="mmr")` | `.as_retriever(...) -> VectorStoreRetriever` |
 
-```python
+```python title="9. Reciprocal Rank Fusion (RRF), weighted fusion, and MMR" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 from collections import defaultdict
 
 def rrf(rankings, c=60, weights=None):
@@ -2847,7 +3090,10 @@ The `if` guard rejects mismatched weight counts, a negative `c`, or a negative w
 
 A tiny teaching replay of the chapter example, using IDs instead of letters:
 
-```python
+```python title="9. Reciprocal Rank Fusion (RRF), weighted fusion, and MMR" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 # Teaching ranks only. c=10 matches the worked example.
 # Sparse: A, B    Dense: B, A
 # If A=eng-e403 and B=eng-e404, the same arithmetic applies.
@@ -2860,7 +3106,14 @@ The print is `0.1678 0.1742`.
 
 **MMR refresher:** Maximum Marginal Relevance balances similarity to the question with novelty relative to already-selected results. It reduces near-duplicates rather than combining search engines. The site's existing Retrievers page covers it; use it on a diverse candidate pool.
 
-```python
+```python title="9. Reciprocal Rank Fusion (RRF), weighted fusion, and MMR" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 mmr_retriever = store.as_retriever(
     search_type="mmr",
     search_kwargs={"k": 3, "fetch_k": 8, "lambda_mult": 0.5}
@@ -3002,8 +3255,15 @@ Print both input lists before `rrf` and the fused list after `rrf`. If sparse se
 
 #### J. Industry implementation
 
-```python
-# pip install langchain-classic
+```python title="9. Reciprocal Rank Fusion (RRF), weighted fusion, and MMR" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-classic
+
 from langchain_classic.retrievers import EnsembleRetriever
 
 ensemble = EnsembleRetriever(
@@ -3020,7 +3280,14 @@ Qdrant can fuse dense and sparse prefetch results with native RRF. Elasticsearch
 
 MMR industry path:
 
-```python
+```python title="9. Reciprocal Rank Fusion (RRF), weighted fusion, and MMR" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 mmr = store.as_retriever(
     search_type="mmr",
     search_kwargs={"k": 3, "fetch_k": 8, "lambda_mult": 0.5},
@@ -3106,7 +3373,15 @@ flowchart TD
 | `unique` | Chapter 2 | Order-preserving deduplicator so no chunk is scored twice | `list[Document] -> list[Document]` |
 | `hybrid` | Chapter 9 | First-stage hybrid retriever returning fused candidate pool | `(question: str, candidate_k: int) -> list[Document]` |
 
-```python
+```python title="10. Cross-encoder reranking and late interaction (ColBERT)" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install sentence-transformers
+
 from sentence_transformers import CrossEncoder
 
 reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
@@ -3192,7 +3467,10 @@ flowchart LR
 
 **Illustrative numeric core:** assumes normalized token vectors from a compatible late-interaction encoder, with pads excluded.
 
-```python
+```python title="10. Cross-encoder reranking and late interaction (ColBERT)" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def maxsim(query_tokens, passage_tokens):
     similarities = query_tokens @ passage_tokens.T
     return float(similarities.max(axis=1).sum())
@@ -3297,7 +3575,12 @@ Reranked IDs are model-dependent. The teaching claim is only that you should pri
 
 Local cross-encoder:
 
-```python
+```python title="10. Cross-encoder reranking and late interaction (ColBERT)" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install sentence-transformers
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
 from sentence_transformers import CrossEncoder
 model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
 scores = model.predict([("scoped token expiry", "Scoped tokens expire after 60 minutes.")])
@@ -3305,8 +3588,15 @@ scores = model.predict([("scoped token expiry", "Scoped tokens expire after 60 m
 
 Managed rerankers such as Cohere Rerank can be wrapped as compressors:
 
-```python
-# pip install langchain-cohere langchain-classic
+```python title="10. Cross-encoder reranking and late interaction (ColBERT)" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-classic langchain-cohere
+
 # Requires COHERE_API_KEY. Do not hard-code it.
 from langchain_classic.retrievers import ContextualCompressionRetriever
 from langchain_cohere import CohereRerank
@@ -3403,7 +3693,18 @@ flowchart LR
 | `rerank` | Chapter 10 | Cross-encoder reranker ordering candidates | `(str, list[Document]) -> list[Document]` |
 | `tiktoken` | `tiktoken` (`pip install tiktoken`) | OpenAI BPE tokenizer (`cl100k_base`) for budget counting | `enc.encode(str) -> list[int]` |
 
-```python
+```python title="11. Contextual compression, context selection and lost-in-the-middle" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.documents import Document
+import re
+
 def extract_sentences(question, documents):
     query_terms = set(tokenize(question))
     output = []
@@ -3435,7 +3736,15 @@ Use more robust extractors or an LLM with exact quote verification in production
 
 ### Runnable core: token budget and provenance
 
-```python
+```python title="11. Contextual compression, context selection and lost-in-the-middle" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install tiktoken
+
 import tiktoken
 enc = tiktoken.get_encoding("cl100k_base")
 
@@ -3560,8 +3869,15 @@ For the sample budget call, print `format_docs(evidence)` and confirm every kept
 
 #### J. Industry implementation
 
-```python
-# pip install langchain-classic
+```python title="11. Contextual compression, context selection and lost-in-the-middle" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-classic
+
 from langchain_classic.retrievers import ContextualCompressionRetriever
 from langchain_classic.retrievers.document_compressors import LLMChainExtractor
 
@@ -3658,7 +3974,17 @@ flowchart TD
 | `hybrid` | Chapter 9 | Combined sparse + dense retriever over `public_docs` | `str -> list[Document]` |
 | `rrf` | Chapter 9 | Reciprocal Rank Fusion over multiple ranked lists | `list[list[Document]] -> list[Document]` |
 
-```python
+```python title="12. Query rewriting, conversational rewrite and step-back prompting" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install pydantic
+
+from pydantic import BaseModel
+
 class Rewrite(BaseModel):
     standalone: str
     step_back: str
@@ -3771,7 +4097,14 @@ Production teams choose among three main patterns depending on stack maturity:
 
 1. **Modern custom LCEL / LangGraph node (recommended for new LangChain apps):** keep rewriting as an explicit typed step so you can log, guard, and unit-test `plan.standalone` and `plan.step_back` before retrieval:
 
-```python
+```python title="12. Query rewriting, conversational rewrite and step-back prompting" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 rewrite_chain = llm.with_structured_output(Rewrite)
 plan = rewrite_chain.invoke(prompt_text)
 docs = hybrid(plan.standalone)
@@ -3871,7 +4204,17 @@ flowchart LR
 | `hybrid` | Chapter 9 | Combined sparse + dense retriever run once per surviving query | `str -> list[Document]` |
 | `rrf` | Chapter 9 | Rank fusion over the list of per-query rankings | `list[list[Document]] -> list[Document]` |
 
-```python
+```python title="13. Multi-query retrieval and RAG-Fusion" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install pydantic
+
+from pydantic import Field
+
 class Variants(BaseModel):
     queries: list[str] = Field(min_length=1, max_length=3)
 
@@ -4011,8 +4354,15 @@ Three ecosystem options cover multi-query and RAG-Fusion:
 
 1. **LangChain `MultiQueryRetriever` (union only):**
 
-```python
-# pip install langchain-classic
+```python title="13. Multi-query retrieval and RAG-Fusion" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-classic
+
 from langchain_classic.retrievers.multi_query import MultiQueryRetriever
 
 multi = MultiQueryRetriever.from_llm(retriever=dense, llm=llm)
@@ -4131,7 +4481,14 @@ sequenceDiagram
 | `dense_search` | Chapter 8 | Baseline dense vector search on the original question | `str -> list[Document]` |
 | `rrf` | Chapter 9 | Reciprocal Rank Fusion over baseline and hypothesis rankings | `list[list[Document]] -> list[Document]` |
 
-```python
+```python title="14. HyDE (Hypothetical Document Embeddings)" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 def hyde(question):
     hypothesis = llm.invoke(
         "Write a short hypothetical passage that could answer the question. "
@@ -4147,7 +4504,14 @@ print(answer(q, hyde(q)))
 
 **Debugging helper (fixes a common scoping bug):** Inside `def hyde(question):`, the variable `hypothesis` is **local to the function**—Python destroys it as soon as `hyde(q)` returns. If a learner runs `hyde(q)` and then tries `print(hypothesis)` outside the function, Python raises `NameError: name 'hypothesis' is not defined`. To inspect the probe and compare rankings safely without changing `hyde(question)`'s return type, add a companion debug helper right alongside it:
 
-```python
+```python title="14. HyDE (Hypothetical Document Embeddings)" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 def hyde_with_debug(question):
     hypothesis = llm.invoke(
         "Write a short hypothetical passage that could answer the question. "
@@ -4163,6 +4527,12 @@ def hyde_with_debug(question):
         "hypothetical_ids": [d.metadata["id"] for d in hypothetical_hits],
         "fused_hits": fused_hits,
     }
+
+q = "Why do short-lived credentials help?"
+debug = hyde_with_debug(q)
+print(debug["hypothesis"])
+print(debug["baseline_ids"], debug["hypothetical_ids"])
+
 ```
 
 ### Eight-stage end-to-end walkthrough (concrete illustrative trace)
@@ -4278,7 +4648,14 @@ Model-dependent. Always inspect `debug["hypothesis"]` separately via `hyde_with_
 
 HyDE is usually a composable pattern rather than a required core LangChain class. LlamaIndex includes `HyDEQueryTransform` in its ecosystem; check your installed package version before importing older tutorial paths.
 
-```python
+```python title="14. HyDE (Hypothetical Document Embeddings)" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 hypothesis = llm.invoke("Write a hypothetical handbook passage for retrieval only: " + question).content
 vector = embeddings.embed_query(hypothesis)
 real_hits = store.similarity_search_by_vector(vector, k=4)
@@ -4378,7 +4755,17 @@ flowchart TD
 | `rerank` | Chapter 10 | Cross-encoder reranker enforcing per-subquestion `top_n=2` | `(str, list[Document], top_n=2) -> list[Document]` |
 | `select_context` | Chapter 11 | Serialized token-budget packer preserving source IDs | `(list[Document], max_tokens=900) -> list[Document]` |
 
-```python
+```python title="15. Query decomposition, multi-hop retrieval and routing" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install pydantic
+
+from pydantic import BaseModel, Field
+
 class Subquestions(BaseModel):
     questions: list[str] = Field(min_length=1, max_length=4)
 
@@ -4417,7 +4804,16 @@ flowchart TD
 
 ### Runnable core: simple rule-based routing
 
-```python
+```python title="15. Query decomposition, multi-hop retrieval and routing" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
+import re
+
 def route(question):
     q = question.lower()
     if re.search(r"\be\d{3}\b", q):
@@ -4534,7 +4930,11 @@ Print the selected route name, `plan.questions`, and merged IDs. A healthy compa
 
 LangGraph is the usual orchestration layer for routing, parallel decomposition fan-out, and bounded multi-hop loops:
 
-```python
+```python title="15. Query decomposition, multi-hop retrieval and routing" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
 from typing import Literal
 from langgraph.graph import StateGraph, START, END
 
@@ -4645,7 +5045,11 @@ flowchart LR
 
 Before running `adaptive_rag`, ensure these imports and earlier chapter helpers are defined in your notebook session:
 
-```python
+```python title="16. Adaptive RAG: choose the cheapest adequate pathway" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install pydantic
+
 from typing import Literal
 from pydantic import BaseModel
 ```
@@ -4659,7 +5063,16 @@ from pydantic import BaseModel
 
 ### Runnable core: typed complexity router
 
-```python
+```python title="16. Adaptive RAG: choose the cheapest adequate pathway" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
+from typing import Literal
+
 class Complexity(BaseModel):
     mode: Literal["greeting", "single", "multi", "clarify"]
     reason: str
@@ -4691,7 +5104,14 @@ The two `if` statements return early. Greeting never searches. Clarify never sea
 
 The line
 
-```python
+```python title="16. Adaptive RAG: choose the cheapest adequate pathway" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 retrieved = (decompose(question) if decision.mode == "multi"
              else rerank(question, hybrid(question)))
 ```
@@ -4828,7 +5248,10 @@ Also print retrieved IDs. For `E403`, look for `eng-e403`. For the comparison, l
 
 LangGraph conditional edges are the maintained orchestration pattern:
 
-```python
+```python title="16. Adaptive RAG: choose the cheapest adequate pathway" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 graph.add_conditional_edges("classify", choose_mode, {
     "greeting": "respond",
     "single": "retrieve_single",
@@ -4949,7 +5372,11 @@ stateDiagram-v2
 
 Before running `grade` and `corrective_rag`, ensure these imports and earlier helpers are loaded:
 
-```python
+```python title="17. Corrective RAG (CRAG): repair bad retrieval" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install pydantic
+
 from pydantic import BaseModel
 ```
 
@@ -4961,7 +5388,14 @@ from pydantic import BaseModel
 
 ### Runnable core: bounded corrective workflow
 
-```python
+```python title="17. Corrective RAG (CRAG): repair bad retrieval" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 class EvidenceGrade(BaseModel):
     sufficient: bool
     reason: str
@@ -5265,7 +5699,11 @@ stateDiagram-v2
 
 Before running `critique` and `self_rag_inspired`, ensure these imports and earlier helpers are loaded with their expected types:
 
-```python
+```python title="18. Self-RAG: critique relevance and answer support" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install pydantic
+
 from pydantic import BaseModel
 ```
 
@@ -5280,7 +5718,14 @@ from pydantic import BaseModel
 
 ### Runnable core: Self-RAG-inspired bounded verification
 
-```python
+```python title="18. Self-RAG: critique relevance and answer support" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 class DraftGrade(BaseModel):
     supported: bool
     issue: str
@@ -5381,7 +5826,14 @@ Count the LLM calls on the unhappy path: retrieval grade, first draft, first cri
 
 **Debugging exercise (predict the output):** Trace each buggy variant of the verification loop below **before** running it, assuming `evidence = [hr_26_doc]` (20 days) and `critique` returns `supported=False` on every draft in Variant A, and `supported=True` on the first draft in Variant B:
 
-```python
+```python title="18. Self-RAG: critique relevance and answer support" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 def buggy_variant_a(question, draft, evidence):
     for attempt in range(2):
         evaluation = critique(question, draft, evidence)
@@ -5614,7 +6066,11 @@ flowchart TD
 
 Before running Runnable core A (explicit `StateGraph`) and Runnable core B (`create_agent`), ensure these packages and earlier chapter helpers are available:
 
-```python
+```python title="19. Agentic RAG with tools and LangGraph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core langgraph
+
 from typing import TypedDict
 from langchain_core.documents import Document
 from langgraph.graph import StateGraph, START, END
@@ -5665,7 +6121,17 @@ sequenceDiagram
 
 This deliberately uses an explicit controller so learners can see state, conditional edges and the retry limit. The shared grade and corrective-retrieval helpers from Chapter 17 are required.
 
-```python
+```python title="19. Agentic RAG with tools and LangGraph" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-core langgraph
+
+from langchain_core.documents import Document
+
 from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
 
@@ -5819,7 +6285,15 @@ The sample question is a comparison. The first hybrid search may already return 
 
 Use the modern agent factory as an additional pattern. A tool is read-only and returns source IDs. This example is a small teaching agent; a production service must also enforce per-request model/tool ceilings, timeouts and tool authorization.
 
-```python
+```python title="19. Agentic RAG with tools and LangGraph" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-core langchain
+
 from langchain_core.tools import tool
 from langchain.agents import create_agent
 
@@ -6089,7 +6563,11 @@ sequenceDiagram
 
 Before running `conversational_rag`, ensure these imports and earlier helpers are loaded:
 
-```python
+```python title="20. Conversational RAG, memory and history-aware retrieval" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install pydantic
+
 from pydantic import BaseModel
 ```
 
@@ -6099,7 +6577,14 @@ from pydantic import BaseModel
 
 ### Runnable core: session-safe pattern for the lab
 
-```python
+```python title="20. Conversational RAG, memory and history-aware retrieval" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 class Standalone(BaseModel):
     query: str
     needs_clarification: bool
@@ -6306,7 +6791,10 @@ A useful session-one answer can mention 60 minutes and cite `eng-token`. Do not 
 
 LangGraph checkpointers persist graph state by `thread_id`. A thread ID is not authentication. Pair it with server-side session identity.
 
-```python
+```python title="20. Conversational RAG, memory and history-aware retrieval" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 # Illustrative LangGraph persistence. Check the installed checkpointer package.
 # graph.compile(checkpointer=checkpointer)
 # app.invoke(input, config={"configurable": {"thread_id": server_session_id}})
@@ -6404,7 +6892,11 @@ flowchart LR
 
 Before running the NetworkX teaching graph, install `networkx` and ensure Chapter 2's authorized corpus helpers are loaded:
 
-```python
+```python title="21. GraphRAG and knowledge-graph retrieval" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install networkx
+
 import networkx as nx
 ```
 
@@ -6414,7 +6906,15 @@ import networkx as nx
 
 ### Runnable core: tiny graph with provenance, not a full GraphRAG implementation
 
-```python
+```python title="21. GraphRAG and knowledge-graph retrieval" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install networkx
+
 import networkx as nx
 kg = nx.DiGraph()
 kg.add_edge("E403", "permission failure", relation="indicates", source="eng-e403")
@@ -6801,7 +7301,12 @@ flowchart TD
 
 Before running the vision call, ensure these standard-library and LangChain imports are available:
 
-```python
+```python title="22. Multimodal RAG: PDFs, scanned pages, tables and charts" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install base64 langchain-core langchain-openai
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
 import base64
 import os
 from pathlib import Path
@@ -6817,7 +7322,11 @@ from langchain_openai import ChatOpenAI
 
 Before supplying `authorized-page.png` or spending vision API tokens, verify the byte-to-data-URL conversion and `HumanMessage` schema 100% offline using a valid minimal 1×1 PNG byte literal:
 
-```python
+```python title="22. Multimodal RAG: PDFs, scanned pages, tables and charts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install base64 langchain-core
+
 import base64
 from langchain_core.messages import HumanMessage
 
@@ -6849,7 +7358,16 @@ All six `assert` checks above are deterministic. Once they pass, swap `raw_bytes
 
 The file `authorized-page.png` must be supplied by the learner (e.g., a synthetic chart or public PDF page). The model must support image input. This demonstrates generation after image retrieval; it is not a full OCR/retrieval system.
 
-```python
+```python title="22. Multimodal RAG: PDFs, scanned pages, tables and charts" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install base64 langchain-core
+
+from langchain_openai import ChatOpenAI
+
+import os
+
 from pathlib import Path
 import base64
 from langchain_core.messages import HumanMessage
@@ -6965,7 +7483,11 @@ Then compare with a text-only baseline: extract whatever text you can from the s
 
 **Debugging exercise (spot the two broken multimodal payloads):** Predict what goes wrong in each buggy snippet below before running it:
 
-```python
+```python title="22. Multimodal RAG: PDFs, scanned pages, tables and charts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install base64 langchain-core
+
 import base64
 from langchain_core.messages import HumanMessage
 
@@ -7085,9 +7607,11 @@ This course does not claim a measured chart-reading accuracy.
 
 Production multimodal stacks pair specialized ingest parsers or visual retrievers with vision-capable generation:
 
-```python
+```python title="22. Multimodal RAG: PDFs, scanned pages, tables and charts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 # Illustrative layout parser entry point (APIs vary by installed version)
-# pip install docling          # or: pip install pymupdf  /  pip install unstructured
 # from docling.document_converter import DocumentConverter
 # result = DocumentConverter().convert("handbook.pdf")
 ```
@@ -7197,7 +7721,10 @@ sequenceDiagram
 
 This teaching lab uses **only** the Python standard library — it runs **100% offline** with zero external packages, zero API keys, and deterministic outputs:
 
-```python
+```python title="23. Structured-data and SQL RAG" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 import sqlite3
 ```
 
@@ -7205,7 +7732,10 @@ import sqlite3
 
 ### Runnable core: allowlisted parameterized SQLite query
 
-```python
+```python title="23. Structured-data and SQL RAG" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 import sqlite3
 db = sqlite3.connect(":memory:")
 db.execute("CREATE TABLE trips(dept TEXT, amount INTEGER, approved INTEGER)")
@@ -7300,7 +7830,10 @@ If someone mistakenly omitted `approved=1`, engineering would sum 1200 + 800 = 2
 
 **Write attempt after `query_only`**
 
-```python
+```python title="23. Structured-data and SQL RAG" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 # Illustrative check. This should fail on the teaching connection.
 # db.execute("INSERT INTO trips VALUES (?, ?, ?)", ("finance", 100, 1))
 ```
@@ -7443,17 +7976,33 @@ HR should return 600. Finance should return 0. Sales should raise. These values 
 
 #### J. Industry implementation
 
-```python
-# pip install langchain-community sqlalchemy
+```python title="23. Structured-data and SQL RAG" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install sqlalchemy
+
 # Prefer a maintained SQL toolkit and a read-only database user.
 from sqlalchemy import create_engine, text
 
 engine = create_engine("sqlite:///:memory:")
+with engine.begin() as conn:
+    conn.execute(text("CREATE TABLE trips(dept TEXT, amount INTEGER, approved INTEGER)"))
+    conn.execute(
+        text("INSERT INTO trips(dept, amount, approved) VALUES (:dept, :amount, :approved)"),
+        [
+            {"dept": "engineering", "amount": 1200, "approved": 1},
+            {"dept": "engineering", "amount": 800, "approved": 0},
+            {"dept": "hr", "amount": 600, "approved": 1},
+        ],
+    )
+
 with engine.connect() as conn:
     value = conn.execute(
         text("SELECT COALESCE(SUM(amount), 0) FROM trips WHERE dept=:dept AND approved=1"),
         {"dept": "engineering"},
     ).scalar()
+print({"department": "engineering", "approved_total_inr": value, "source": "trips rollup"})
+
 ```
 
 LangChain SQL agents can draft SQL, but generated SQL must be parsed, allowlisted, and executed with a restricted role. Parameterization protects values. It does not make arbitrary generated SQL safe. Classification: common production architecture is allowlisted query tools; free-form text-to-SQL is higher risk.
@@ -7558,7 +8107,17 @@ flowchart TD
 | `rerank(question, candidates)` | Chapter 10 | `question: str`, `candidates: list[Document]` | Reordered `list[Document]` (top candidates first) |
 | `grade(question, evidence)` | Chapter 17 | `question: str`, `evidence: list[Document]` | `EvidenceGrade(sufficient: bool, improved_query: str)` |
 
-```python
+```python title="24. Grounded generation, citations, abstention and conflict resolution" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install pydantic
+
+from pydantic import Field
+
 class Claim(BaseModel):
     text: str
     source_ids: list[str] = Field(min_length=1)
@@ -8041,7 +8600,14 @@ flowchart LR
 
 You can copy and run `retrieval_metrics(...)` immediately in any Python shell without API keys or network access to verify your hand calculations. Only the final `for name, retrieve in ...` comparison loop invokes live retrievers.
 
-```python
+```python title="25. RAG evaluation: retrieval, answer, citations and robustness" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 import math, statistics
 
 def retrieval_metrics(ranked_ids, gold_ids, k=3):
@@ -8155,7 +8721,14 @@ Ragas offers model-based metrics, some needing references. Model judges have bia
 
 Requires optional `ragas` and `openai`, model credentials, network and a compatible installed release. See [official Ragas metrics](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/) and [faithfulness example](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/).
 
-```python
+```python title="25. RAG evaluation: retrieval, answer, citations and robustness" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install openai ragas
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
+import os
+
 from openai import AsyncOpenAI
 from ragas.llms import llm_factory
 from ragas.metrics.collections import Faithfulness
@@ -8292,8 +8865,10 @@ Compare two retrieval variants on the exact same two-query micro-set (`k=3`) to 
 - DeepEval: another evaluation framework with RAG metrics.
 - LangSmith: dataset runs, traces, and experiment comparison.
 
-```python
-# pip install ragas openai
+```python title="25. RAG evaluation: retrieval, answer, citations and robustness" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 # Use the modern Ragas collections API (ragas.metrics.collections + llm_factory + ascore);
 # legacy metric import paths have changed across releases.
 ```
@@ -8396,7 +8971,14 @@ flowchart TD
 
 **Offline guarantee:** `secure_context` and both `assert` checks below run **100% deterministically offline with zero API calls**.
 
-```python
+```python title="26. Security, privacy, permissions and malicious documents" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 def secure_context(items, role, trusted_ids):
     # role and trusted_ids come from server-side identity and authorized catalog.
     out = []
@@ -8591,7 +9173,14 @@ Production controls enforce ACLs at the storage and gateway layers, never inside
 - **Pinecone namespaces and metadata filters:** Isolate tenants into dedicated `namespace=tenant_id` partitions and attach server-built `filter={"access": {"$in": ["all", role]}}` predicates at query time.
 - **Gateway, secrets, and tooling:** Authenticate callers at the API gateway (JWT/OIDC), keep API keys in a secret manager, bind LLM agents strictly to allowlisted read-only tools, and redact secrets/PII from audit logs.
 
-```python
+```python title="26. Security, privacy, permissions and malicious documents" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 # Example: pass a server-built filter into search. Syntax depends on the store
 # (e.g., Qdrant payload Filter, pgvector RLS session vars, or Pinecone namespace + filter).
 hits = store.similarity_search(question, k=4, filter={"access": "all"})
@@ -8688,7 +9277,14 @@ Use canonical stable IDs and content hashes to detect changes. Track embedding m
 | `hashlib`, `json` | Python standard library | Canonical dict / UTF-8 `bytes` | 64-character SHA-256 hex digest |
 | `public_docs` | Chapter 2 | — (`list[Document]`, `public_docs[0]` is `hr-26`) | Shared authorized handbook list |
 
-```python
+```python title="27. Production serving, observability, data lifecycle and cost" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 import hashlib, json
 
 def fingerprint(document, embedding_model, chunk_config):
@@ -8767,7 +9363,14 @@ flowchart LR
 |---|---|---|---|
 | `hashlib`, `json` | Python standard library | 5 string key fields | 64-character SHA-256 cache key `str` |
 
-```python
+```python title="27. Production serving, observability, data lifecycle and cost" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
+import hashlib
+
+import json
+
 def scoped_cache_key(query, server_scope, index_version, model, prompt_version):
     # Preserve case and identifiers unless normalization is proven safe.
     fields = [query.strip(), server_scope, index_version, model, prompt_version]
@@ -8809,7 +9412,14 @@ Cache-key dry run, described by inputs rather than invented hashes:
 | `select_context(ranked)`, `enc` | Chapter 11 | `list[Document]` / `str` | Budgeted `list[Document]` / `cl100k_base` token IDs |
 | `answer(question, evidence)`, `format_docs(evidence)` | Chapter 2 | `question: str`, `list[Document]` | Answer `str` / formatted context `str` |
 
-```python
+```python title="27. Production serving, observability, data lifecycle and cost" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 from time import perf_counter
 
 def timed_pipeline(question):
@@ -8949,8 +9559,11 @@ Hashes are deterministic. Latency prints are measured locally and will differ by
 - OpenTelemetry for vendor-neutral metrics and traces.
 - Persistent vector DB and object storage for source files.
 
-```python
-# pip install fastapi uvicorn
+```python title="27. Production serving, observability, data lifecycle and cost" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install fastapi
+
 from fastapi import FastAPI
 app = FastAPI()
 
@@ -9104,7 +9717,14 @@ Uses the preceding lab snippets, the public-only demo index, and the structured 
 | `generate_verified(question, evidence)` | Ch. 24 | `str`, `list[Document]` | Cited answer or abstention `str` | Generates structured claims, validates IDs subset, and verifies support |
 | `secure_context(items, role, trusted_ids)` | Ch. 26 | `list[Document]`, `str`, `set[str]` | Authorized `list[Document]` | Second-line ACL gate dropping restricted/unregistered docs before rerank |
 
-```python
+```python title="28. Capstone — Enterprise handbook RAG assistant" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 def capstone(question):
     route_decision = llm.with_structured_output(Complexity).invoke(
         "Classify as greeting, single factual lookup, multi-part, or clarify. "
@@ -9452,7 +10072,14 @@ Model-dependent wording. Security and abstention outcomes are acceptance checks.
 
 A framework-based capstone keeps the same stages and swaps teaching helpers for maintained components:
 
-```python
+```python title="28. Capstone — Enterprise handbook RAG assistant" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 # Illustrative industry assembly. Requires earlier optional packages.
 # dense/BM25/ensemble retrievers, a cross-encoder reranker,
 # LangGraph for bounded correction, structured output for citations,
@@ -9765,7 +10392,10 @@ Legal must approve or send the draft back. The editor may be offline for three d
 
 A naive Python function can approve once:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def naive_handbook_notice(decision: str) -> str:
     if decision not in {"approve", "revise"}:
         raise ValueError("decision must be approve or revise")
@@ -9819,7 +10449,15 @@ Read the linear chain left to right. `Prompt` feeds `Model`. `Model` feeds `Pars
 
 Install the core requirements in `examples/langgraph/README.md`. The functions below come from `examples/langgraph/course/graphs_foundations.py`. There is no model, checkpointer or retriever yet.
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.graphs_foundations import build_hiring_graph, naive_approval
 
 print(naive_approval("approve"))
@@ -9835,7 +10473,14 @@ Run this from `examples/langgraph` with the virtual environment active. The prin
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+
 def naive_approval(decision: str) -> str:
     """A plain Python loop can approve once, but it does not persist state."""
     if decision not in {"approve", "revise"}:
@@ -9924,19 +10569,28 @@ Now walk the tested code as a mentor would, with the handbook twin in mind. Repl
 
 **`draft_request(state: HiringState) -> dict`.** The node receives the current snapshot. For the lab input, that snapshot starts as:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "approve"}
 ```
 
 The node reads `state["request"]` with square brackets because `request` is required. The f-string `f"draft:{state['request']}"` builds `draft:open role`. The return value is a partial update:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"status": "draft:open role"}
 ```
 
 LangGraph merges that update. The default merge for `status` is replacement. State after `draft`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "approve", "status": "draft:open role"}
 ```
 
@@ -9944,13 +10598,19 @@ The node did not return `request` or `decision`. Those keys stay because they we
 
 **`record_decision(state: HiringState) -> dict`.** State before this node is the dictionary above. `state.get("decision", "revise")` reads `decision` and, if the key is missing, uses `"revise"`. The lab input includes `"approve"`, so `decision` is `"approve"`. The node returns:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"status": "approved-simulated"}
 ```
 
 State after `decide`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "approve", "status": "approved-simulated"}
 ```
 
@@ -9962,13 +10622,19 @@ The previous draft status is replaced. That is intentional: `status` is the late
 
 **`publish_mock(state: HiringState) -> dict`.** `# noqa: ARG001` tells the linter that `state` is unused on purpose. The mock publish does not need the request text. State before this node still has `status` equal to `approved-simulated`. The node returns:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"status": "published-mock-event"}
 ```
 
 State after `publish`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "approve", "status": "published-mock-event"}
 ```
 
@@ -9976,13 +10642,19 @@ Nothing in this node talks to a mail server or an applicant-tracking system. The
 
 **`route_applications(state: HiringState) -> dict`.** State before this node still lacks `application_count` on the first teaching invoke. `state.get("application_count")` returns `None`. The node returns:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"outcome": "waiting-for-external-count"}
 ```
 
 State after `route`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "request": "open role",
     "decision": "approve",
@@ -10011,19 +10683,28 @@ Trace the approve path with full dictionaries.
 
 Start:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "approve"}
 ```
 
 After `draft`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "approve", "status": "draft:open role"}
 ```
 
 After `decide`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "approve", "status": "approved-simulated"}
 ```
 
@@ -10031,13 +10712,19 @@ Router label: `"publish"`.
 
 After `publish`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "approve", "status": "published-mock-event"}
 ```
 
 After `route`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "request": "open role",
     "decision": "approve",
@@ -10052,13 +10739,19 @@ Revise path, input `{"request": "open role", "decision": "revise"}`:
 
 After `draft`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "revise", "status": "draft:open role"}
 ```
 
 After `decide`:
 
-```python
+```python title="29. Why LangGraph exists: LangChain, workflows and agents" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"request": "open role", "decision": "revise", "status": "needs-revision"}
 ```
 
@@ -10132,7 +10825,10 @@ A notebook cell that multiplies price by quantity is easy. The trouble starts wh
 
 Picture the handbook assistant’s finance desk. An employee asks whether a 50 INR stationery item, bought three times, stays inside a simple teaching total. The first cell computes `50 * 3` and prints `150`. The next cell is supposed to apply a teaching discount and print a receipt. If someone reruns only the receipt cell, `total` may still hold yesterday’s value, or it may be missing. A Python script that uses local variables works for one run:
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def naive_invoice(unit_price: int, quantity: int) -> str:
     total = unit_price * quantity
     discount = total // 10 if total >= 100 else 0
@@ -10168,7 +10864,11 @@ The one-node graph is shorter: `START` to `calculate` to `END`. The same `calcul
 
 Python 3.12 is the tested interpreter. Create `.venv`, activate it, and install `requirements-core.txt`. Optional Jupyter is unnecessary for the tests. `TypedDict` is introduced here: it is a dictionary type whose keys are declared for readers and for LangGraph’s state channels. It does not validate values by itself. `NotRequired` marks keys that may be absent from the input.
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
 from typing_extensions import NotRequired, TypedDict
 from langgraph.graph import END, START, StateGraph
 
@@ -10198,8 +10898,19 @@ Expected one-node print: `{'unit_price': 50, 'quantity': 3, 'total': 150}`. The 
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="30. Environment setup and your first graph" class="Local Project Example"
 """Chapter 30 runnable lab. From examples/langgraph: python labs/ch30_first_graph.py"""
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired, TypedDict
+
 
 import sys
 from pathlib import Path
@@ -10295,19 +11006,28 @@ Now walk the graph definition.
 
 **`calculate`.** State before the node:
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"unit_price": 50, "quantity": 3}
 ```
 
 The `if` rejects a negative price or quantity with `ValueError`. The multiplication `50 * 3` is `150`. The partial update is:
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"total": 150}
 ```
 
 State after merge:
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"unit_price": 50, "quantity": 3, "total": 150}
 ```
 
@@ -10315,13 +11035,19 @@ On the one-node graph, that is also the final `invoke` result.
 
 **`apply_discount`.** This node runs only when `two_node=True`. State before the node is the dictionary above. `total = state["total"]` reads `150`. `total // 10` is integer division: `150 // 10` is `15`. The condition `total >= 100` is true, so `discount` is `15`. The node returns two keys:
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"discount": 15, "total": 135}
 ```
 
 State after merge:
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"unit_price": 50, "quantity": 3, "total": 135, "discount": 15}
 ```
 
@@ -10329,13 +11055,19 @@ State after merge:
 
 **`format_receipt`.** State before the node is the discounted dictionary. The f-string reads `state['total']`, which is now `135`. The update is:
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"receipt": "Total: 135 INR"}
 ```
 
 State after merge:
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "unit_price": 50,
     "quantity": 3,
@@ -10362,7 +11094,10 @@ One-node output: `{'unit_price': 50, 'quantity': 3, 'total': 150}`. Two-node rec
 
 Two-node dictionaries, in order:
 
-```python
+```python title="30. Environment setup and your first graph" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"unit_price": 50, "quantity": 3}
 {"unit_price": 50, "quantity": 3, "total": 150}
 {"unit_price": 50, "quantity": 3, "total": 135, "discount": 15}
@@ -10441,7 +11176,10 @@ If every node receives and returns the entire business object, callers see inter
 
 The handbook assistant has the same leak. A reviewer UI should see a verdict such as `long-enough` for a policy paragraph. It should not see an internal flag named `counted`, a raw token, or a scratch field used while counting words. A naive function that mutates the caller’s dictionary creates a second bug:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def naive_review(payload: dict) -> dict:
     payload["words"] = len(payload["text"].split())
     payload["internal_flag"] = "counted"
@@ -10473,7 +11211,15 @@ Walk the solid arrows first. `Input: text` enters `count words`. The caller supp
 
 The graph is `build_review_graph` in `course/graphs_foundations.py`. `input_schema` and `output_schema` are passed to `StateGraph`.
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.graphs_foundations import build_review_graph
 
 print(build_review_graph().invoke({"text": "one two three four five six"}))
@@ -10487,7 +11233,14 @@ The input sentence has six words. The lab treats fewer than five words as `short
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+
 class ReviewInput(TypedDict):
     text: str
 
@@ -10551,19 +11304,28 @@ An edge is directed. `add_edge("count", "judge")` means judge runs after count. 
 
 **`count_words`.** State before the node:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"text": "one two three four five six"}
 ```
 
 `state["text"].split()` splits on whitespace and returns six tokens. `len(...)` is `6`. The partial update is:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"words": 6, "internal_flag": "counted"}
 ```
 
 State after merge:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "text": "one two three four five six",
     "words": 6,
@@ -10575,13 +11337,19 @@ The node did not return `text`. `text` remains because it was already in state. 
 
 **`judge`.** State before the node is the dictionary above. `state["words"] < 5` is false for `6`, so `verdict` is `"long-enough"`. The update is:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"verdict": "long-enough"}
 ```
 
 Internal state after merge:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "text": "one two three four five six",
     "words": 6,
@@ -10592,7 +11360,10 @@ Internal state after merge:
 
 The caller does not receive that internal dictionary. After output projection, `invoke` returns:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"verdict": "long-enough"}
 ```
 
@@ -10617,19 +11388,28 @@ Short-path dictionaries, input `{"text": "too short"}` which has two words:
 
 After `count`:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"text": "too short", "words": 2, "internal_flag": "counted"}
 ```
 
 After `judge`, internal:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"text": "too short", "words": 2, "internal_flag": "counted", "verdict": "short"}
 ```
 
 Caller-visible:
 
-```python
+```python title="31. Nodes, edges, state schemas and update contracts" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"verdict": "short"}
 ```
 
@@ -10699,7 +11479,10 @@ Two parallel nodes may both write `note`. With the default last-write rule, Lang
 
 The handbook assistant hits this when two reviewers comment on the same draft in one step. Reviewer A writes `note="legal-ok"`. Reviewer B writes `note="needs-citation"`. If the key is a plain string, the runtime cannot honestly pick a winner. Silently keeping the last write would hide one review. A Python loop that appends to a shared list can accumulate comments, but only if every writer remembers to append rather than replace, and only if two writers do not race on the same list object:
 
-```python
+```python title="32. Reducers, Pregel-inspired execution and supersteps" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def naive_parallel_notes() -> str:
     note = ""
     note = "left"
@@ -10734,7 +11517,11 @@ The conflict graph has the same fan-out shape. Both branches write the scalar ke
 
 `operator.add` is the ordinary list-concatenation function. `Annotated[list[str], operator.add]` attaches that reducer to the `observations` key. LangGraph reads the annotation at graph-build time. Python’s type checker reads the `list[str]` part.
 
-```python
+```python title="32. Reducers, Pregel-inspired execution and supersteps" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
 import operator
 from typing import Annotated
 from typing_extensions import TypedDict
@@ -10768,7 +11555,15 @@ Expected print: `['A', 'B']`. The sort is only for a stable display. The runtime
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="32. Reducers, Pregel-inspired execution and supersteps" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from typing import Annotated
+from langgraph.graph import END, START, StateGraph
+import operator
+
 class ConflictState(TypedDict):
     note: str
 
@@ -10843,7 +11638,10 @@ A superstep plans the active nodes, runs them, merges updates, then schedules th
 
 **Conflict graph, `note: str`.** State before the superstep:
 
-```python
+```python title="32. Reducers, Pregel-inspired execution and supersteps" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"note": ""}
 ```
 
@@ -10853,13 +11651,19 @@ A superstep plans the active nodes, runs them, merges updates, then schedules th
 
 State before the superstep:
 
-```python
+```python title="32. Reducers, Pregel-inspired execution and supersteps" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"observations": []}
 ```
 
 Both `observe_a` and `observe_b` see that empty list. A returns `{"observations": ["A"]}`. B returns `{"observations": ["B"]}`. The reducer folds the writes into the old list. One possible merge order yields:
 
-```python
+```python title="32. Reducers, Pregel-inspired execution and supersteps" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"observations": ["A", "B"]}
 ```
 
@@ -10879,7 +11683,10 @@ Start with `observations=[]`. Superstep 1 runs `a` and `b`. Updates are `["A"]` 
 
 Reducer timeline:
 
-```python
+```python title="32. Reducers, Pregel-inspired execution and supersteps" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 # start of superstep 1
 {"observations": []}
 # updates
@@ -10891,7 +11698,10 @@ Reducer timeline:
 
 Conflict timeline:
 
-```python
+```python title="32. Reducers, Pregel-inspired execution and supersteps" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 # start of superstep 1
 {"note": ""}
 # updates
@@ -10967,7 +11777,10 @@ One model call can write a paragraph. It cannot keep an outline, a draft and a r
 
 The handbook assistant is asked to explain “graphs” to a new employee, using the same teaching topic as the lab. A naive chain stuffs everything into one prompt and one string:
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def naive_handbook_chain(topic: str) -> str:
     outline = f"1. What is {topic}? 2. Why it matters."
     draft = f"Draft about {topic}: {outline}"
@@ -10998,7 +11811,15 @@ Walk the arrows left to right. `START` enters `outline`. The outline node writes
 
 The offline graph is `build_chain_graph` in `course/graphs_workflows.py`. No model is created. An optional provider example would construct `ChatOpenAI` only when `LANGGRAPH_USE_PROVIDER=1` and `OPENAI_API_KEY` is set. The default lab never does that.
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.graphs_workflows import build_chain_graph
 print(build_chain_graph().invoke({"topic": "graphs"}))
 ```
@@ -11009,7 +11830,14 @@ Expected keys include `topic`, `outline`, `draft` and `review`. The test asserts
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+
 class ChainState(TypedDict):
     topic: str
     outline: NotRequired[str]
@@ -11044,7 +11872,11 @@ def build_chain_graph():
 
 The offline chain below is deterministic. An optional provider path may construct `ChatOpenAI` only when `LANGGRAPH_USE_PROVIDER=1` and `OPENAI_API_KEY` is set. The default tests never do that.
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install: No external packages required.
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
 # Optional and not required for the offline suite.
 # from langchain_openai import ChatOpenAI
 # model = ChatOpenAI(model="gpt-4o-mini", temperature=0)
@@ -11070,19 +11902,28 @@ Input `topic="graphs"` yields review `accepted`. One model call is enough when y
 
 **`make_outline`.** State before the node:
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"topic": "graphs"}
 ```
 
 The f-string inserts the topic twice in spirit: the outline asks what graphs are and why they matter. The update is:
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"outline": "1. What is graphs? 2. Why it matters."}
 ```
 
 State after merge:
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"topic": "graphs", "outline": "1. What is graphs? 2. Why it matters."}
 ```
 
@@ -11090,13 +11931,19 @@ The node name is `outline`. The function name is `make_outline`. `add_node("outl
 
 **`make_draft`.** State before the node is the dictionary above. The node reads both `topic` and `outline`. If `outline` were missing, `state["outline"]` would raise `KeyError`. The update is:
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"draft": "Draft about graphs: 1. What is graphs? 2. Why it matters."}
 ```
 
 State after merge:
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "topic": "graphs",
     "outline": "1. What is graphs? 2. Why it matters.",
@@ -11108,13 +11955,19 @@ The draft deliberately includes the outline text. That makes the chain visible: 
 
 **`review_draft`.** State before the node includes `draft`. `len(state["draft"]) >= 20` is true for the teaching draft. `ok` is a Boolean. The update is:
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"review": "accepted"}
 ```
 
 Final state:
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "topic": "graphs",
     "outline": "1. What is graphs? 2. Why it matters.",
@@ -11137,7 +11990,10 @@ Input `topic=graphs`. Outline becomes `1. What is graphs? 2. Why it matters.` Dr
 
 Full dictionaries:
 
-```python
+```python title="33. Sequential workflows and prompt chaining" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"topic": "graphs"}
 {"topic": "graphs", "outline": "1. What is graphs? 2. Why it matters."}
 {
@@ -11215,7 +12071,10 @@ Cricket strike rate, balls per boundary and boundary-run percentage do not depen
 
 The CampusX notes use cricket metrics as the parallel-workflow example. This chapter keeps that lab. The same topology later scores a handbook FAQ draft with three independent rubric checks: language, clarity and analysis. A naive function can compute all three cricket numbers in one block:
 
-```python
+```python title="34. Parallel workflows, fan-out and structured scoring" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def naive_cricket(runs: int, balls: int, boundaries: int) -> str:
     strike = 0.0 if balls == 0 else round(100 * runs / balls, 2)
     bpb = 0.0 if boundaries == 0 else round(balls / boundaries, 2)
@@ -11252,7 +12111,15 @@ The essay graph has the same shape: `START` fans out to `language`, `clarity` an
 
 ### Setup and minimal example
 
-```python
+```python title="34. Parallel workflows, fan-out and structured scoring" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.graphs_workflows import build_cricket_graph, build_essay_graph
 
 print(build_cricket_graph().invoke({"runs": 0, "balls": 0, "boundaries": 0}))
@@ -11267,7 +12134,17 @@ Zero cricket inputs should print `0.0` for all three metrics and a summary that 
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="34. Parallel workflows, fan-out and structured scoring" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph pydantic
+
+from typing import Annotated
+from langgraph.graph import END, START, StateGraph
+from pydantic import Field
+from typing import NotRequired
+import operator
+
 class CricketState(TypedDict):
     runs: int
     balls: int
@@ -11386,7 +12263,10 @@ Each cricket node writes a different key, so no reducer is required. The summary
 
 **`strike_rate`.** Zero-input snapshot at the start of the fan-out superstep:
 
-```python
+```python title="34. Parallel workflows, fan-out and structured scoring" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"runs": 0, "balls": 0, "boundaries": 0}
 ```
 
@@ -11398,7 +12278,10 @@ Each cricket node writes a different key, so no reducer is required. The summary
 
 After the fan-out superstep merges, state is:
 
-```python
+```python title="34. Parallel workflows, fan-out and structured scoring" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "runs": 0,
     "balls": 0,
@@ -11413,7 +12296,10 @@ Sibling nodes did not see each other’s writes during the superstep. The merge 
 
 **`cricket_summary`.** This node runs in the next superstep, after the join. It reads the three derived keys and writes one summary string. Final state adds:
 
-```python
+```python title="34. Parallel workflows, fan-out and structured scoring" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"summary": "SR 0.0; BPB 0.0; boundary% 0.0"}
 ```
 
@@ -11423,7 +12309,10 @@ Sibling nodes did not see each other’s writes during the superstep. The merge 
 
 **Essay fan-out.** Input:
 
-```python
+```python title="34. Parallel workflows, fan-out and structured scoring" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"essay": "Clear because it ends.", "observations": []}
 ```
 
@@ -11445,7 +12334,10 @@ Zero cricket inputs produce strike rate 0.0, balls per boundary 0.0 and boundary
 
 Essay dictionaries:
 
-```python
+```python title="34. Parallel workflows, fan-out and structured scoring" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"essay": "Clear because it ends.", "observations": []}
 # after fan-out merge, one legal order
 {
@@ -11524,7 +12416,10 @@ A quadratic solver must not pretend every coefficient set has two real roots. A 
 
 The CampusX notes use a quadratic solver as the conditional-workflow example. This chapter keeps that lab. The support graph is the handbook-adjacent twin: an employee review of an internal tool may be positive, negative, neutral or uncertain. A naive solver always applies the two-root formula:
 
-```python
+```python title="35. Conditional workflows and routing" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def naive_quadratic(a: int, b: int, c: int) -> str:
     disc = b ** 2 - 4 * a * c
     root = (-b + disc ** 0.5) / (2 * a)
@@ -11556,7 +12451,15 @@ Walk the arrows. `coefficients` enters `compute discriminant`. That node writes 
 
 ### Setup and minimal example
 
-```python
+```python title="35. Conditional workflows and routing" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.graphs_workflows import build_quadratic_graph, build_support_graph
 
 print(build_quadratic_graph().invoke({"a": 1, "b": 2, "c": 1})["route"])
@@ -11569,7 +12472,14 @@ Expected prints: `one_real` and `uncertain`. `a=1, b=2, c=1` is `(x+1)^2`, which
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="35. Conditional workflows and routing" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+
 class QuadState(TypedDict):
     a: int
     b: int
@@ -11719,19 +12629,28 @@ How the statements run:
 
 **`discriminant` for `a=1, b=2, c=1`.** State before the node:
 
-```python
+```python title="35. Conditional workflows and routing" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"a": 1, "b": 2, "c": 1}
 ```
 
 `a == 0` is false. `value = 2 ** 2 - 4 * 1 * 1 = 4 - 4 = 0`. The `elif value == 0` branch sets `route = "one_real"`. The update is:
 
-```python
+```python title="35. Conditional workflows and routing" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"discriminant": 0, "route": "one_real"}
 ```
 
 State after merge:
 
-```python
+```python title="35. Conditional workflows and routing" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"a": 1, "b": 2, "c": 1, "discriminant": 0, "route": "one_real"}
 ```
 
@@ -11741,7 +12660,10 @@ State after merge:
 
 **`one_real`.** State before the node is the post-discriminant dictionary. The node returns `{"roots": "one repeated real root"}`. Final state:
 
-```python
+```python title="35. Conditional workflows and routing" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "a": 1,
     "b": 2,
@@ -11756,7 +12678,10 @@ State after merge:
 
 **Support path for `maybe later`.** State starts as `{"review": "maybe later"}`. `classify` lowercases the text. None of `love`, `great`, `bad`, `broken` or `ok` appears, so sentiment is `uncertain`. After classify:
 
-```python
+```python title="35. Conditional workflows and routing" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"review": "maybe later", "sentiment": "uncertain"}
 ```
 
@@ -11772,7 +12697,10 @@ State after merge:
 
 `a=0` dictionaries:
 
-```python
+```python title="35. Conditional workflows and routing" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"a": 0, "b": 2, "c": 1}
 {"a": 0, "b": 2, "c": 1, "discriminant": 0, "route": "not_quadratic"}
 {
@@ -11851,7 +12779,10 @@ An optimizer that loops until a model says “good” can run forever or spend a
 
 The handbook assistant is asked to polish a short leave-policy note. A naive loop keeps revising until the draft looks finished:
 
-```python
+```python title="36. Iterative workflows and evaluator-optimizer" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def naive_optimize(draft: str) -> str:
     while "final" not in draft:
         draft = draft + " final"
@@ -11896,7 +12827,15 @@ The second diagram uses the lab’s exact outcome strings. `generate` enters `ev
 
 ### Setup and minimal example
 
-```python
+```python title="36. Iterative workflows and evaluator-optimizer" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.graphs_workflows import build_loop_graph
 
 print(build_loop_graph().invoke({"draft": "note", "attempts": 0, "max_attempts": 3, "history": []})["outcome"])
@@ -11909,7 +12848,16 @@ Expected prints: `accepted` and `budget_exhausted`. Pass `history: []` so the li
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="36. Iterative workflows and evaluator-optimizer" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from typing import Annotated
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+import operator
+
 class LoopState(TypedDict):
     draft: str
     attempts: int
@@ -11973,13 +12921,19 @@ With `max_attempts=3`, draft `note` is revised and then accepted. With `max_atte
 
 **Generous budget, start:**
 
-```python
+```python title="36. Iterative workflows and evaluator-optimizer" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"draft": "note", "attempts": 0, "max_attempts": 3, "history": []}
 ```
 
 **`generate`.** `state["draft"] or "short"` keeps `"note"` because a non-empty string is truthy. An empty draft would become `"short"`. The node increments attempts to `1` and returns a one-item history slice. After merge:
 
-```python
+```python title="36. Iterative workflows and evaluator-optimizer" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "draft": "note",
     "attempts": 1,
@@ -11990,7 +12944,10 @@ With `max_attempts=3`, draft `note` is revised and then accepted. With `max_atte
 
 **First `evaluate`.** `"final" in "note"` is false. `attempts >= max_attempts` is `1 >= 3`, false. Outcome is `needs_improvement`. After merge:
 
-```python
+```python title="36. Iterative workflows and evaluator-optimizer" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "draft": "note",
     "attempts": 1,
@@ -12004,7 +12961,10 @@ With `max_attempts=3`, draft `note` is revised and then accepted. With `max_atte
 
 **`revise`.** The node appends `" final"` to the draft and returns history slice `["revise"]`. After merge:
 
-```python
+```python title="36. Iterative workflows and evaluator-optimizer" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "draft": "note final",
     "attempts": 1,
@@ -12016,7 +12976,10 @@ With `max_attempts=3`, draft `note` is revised and then accepted. With `max_atte
 
 The edge `revise -> evaluate` starts the next evaluation. `"final" in "note final"` is true, so outcome becomes `accepted`. After merge:
 
-```python
+```python title="36. Iterative workflows and evaluator-optimizer" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {
     "draft": "note final",
     "attempts": 1,
@@ -12109,7 +13072,10 @@ A static fan-out cannot create one worker per task when the task count is known 
 
 The handbook assistant sometimes receives a list of section IDs to refresh: leave, travel, access errors. Today the list has four IDs. Tomorrow it may have one or none. Chapter 34’s cricket graph drew three fixed branches. You cannot draw a new edge every time the list length changes. A naive loop can process a runtime list:
 
-```python
+```python title="37. Dynamic orchestrator-workers with Send and Command" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def naive_workers(tasks: list[str]) -> str:
     results = [f"done:{task}" for task in tasks[:3]]
     return " | ".join(sorted(results)) if results else "empty-plan"
@@ -12142,7 +13108,15 @@ The command graph is smaller: `START` to `route` to `finish` to `END`, except th
 
 ### Setup and minimal example
 
-```python
+```python title="37. Dynamic orchestrator-workers with Send and Command" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.graphs_workflows import build_command_graph, build_send_graph
 
 print(build_send_graph().invoke({"tasks": ["b", "a", "c", "d"], "results": []})["report"])
@@ -12155,7 +13129,18 @@ Expected prints: `done:a | done:b | done:c` and `negative:-2`. The fourth task `
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="37. Dynamic orchestrator-workers with Send and Command" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from typing import Annotated
+from langgraph.types import Command
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+from langgraph.types import Send
+import operator
+
 class WorkerState(TypedDict):
     tasks: list[str]
     results: Annotated[list[str], operator.add]
@@ -12240,19 +13225,31 @@ Empty tasks produce `empty-plan`. Input `-2` produces label `negative:-2`.
 
 **Start:**
 
-```python
+```python title="37. Dynamic orchestrator-workers with Send and Command" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"tasks": ["b", "a", "c", "d"], "results": []}
 ```
 
 **`plan`.** `state["tasks"][:3]` keeps the first three items: `["b", "a", "c"]`. The slice is the budget. After merge:
 
-```python
+```python title="37. Dynamic orchestrator-workers with Send and Command" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"tasks": ["b", "a", "c"], "results": []}
 ```
 
 **`fan_out`.** The task list is non-empty, so the router returns three `Send` objects:
 
-```python
+```python title="37. Dynamic orchestrator-workers with Send and Command" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from langgraph.types import Send
+
 [
     Send("worker", {"task": "b"}),
     Send("worker", {"task": "a"}),
@@ -12280,7 +13277,10 @@ Tasks `b, a, c, d` become `b, a, c` after the cap. The report is `done:a | done:
 
 Send-graph dictionaries:
 
-```python
+```python title="37. Dynamic orchestrator-workers with Send and Command" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"tasks": ["b", "a", "c", "d"], "results": []}
 {"tasks": ["b", "a", "c"], "results": []}
 # after workers, one legal order
@@ -12294,7 +13294,10 @@ Send-graph dictionaries:
 
 Command-graph dictionaries:
 
-```python
+```python title="37. Dynamic orchestrator-workers with Send and Command" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 {"value": -2}
 {"value": -2, "label": "negative"}
 {"value": -2, "label": "negative:-2"}
@@ -12405,7 +13408,15 @@ The user message enters state. The reducer appends it. The node reads the full t
 
 `EchoModel` in `course/fakes.py` is the offline model. It returns `echo:` plus the last message text. `build_chat_graph` needs a checkpointer if history must survive across `invoke` calls.
 
-```python
+```python title="38. Conversational graphs, message types and add_messages" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langgraph.checkpoint.memory import InMemorySaver
 from course.chat_app import ask
 from course.graphs_persistence import build_chat_graph, replace_same_id
@@ -12427,8 +13438,19 @@ Parameter rationale.
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="38. Conversational graphs, message types and add_messages" class="Illustrative Excerpt"
 """Deterministic stand-ins. These never call a paid API."""
+from langgraph.graph import MessagesState
+
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install langgraph langchain-core
+
+from langgraph.graph import END, START, StateGraph
+from langchain_core.messages import HumanMessage
+from langgraph.graph.message import add_messages
+
 
 from __future__ import annotations
 
@@ -12525,7 +13547,11 @@ Walk the second turn on the same thread.
 
 Walk ID replacement with no graph.
 
-```python
+```python title="38. Conversational graphs, message types and add_messages" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core langgraph
+
 from langchain_core.messages import HumanMessage
 from langgraph.graph.message import add_messages
 
@@ -12669,7 +13695,15 @@ One graph object can serve many threads. Each thread has its own checkpoint hist
 
 ### Setup and minimal example
 
-```python
+```python title="39. Checkpointers, thread_id and persistence" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langgraph.checkpoint.memory import InMemorySaver
 from course.graphs_persistence import build_joke_graph
 
@@ -12692,7 +13726,17 @@ Parameter rationale.
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="39. Checkpointers, thread_id and persistence" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from typing import Annotated
+from langgraph.graph import END, START, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
+from typing import NotRequired
+from langgraph.graph.message import add_messages
+
 class JokeState(TypedDict):
     topic: str
     joke: NotRequired[str]
@@ -12727,7 +13771,15 @@ MESSAGE_REDUCER = Annotated[list, add_messages]
 
 The joke graph is compiled with `InMemorySaver`. The config dictionary is nested: the outer key is `configurable`, and `thread_id` lives inside it.
 
-```python
+```python title="39. Checkpointers, thread_id and persistence" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langgraph.checkpoint.memory import InMemorySaver
 from course.graphs_persistence import authorize_thread, build_joke_graph
 
@@ -12772,7 +13824,15 @@ Chat history uses the same snapshot fields. After two turns on thread `t1`, one 
 
 Print helper you can run from `examples/langgraph`:
 
-```python
+```python title="39. Checkpointers, thread_id and persistence" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langgraph.checkpoint.memory import InMemorySaver
 from course.graphs_persistence import build_joke_graph
 
@@ -12909,7 +13969,15 @@ The fork starts from the snapshot whose `next` is `explain`. `update_state` retu
 
 ### Setup and minimal example
 
-```python
+```python title="40. Time travel, replay, fork and state history" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langgraph.checkpoint.memory import InMemorySaver
 from course.graphs_persistence import build_joke_graph
 
@@ -12935,7 +14003,15 @@ Parameter rationale.
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="40. Time travel, replay, fork and state history" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
+from typing import NotRequired
+
 class JokeState(TypedDict):
     topic: str
     joke: NotRequired[str]
@@ -12989,7 +14065,15 @@ Walk the fork with intermediate values. Checkpoint IDs change every run. Search 
 
 Replay without changing the topic:
 
-```python
+```python title="40. Time travel, replay, fork and state history" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langgraph.checkpoint.memory import InMemorySaver
 from course.graphs_persistence import build_joke_graph
 
@@ -13159,7 +14243,15 @@ Read the arrows.
 
 ### Setup and minimal example
 
-```python
+```python title="41. Human-in-the-loop: interrupt, approval and resumption" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from course.graphs_persistence import build_approval_graph
@@ -13186,7 +14278,16 @@ Parameter rationale.
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="41. Human-in-the-loop: interrupt, approval and resumption" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
+from typing import NotRequired
+from langgraph.types import interrupt
+
 class ApprovalState(TypedDict):
     draft: str
     outcome: NotRequired[str]
@@ -13402,7 +14503,15 @@ Read the arrows.
 
 ### Setup and minimal example
 
-```python
+```python title="42. Durable execution, failure recovery and idempotency" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.graphs_persistence import ATTEMPTS, build_retry_graph
 
 ATTEMPTS["n"] = 0
@@ -13426,7 +14535,17 @@ Parameter rationale.
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="42. Durable execution, failure recovery and idempotency" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install langgraph
+
+from langgraph.types import RetryPolicy
+
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+
 class RetryState(TypedDict):
     step: NotRequired[str]
     receipt: NotRequired[str]
@@ -13636,7 +14755,17 @@ The browser sends input. Streamlit keeps display state for the current session. 
 
 Install optional requirements only if you want the UI. The backend used by tests is `course/chat_app.py` and `chat_app/backend.py`. GitHub Pages cannot run this app.
 
-```python
+```python title="43. Streamlit chatbot: frontend and backend separation" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python -c "from chat_app.backend import reply; print(reply('demo-thread', 'hello'))"
+#
+# chat_app is a local package under examples/langgraph. It is not a PyPI distribution.
+# Optional UI: python -m pip install -r requirements-optional.txt
+# Then: streamlit run chat_app/app.py
+
 from chat_app.backend import reply
 print(reply("demo-thread", "hello"))
 ```
@@ -13654,8 +14783,16 @@ Parameter rationale.
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="43. Streamlit chatbot: frontend and backend separation" class="Local Project Example"
 """Chapter 43 backend. The compiled graph is the authority; the UI is a view."""
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 
 import sys
 from pathlib import Path
@@ -13906,7 +15043,15 @@ Read the arrows.
 
 ### Setup and minimal example
 
-```python
+```python title="44. Streaming nodes, tokens, events and progress" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from course.chat_app import safe_stream_updates
@@ -13930,7 +15075,13 @@ Parameter rationale.
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="44. Streaming nodes, tokens, events and progress" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.messages import AIMessage
+
 def safe_stream_updates(app, payload: dict, config: dict) -> list[str]:
     """Keep only assistant-visible text from the echo node."""
     chunks = []
@@ -13983,7 +15134,11 @@ Walk other stream modes on the same echo graph, for teaching. These observations
 
 A generator sketch for the optional UI:
 
-```python
+```python title="44. Streaming nodes, tokens, events and progress" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
 from langchain_core.messages import AIMessage, HumanMessage
 
 
@@ -14118,7 +15273,15 @@ The registry maps a user to thread IDs and titles. The selected thread is loaded
 
 ### Setup and minimal example
 
-```python
+```python title="45. Multiple threads, New Chat, titles and resume" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.chat_app import ThreadRegistry
 
 registry = ThreadRegistry()
@@ -14138,7 +15301,15 @@ Parameter rationale.
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="45. Multiple threads, New Chat, titles and resume" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.messages import AIMessage
+from langchain_core.messages import HumanMessage
+import uuid
+
 class ThreadRegistry:
     """Owner-keyed registry. Listing every checkpoint thread is not authorization."""
 
@@ -14336,7 +15507,15 @@ The graph writes checkpoints through the saver. The file is the durable layer. R
 
 ### Setup and minimal example
 
-```python
+```python title="46. SQLite persistence and production database migration" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from pathlib import Path
 from course.chat_app import ask, open_sqlite_saver
 from course.graphs_persistence import build_chat_graph
@@ -14362,7 +15541,17 @@ Parameter rationale.
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="46. SQLite persistence and production database migration" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install langchain-core
+
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+from langchain_core.messages import HumanMessage
+import sqlite3
+
 def open_sqlite_saver(path: Path) -> tuple[sqlite3.Connection, SqliteSaver]:
     conn = sqlite3.connect(path, check_same_thread=False)
     saver = SqliteSaver(conn)
@@ -14559,7 +15748,15 @@ If validation fails, the application still owes a correlated error `ToolMessage`
 
 ### Setup and minimal example
 
-```python
+```python title="47. Tools and the model-tool message protocol" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.agents import run_tool_roundtrip
 message = run_tool_roundtrip()
 print(message.content, message.tool_call_id)
@@ -14571,7 +15768,15 @@ Run this from `examples/langgraph` with the virtual environment active. The prin
 
 `run_tool_roundtrip` does not call a provider. It builds a scripted `AIMessage`, invokes `add` with the recorded arguments, and returns the matched `ToolMessage`. You can inspect the tool without a model:
 
-```python
+```python title="47. Tools and the model-tool message protocol" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.agents import add, handbook_lookup
 
 print(add.invoke({"a": 2, "b": 3}))
@@ -14585,7 +15790,18 @@ The first print is `5`. The learner leave lookup returns both public leave snipp
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="47. Tools and the model-tool message protocol" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.messages import AIMessage
+from langchain_core.messages import ToolMessage
+
 @tool
 def add(a: int, b: int) -> int:
     """Add two integers. Read-only arithmetic."""
@@ -14752,7 +15968,15 @@ Challenge: add a tool that refuses an empty handbook query.
 
 Work the guided exercise like this:
 
-```python
+```python title="47. Tools and the model-tool message protocol" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.agents import add
 
 try:
@@ -14765,7 +15989,15 @@ Solution: in the tested environment this prints `ValidationError`, because `2.5`
 
 Work the challenge like this. Keep the original `handbook_lookup` unchanged in the lab file unless you are editing a copy:
 
-```python
+```python title="47. Tools and the model-tool message protocol" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langchain_core.tools import tool
 from course.handbook import retrieve
 
@@ -14894,7 +16126,15 @@ flowchart TD
 
 ### Setup and minimal example
 
-```python
+```python title="48. A bounded tool-calling agent and create_agent" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langchain_core.messages import HumanMessage
 from course.agents import build_tool_agent
 
@@ -14908,7 +16148,15 @@ The printed line is `The sum is 5.` The input dictionary must include both `mess
 
 To see the whole transcript:
 
-```python
+```python title="48. A bounded tool-calling agent and create_agent" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langchain_core.messages import HumanMessage
 from course.agents import build_tool_agent
 
@@ -14926,7 +16174,18 @@ You should see `HumanMessage`, then an `AIMessage` with empty content, then `Too
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="48. A bounded tool-calling agent and create_agent" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install langchain-core langgraph
+
+from langgraph.prebuilt import ToolNode, tools_condition
+
+from langchain_core.messages import AIMessage
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+
 class AgentState(MessagesState):
     tool_calls_used: NotRequired[int]
 
@@ -15013,7 +16272,11 @@ Parameter rationale:
 
 Compare with `create_agent`. A sketch, not a live run in this lab, looks like this:
 
-```python
+```python title="48. A bounded tool-calling agent and create_agent" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain
+
 from langchain.agents import create_agent
 
 # Illustrative comparison. A live provider run was not executed in this chapter.
@@ -15098,7 +16361,15 @@ Challenge: compare the low-level graph with a `create_agent` sketch and list one
 
 Guided solution:
 
-```python
+```python title="48. A bounded tool-calling agent and create_agent" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from langchain_core.messages import HumanMessage
 from course.agents import build_tool_agent
 
@@ -15207,7 +16478,15 @@ The adapter is the only bridge. Parent and child do not share memory by accident
 
 ### Setup and minimal example
 
-```python
+```python title="49. Subgraphs, composition and multi-agent handoffs" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.agents import build_parent, build_supervisor
 
 print(build_parent().invoke({"question": "hello"}))
@@ -15218,7 +16497,15 @@ The parent prints a dictionary whose `verdict` is `ok` and whose `hops` is `1`. 
 
 Also try an empty question and a handbook task:
 
-```python
+```python title="49. Subgraphs, composition and multi-agent handoffs" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.agents import build_parent, build_supervisor
 
 print(build_parent().invoke({"question": ""}))
@@ -15232,7 +16519,15 @@ The empty question returns `verdict="empty"`. The leave task returns authorized 
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="49. Subgraphs, composition and multi-agent handoffs" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install langgraph
+
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+
 class ChildState(TypedDict):
     text: str
     verdict: NotRequired[str]
@@ -15439,7 +16734,11 @@ Guided solution: change only the worker body, for example to `return {"result": 
 
 A copy-paste check:
 
-```python
+```python title="49. Subgraphs, composition and multi-agent handoffs" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install:
+# python -m pip install langgraph
+
 from typing import Literal
 from typing_extensions import NotRequired, TypedDict
 from langgraph.graph import END, START, StateGraph
@@ -15463,7 +16762,15 @@ The function returns `{"result": "math:five"}`. The key name is unchanged.
 
 Challenge solution: after `build_parent().invoke({"question": "hello"})`, assert `"text" not in result`. The child used `text`, but the parent output schema and adapter never copied that field. If you need to deny a field, omit it from the adapter return value and from the parent `TypedDict`. Do not rely on the caller to ignore a leaked key.
 
-```python
+```python title="49. Subgraphs, composition and multi-agent handoffs" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.agents import build_parent
 
 result = build_parent().invoke({"question": "hello"})
@@ -15569,7 +16876,15 @@ flowchart LR
 
 The offline stand-in is `LocalToolServer` in `course/agents.py`. It demonstrates discovery and allowlisting without network access.
 
-```python
+```python title="50. MCP and external tools" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.agents import LocalToolServer, discover_allowed
 
 server = LocalToolServer()
@@ -15582,7 +16897,15 @@ The printed discovery result is `['handbook_lookup']`. The server advertised two
 
 Also call the allowed tool and the denied tool:
 
-```python
+```python title="50. MCP and external tools" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.agents import LocalToolServer
 
 server = LocalToolServer()
@@ -15600,7 +16923,10 @@ except PermissionError as exc:
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="50. MCP and external tools" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 class LocalToolServer:
     """A harmless local stand-in for an MCP server: discovery plus one lookup."""
 
@@ -15665,7 +16991,10 @@ Parameter rationale:
 
 If you later install the optional MCP extra, the live shape is conceptually:
 
-```python
+```python title="50. MCP and external tools" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 # Illustrative only. This chapter did not execute MCPAdapter.
 # from langchain.mcp import MCPAdapter
 # Adapter APIs are beta and may change. Allowlist after discovery.
@@ -15750,7 +17079,15 @@ Challenge: write the migration note from `MultiServerMCPClient` to `MCPAdapter` 
 
 Guided solution:
 
-```python
+```python title="50. MCP and external tools" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.agents import ALLOWED_TOOLS, LocalToolServer
 
 server = LocalToolServer()
@@ -15860,7 +17197,15 @@ There is no arrow from the question directly to generation. The generator is not
 
 The corpus and `retrieve` helper live in `course/handbook.py`. The graph is `build_rag_graph`.
 
-```python
+```python title="51. Deterministic graph-based RAG" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import build_rag_graph
 print(build_rag_graph().invoke({"question": "2026 leave India employees", "role": "learner"}))
 ```
@@ -15869,7 +17214,15 @@ The printed state includes `status="answered"` and citations that include `hr-26
 
 Also run the denial and abstention cases:
 
-```python
+```python title="51. Deterministic graph-based RAG" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.handbook import retrieve
 from course.rag_memory import build_rag_graph
 
@@ -15884,7 +17237,15 @@ The learner Atlas list is empty. The engineering Atlas list contains `eng-privat
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="51. Deterministic graph-based RAG" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install langgraph
+
+from langgraph.graph import END, START, StateGraph
+from typing import NotRequired
+
 def allowed_docs(role: str) -> list[dict]:
     """Server-derived role. Never trust a role string supplied only by the browser."""
     return [doc for doc in HANDBOOK if doc["access"] in {"all", role}]
@@ -16079,7 +17440,15 @@ Challenge: add a citation check that drops any ID not present in the authorized 
 
 Guided solution:
 
-```python
+```python title="51. Deterministic graph-based RAG" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import build_rag_graph
 
 result = build_rag_graph().invoke({"question": "2025 leave India employees", "role": "learner"})
@@ -16091,7 +17460,10 @@ In the tested keyword helper the citations are `['hr-26', 'hr-25']` and the stat
 
 Challenge solution:
 
-```python
+```python title="51. Deterministic graph-based RAG" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def citation_check(evidence: list[dict], citations: list[str]) -> list[str]:
     allowed = {doc["id"] for doc in evidence}
     return [doc_id for doc_id in citations if doc_id in allowed]
@@ -16202,7 +17574,15 @@ flowchart TD
 
 ### Setup and minimal example
 
-```python
+```python title="52. Adaptive, corrective and verification loops" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import build_corrective_graph
 print(build_corrective_graph().invoke({"question": "India employees leave", "role": "learner"})["status"])
 ```
@@ -16211,7 +17591,15 @@ The printed status is `answered`. The original question has no `2026`, so the gr
 
 Also print the rewritten question and attempts:
 
-```python
+```python title="52. Adaptive, corrective and verification loops" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import build_corrective_graph
 
 result = build_corrective_graph().invoke({"question": "India employees leave", "role": "learner"})
@@ -16226,7 +17614,14 @@ The question is now `India employees leave 2026`. Attempts are `2`. Citations in
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="52. Adaptive, corrective and verification loops" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install langgraph
+
+from langgraph.graph import END, START, StateGraph
+
 def grade(state: RAGState) -> dict:
     docs = state.get("evidence") or []
     sufficient = bool(docs) and "2026" in state["question"]
@@ -16396,7 +17791,15 @@ Challenge: add a conflict fixture where two authorized documents disagree and fo
 
 Guided solution:
 
-```python
+```python title="52. Adaptive, corrective and verification loops" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import build_corrective_graph
 
 result = build_corrective_graph().invoke({"question": "India employees leave", "role": "learner"})
@@ -16409,7 +17812,10 @@ The printed values are `2`, `India employees leave 2026` and `answered`. The rew
 
 Challenge solution: add a tiny conflict check that runs on evidence before generate. Two authorized leave documents already disagree in year and day count: `hr-26` says 20 days in 2026, `hr-25` says 15 days in 2025. A teaching check can abstain when both IDs are present and the question does not name a year.
 
-```python
+```python title="52. Adaptive, corrective and verification loops" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def conflict_abstain(evidence: list[dict], question: str) -> bool:
     ids = {doc["id"] for doc in evidence}
     years_named = "2025" in question or "2026" in question
@@ -16515,7 +17921,15 @@ The lab rewrite rule appends `leave` when a hop finds nothing. That rule is a fi
 
 ### Setup and minimal example
 
-```python
+```python title="53. Agentic RAG with retrieval tools and controlled multi-hop" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import agentic_retrieve
 print(agentic_retrieve("leave India", "learner"))
 ```
@@ -16524,7 +17938,15 @@ The learner leave query returns at least one citation and stops within the hop b
 
 Also run a miss that uses the second hop, and a one-hop bound:
 
-```python
+```python title="53. Agentic RAG with retrieval tools and controlled multi-hop" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import agentic_retrieve
 
 print(agentic_retrieve("quantum bananas", "learner"))
@@ -16538,7 +17960,14 @@ Inspect those dictionaries. The teaching rewrite can change a miss into a leave 
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="53. Agentic RAG with retrieval tools and controlled multi-hop" class="Continuation"
+# Classification: Continuation
+# Setup:
+# Continuation snippet. Run the earlier chapter setup named in the surrounding text.
+# Advanced RAG shared objects come from Chapter 2 unless a later chapter defines them.
+# Standalone interview versions live in the Syntax Guide.
+# Install: No external packages required.
+
 def agentic_retrieve(question: str, role: str, max_hops: int = 2) -> dict:
     hops = 0
     evidence = []
@@ -16690,7 +18119,15 @@ Challenge: assert that every cited ID is in the authorized handbook set.
 
 Guided solution:
 
-```python
+```python title="53. Agentic RAG with retrieval tools and controlled multi-hop" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import agentic_retrieve
 
 result = agentic_retrieve("quantum bananas", "learner", max_hops=1)
@@ -16701,7 +18138,15 @@ The first hop finds nothing, the budget ends, and the helper returns `answer="ab
 
 Challenge solution:
 
-```python
+```python title="53. Agentic RAG with retrieval tools and controlled multi-hop" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.handbook import allowed_docs
 from course.rag_memory import agentic_retrieve
 
@@ -16799,7 +18244,15 @@ There is no arrow from user `u1`’s namespace to user `u2`’s read. Isolation 
 
 ### Setup and minimal example
 
-```python
+```python title="54. Short-term versus long-term memory and context management" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import delete_preference, memory_demo, read_preference
 
 store, saver = memory_demo()
@@ -16816,7 +18269,16 @@ The returned `saver` is an `InMemorySaver`. The preference helpers do not read i
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="54. Short-term versus long-term memory and context management" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+# Install:
+# python -m pip install langgraph
+
+from langgraph.store.memory import InMemoryStore
+
+from langgraph.checkpoint.memory import InMemorySaver
+
 def memory_demo():
     store = InMemoryStore()
     store.put(("user", "u1"), "tone", {"value": "short"})
@@ -16959,7 +18421,15 @@ Challenge: trim a fake transcript to the last two messages while keeping a cited
 
 Guided solution:
 
-```python
+```python title="54. Short-term versus long-term memory and context management" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.rag_memory import memory_demo, read_preference
 
 store, _saver = memory_demo()
@@ -16976,7 +18446,10 @@ User 1 still reads tone `short`. User 1’s new length is `brief`. User 2’s le
 
 Challenge solution:
 
-```python
+```python title="54. Short-term versus long-term memory and context management" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 transcript = [
     {"type": "human", "content": "How many leave days in 2026?"},
     {"type": "ai", "content": "", "tool_call_id": "call-1"},
@@ -17075,7 +18548,15 @@ The three incoming arrows stay separate. The payload carries invoice numbers or,
 
 ### Setup and minimal example
 
-```python
+```python title="55. Graph API versus Functional API, runtime context and configuration" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.quality import graph_total, invoice_workflow
 
 print(invoice_workflow.invoke({"unit_price": 4, "quantity": 5}))
@@ -17088,7 +18569,10 @@ Run this from `examples/langgraph` with the virtual environment active. The firs
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="55. Graph API versus Functional API, runtime context and configuration" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 @task
 def multiply(price: int, quantity: int) -> int:
     if price < 0 or quantity < 0:
@@ -17123,7 +18607,10 @@ The Graph API version from chapter 30 is the other half of the comparison. `buil
 
 A parseable reminder of the three dictionaries looks like this. The invoice lab itself does not persist a thread. The shape is the contract you will reuse when the handbook assistant is served:
 
-```python
+```python title="55. Graph API versus Functional API, runtime context and configuration" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 payload = {"unit_price": 4, "quantity": 5}
 config = {"configurable": {"thread_id": "invoice-demo"}}
 server_context = {"user_id": "u1", "role": "learner"}
@@ -17305,7 +18792,15 @@ The queue holds handbook or invoice requests. Limited workers call the graph. St
 
 ### Setup and minimal example
 
-```python
+```python title="56. Async, concurrency, streaming and resource budgets" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 import asyncio
 from course.quality import bounded_async_totals
 
@@ -17318,7 +18813,12 @@ print(asyncio.run(bounded_async_totals([(2, 3), (4, 5)])))
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="56. Async, concurrency, streaming and resource budgets" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
+import asyncio
+
 async def bounded_async_totals(pairs: list[tuple[int, int]], limit: int = 2) -> list[int]:
     semaphore = asyncio.Semaphore(limit)
 
@@ -17348,7 +18848,10 @@ Inputs `(2, 3)` and `(4, 5)` return `[6, 20]`.
 
 A parseable sketch of the same budget, without the graph, helps if you want to see the semaphore alone:
 
-```python
+```python title="56. Async, concurrency, streaming and resource budgets" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 import asyncio
 
 async def main() -> list[int]:
@@ -17536,7 +19039,15 @@ The recorded input is the fixture. The failing test names the contract. The obse
 
 ### Setup and minimal example
 
-```python
+```python title="57. Testing, debugging and evaluation for graphs" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 print('offline graph tests live in examples/langgraph/tests/test_labs.py')
 ```
 
@@ -17554,7 +19065,10 @@ The local run for this rewrite printed twelve dots and finished successfully. Th
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="57. Testing, debugging and evaluation for graphs" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 def test_workflow_patterns():
     chain = build_chain_graph().invoke({"topic": "graphs"})
     assert chain["review"] == "accepted"
@@ -17593,7 +19107,10 @@ The suite around this excerpt is the rest of the inspection. `test_quality_helpe
 
 A parseable illustration of sorting before comparison:
 
-```python
+```python title="57. Testing, debugging and evaluation for graphs" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 observations = [("language", 1), ("clarity", 1), ("analysis", 1)]
 print(sorted(name for name, _ in observations))
 ```
@@ -17770,7 +19287,15 @@ Read the arrows from the top. The request first meets authorization of user and 
 
 ### Setup and minimal example
 
-```python
+```python title="58. Observability, security and reliability" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.quality import blocked_injection, redact
 
 print(redact("api_key=super-secret"))
@@ -17783,7 +19308,12 @@ The first print is `[REDACTED]`. The second print is `True`, meaning the shell r
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="58. Observability, security and reliability" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
+import re
+
 SECRET = re.compile(r"(api[_-]?key|token)\s*[:=]\s*\S+", re.I)
 
 
@@ -17813,7 +19343,10 @@ How the statements run:
 
 A parseable check of the two helpers:
 
-```python
+```python title="58. Observability, security and reliability" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 import re
 
 SECRET = re.compile(r"(api[_-]?key|token)\s*[:=]\s*\S+", re.I)
@@ -17868,7 +19401,10 @@ Intermediate values:
 
 A sample synthetic event, labeled as a teaching sketch rather than a captured production trace:
 
-```python
+```python title="58. Observability, security and reliability" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 event = {
     "run_id": "run-demo",
     "thread_id": "demo-1",
@@ -17998,7 +19534,15 @@ Read the solid arrows as runtime calls. The client calls the API. The API checks
 
 ### Setup and minimal example
 
-```python
+```python title="59. Serving, deployment and lifecycle" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from fastapi.testclient import TestClient
 from course.api import app
 
@@ -18014,8 +19558,16 @@ The health body is `{'status': 'ok', 'mode': 'local-fake'}`. FastAPI is listed i
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="59. Serving, deployment and lifecycle" class="Local Project Example"
 """Chapter 59 local FastAPI wrapper. Not deployed to GitHub Pages."""
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 
 from __future__ import annotations
 
@@ -18257,7 +19809,15 @@ Each user arrow writes that user’s thread into SQLite. After restart, the relo
 
 ### Setup and minimal example
 
-```python
+```python title="60. Capstone: enterprise handbook assistant with durable approvals" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 from course.capstone import build_capstone
 print(build_capstone)
 ```
@@ -18285,8 +19845,16 @@ Those three lines are the minimal demo. The walkthrough below unpacks the interm
 
 The excerpt below is the tested lab code for this chapter. Imports and shared fixtures are defined in the linked file. Run it from `examples/langgraph` with the virtual environment active.
 
-```python
+```python title="60. Capstone: enterprise handbook assistant with durable approvals" class="Local Project Example"
 """Chapters 59-60: local serving helpers and the handbook capstone graph."""
+# Classification: Local Project Example
+# Setup:
+# cd examples/langgraph
+# python -m pip install -r requirements-core.txt
+# python labs/ch30_first_graph.py
+#
+# Local course modules live under examples/langgraph/course.
+
 
 from __future__ import annotations
 
@@ -18899,7 +20467,10 @@ Arrow by arrow: `Log line: draft started` is one dated event. `Metric: p95 draft
 
 From `examples/langsmith`, with the virtual environment active. The from-scratch path does not import LangSmith.
 
-```python
+```python title="61. Why AI applications need observability" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 from dataclasses import dataclass
 
 @dataclass(frozen=True)
@@ -18936,7 +20507,14 @@ Intermediate values you should print before you trust the last line:
 
 The maintained lab stores the same idea in `course.traces`. The lab `Span` also carries `parent` and `status`, which the from-scratch class omits so the first example stays small.
 
-```python
+```python title="61. Why AI applications need observability" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.traces import SCENARIOS, diagnose, slowest, wall_time_ms
 
 spans = SCENARIOS["latency"]
@@ -19116,7 +20694,14 @@ Arrow by arrow: the first call forces tracing off and receives the function resu
 
 Modern variables supported by the tested SDK include `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_ENDPOINT`, `LANGSMITH_PROJECT` and `LANGSMITH_WORKSPACE_ID`. Older lecture aliases such as `LANGCHAIN_TRACING_V2` and other `LANGCHAIN_*` tracing names are migration notes, not the default. Regional accounts need the matching endpoint. Workspace-scoped keys may need `LANGSMITH_WORKSPACE_ID`.
 
-```python
+```python title="62. LangSmith setup, projects and opt-in tracing" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.config import force_offline, tracing_enabled_now
 from course.traces import disabled_nested_trace
 
@@ -19131,7 +20716,14 @@ The full disabled payload is `{'result': {'word_count': 4, 'text': 'A synthetic 
 
 The LCEL path is a deterministic chain, not a provider model:
 
-```python
+```python title="62. LangSmith setup, projects and opt-in tracing" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.traces import run_job_chain
 
 print(run_job_chain("  Python   role ")["result"]["draft"])
@@ -19143,7 +20735,14 @@ The full job result is `{'job': 'Python role', 'skills': ['python'], 'draft': 'A
 
 Optional remote upload is architecture plus guarded code, not a default run:
 
-```python
+```python title="62. LangSmith setup, projects and opt-in tracing" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 import os
 import langsmith as ls
 from course.config import require_upload_ready
@@ -19301,7 +20900,10 @@ Arrow by arrow: `Root run: answer request` is the handbook turn. `Graph node: re
 
 From-scratch mental model: a wrapper records start, calls the function, records end or error, and re-raises.
 
-```python
+```python title="63. Trace trees and custom instrumentation" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 import time
 
 def timed(fn):
@@ -19328,7 +20930,14 @@ The from-scratch wrapper already shows the shape of instrumentation: record a st
 
 Maintained instrumentation:
 
-```python
+```python title="63. Trace trees and custom instrumentation" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.traces import disabled_nested_trace, local_nested_trace
 
 print(disabled_nested_trace("A synthetic   trace example."))
@@ -19475,7 +21084,10 @@ Arrow by arrow: `Project or agent environment` stores many traces. `Thread group
 
 ### Setup and minimal example
 
-```python
+```python title="64. Run names, tags, metadata and identifiers" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 from uuid import uuid4
 
 def turn_config(owned_thread_id: str, app_version: str) -> dict:
@@ -19502,7 +21114,12 @@ The same opaque value appears in `configurable.thread_id` and `metadata.thread_i
 
 Library inspection path, optional and not executed against a remote project:
 
-```python
+```python title="64. Run names, tags, metadata and identifiers" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install langsmith
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
 import os
 from langsmith import Client
 
@@ -19651,7 +21268,14 @@ Arrow by arrow: a `Sequential chain` can use the sum as wall time when stages do
 
 ### Setup and minimal example
 
-```python
+```python title="65. Sequential chain latency and cost debugging" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.traces import estimate_cost, run_job_chain, SCENARIOS, slowest, wall_time_ms
 
 print(slowest(SCENARIOS["latency"]).name, wall_time_ms(SCENARIOS["latency"]))
@@ -19809,7 +21433,14 @@ Arrow by arrow: `Retrieval failure` means the needed ID was missing or the wrong
 
 ### Setup and minimal example
 
-```python
+```python title="66. Trace RAG ingestion separately from query time" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.traces import IndexCache
 
 cache = IndexCache()
@@ -19966,7 +21597,14 @@ Arrow by arrow: `Root trace` owns `Model run`, `Tool run` and a second `Model ru
 
 ### Setup and minimal example
 
-```python
+```python title="67. Agent and graph trace debugging" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.traces import diagnose
 from course.tool_chat import run_tool_chat
 
@@ -20136,7 +21774,14 @@ Arrow by arrow: `Authorized conversation registry` decides that the caller may u
 
 ### Setup and minimal example
 
-```python
+```python title="68. Multi-turn chat traces and thread grouping" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.traces import chat_trace_counts, safe_stream_events
 from course.config import turn_config
 
@@ -20295,7 +21940,14 @@ Arrow by arrow: `Train split` holds `train-leave`. `Development split` holds `le
 
 ### Setup and minimal example
 
-```python
+```python title="69. Golden datasets and the failure-to-test workflow" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.evals import load_dataset, split_dataset
 
 rows = load_dataset()
@@ -20312,7 +21964,12 @@ Verified first test reference: `{'answer': '20', 'allowed_ids': ['hr-26'], 'requ
 
 Optional SDK dataset creation is not executed by default:
 
-```python
+```python title="69. Golden datasets and the failure-to-test workflow" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install langsmith
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
 import os
 from langsmith import Client
 
@@ -20465,7 +22122,14 @@ Arrow by arrow: both targets face the `Same test split`. The gate asks `All scor
 
 ### Setup and minimal example
 
-```python
+```python title="70. Offline evaluators and optional experiments" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.evals import answer_correct, citations_allowed, run_offline, target
 
 outputs = target({"question": "How many annual leave days in India in 2026?", "role": "learner"})
@@ -20489,7 +22153,14 @@ Verified v2 test rows all score 1 on `exact_answer`, `allowed_citations`, `requi
 
 Optional remote evaluation, not executed here:
 
-```python
+```python title="70. Offline evaluators and optional experiments" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 import os
 from langsmith import Client
 from course.evals import answer_correct, citations_allowed, target
@@ -20650,7 +22321,14 @@ Arrow by arrow: `User rating` asks `Owns this run?`. `no` reaches `Reject`. `yes
 
 ### Setup and minimal example
 
-```python
+```python title="71. Feedback, annotation and prompt versions" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.feedback import FeedbackRegistry, prompt_for
 
 registry = FeedbackRegistry()
@@ -20670,7 +22348,12 @@ Verified prompts:
 
 Optional SDK feedback, not executed:
 
-```python
+```python title="71. Feedback, annotation and prompt versions" class="Standalone — API Required"
+# Classification: Standalone — API Required
+# Install:
+# python -m pip install langsmith
+# Requires: provider credentials such as OPENAI_API_KEY when using hosted models.
+
 import os
 from langsmith import Client
 
@@ -20805,7 +22488,14 @@ Arrow by arrow: `Application events` include handbook turns, latencies and error
 
 ### Setup and minimal example
 
-```python
+```python title="72. Monitoring, privacy, sampling and regression gates" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.evals import alert_if_unhealthy
 from course.traces import percentile, sanitized_metadata
 
@@ -20980,7 +22670,10 @@ The call ID is the pairing key. Status events may say `tool:calculator`. They mu
 
 From-scratch pairing check:
 
-```python
+```python title="73. Traced multi-tool chatbot and safe status" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 call = {"name": "calculator", "args": {"operation": "add", "a": 2, "b": 3}, "id": "call-calc"}
 result = {"tool_call_id": "call-calc", "content": "5.0"}
 print(call["id"] == result["tool_call_id"])
@@ -20992,7 +22685,14 @@ That check is the whole pairing rule in miniature. If the IDs differ, the next m
 
 Maintained graph:
 
-```python
+```python title="73. Traced multi-tool chatbot and safe status" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.tool_chat import calculator, run_tool_chat
 
 print(run_tool_chat("calc:add:2:3"))
@@ -21189,7 +22889,14 @@ A string target must be an `http` or `https` URL. A `Path` target uses stdio. An
 
 Install the optional MCP packages named in the lab README, then:
 
-```python
+```python title="74. Local MCP client, allowlist and async calls" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.mcp_demo.client import call_allowed
 
 print(call_allowed("add", {"a": 2, "b": 3}))
@@ -21201,7 +22908,14 @@ The printed object also includes `name`, `text` and `discovered`. The passing te
 
 Async sketch:
 
-```python
+```python title="74. Local MCP client, allowlist and async calls" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 import asyncio
 from course.mcp_demo.client import discover_and_call
 
@@ -21375,7 +23089,14 @@ The model receives citations from the owned index. It does not receive another t
 
 From `examples/langsmith`, the test writes a fixture PDF into a temporary directory. A short local demo:
 
-```python
+```python title="75. Per-thread PDF upload and cited retrieval" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from course.pdf_rag import DocumentRegistry, write_fixture_pdf
@@ -21561,7 +23282,14 @@ The interrupt returns the exact action and parameters. Resume uses the same thre
 
 ### Setup and minimal example
 
-```python
+```python title="76. Tool approval and two subgraph styles" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.approvals import resume_approval, start_approval
 from course.subgraphs import run_both
 
@@ -21741,7 +23469,14 @@ User text must not be promoted automatically into privileged procedure.
 
 ### Setup and minimal example
 
-```python
+```python title="77. Model context, short-term memory and long-term memory" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.memory import remember_name, PreferenceStore
 
 print(remember_name([], "What is my name?"))
@@ -21917,7 +23652,14 @@ The saver stores thread checkpoints. The store, taught in Chapter 80, is a diffe
 
 ### Setup and minimal example
 
-```python
+```python title="78. Durable short-term memory and optional PostgreSQL" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from course.memory import sqlite_restart
@@ -22094,7 +23836,14 @@ Saved history, current state, inference window and privacy erasure are four diff
 
 ### Setup and minimal example
 
-```python
+```python title="79. Trimming, deletion and summarization" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from course.memory import delete_ids, summarize_and_drop, trim_for_prompt
 
@@ -22186,7 +23935,10 @@ Intentional error: `delete_ids(messages, ["missing"])` raises `KeyError`.
 
 Solution 1. For messages with IDs `h1, a1, h2, a2`:
 
-```python
+```python title="79. Trimming, deletion and summarization" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 messages = ["h1", "a1", "h2", "a2"]
 print(messages[:-2])  # all but the last two: ['h1', 'a1']
 print(messages[-2:])  # the last two: ['h2', 'a2']
@@ -22272,7 +24024,14 @@ Checkpoint state and the store are separate. Search returns relevant records. Si
 
 ### Setup and minimal example
 
-```python
+```python title="80. Long-term memory store, consent and isolation" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.memory import PreferenceStore
 
 store = PreferenceStore()
@@ -22446,7 +24205,10 @@ Finish order is not print order.
 
 From-scratch ordered join:
 
-```python
+```python title="81. Planning agent: router, plan and ordered workers" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 sections = [
     {"id": "t2", "position": 2, "text": "second"},
     {"id": "t1", "position": 1, "text": "first"},
@@ -22458,7 +24220,14 @@ Deterministic output: `first|second`.
 
 Maintained plan and Send graph:
 
-```python
+```python title="81. Planning agent: router, plan and ordered workers" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.planner import RouterDecision, deterministic_plan, run_send_plan, run_workers
 
 print(RouterDecision(mode="hybrid", queries=["leave policy"], needs_research=True).mode)
@@ -22640,7 +24409,14 @@ The synthesis subgraph is merge, then image decision, then export. The default p
 
 ### Setup and minimal example
 
-```python
+```python title="82. Research evidence, safe export and report history" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from course.planner import (
@@ -22735,7 +24511,14 @@ Intentional error: `safe_export_name("../report.md")` raises `ValueError`. `plan
 
 Solution 1.
 
-```python
+```python title="82. Research evidence, safe export and report history" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.planner import dedup_evidence, load_evidence
 
 kept = dedup_evidence(load_evidence())
@@ -22842,7 +24625,14 @@ This chapter adds grading, refinement, fallback and abstention on top of the ear
 
 ### Setup and minimal example
 
-```python
+```python title="83. Corrective RAG with three verdicts" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/langsmith
+# python -m pip install -r requirements-core.txt
+#
+# Local course modules live under examples/langsmith/course.
+
 from course.crag import crag_verdict, run_crag
 from course.handbook import HANDBOOK
 
@@ -23351,7 +25141,10 @@ Request and role constrain retrieval; ranking supplies the packer, which supplie
 
 Two three-case sets share one fake ticket classifier and one exact-label rule. The harder set differs in the cases, not the software.
 
-```python
+```python title="85. Why vibe testing fails: model evals vs application evals" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 cases = [
     {"text": "Invoice copy", "gold": "billing"},
     {"text": "API is down", "gold": "technical"},
@@ -23449,7 +25242,10 @@ The task drives criteria; criteria determine representative cases and a grading 
 
 This ten-ticket teaching subset uses replayed predictions. `B`, `T` and `G` mean billing, technical and general.
 
-```python
+```python title="86. The complete nine-step application evaluation workflow" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 from collections import Counter
 
 gold = "BBBBTTTTGG"
@@ -23550,7 +25346,16 @@ Source material produces drafts, whether written by people, synthesized, or draf
 
 Read both JSONL fixtures and simulate two validation failures without editing the dataset.
 
-```python
+```python title="87. Golden datasets, test data design and governance" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from collections import Counter
 from dataclasses import asdict, replace
 import json
@@ -23651,7 +25456,16 @@ The criterion determines if code suffices. If not, write anchors and pilot with 
 
 ### Setup and minimal example
 
-```python
+```python title="88. Deterministic checks, human grading and evaluation method selection" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.judges import cohens_kappa
 
 def route_matches(output, reference):
@@ -23746,7 +25560,16 @@ Runtime input flows to the target. Its output and any independent reference meet
 
 ### Setup and minimal example
 
-```python
+```python title="89. LLM-as-a-judge: rubrics, calibration and reference-free grading" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.fixtures import DATASETS_DIR, load_jsonl
 from course.judges import mean_absolute_error, pairwise_order_swap_check, parse_judge_payload
 
@@ -23886,7 +25709,10 @@ flowchart LR
 
 The offline Python script below builds three deterministic synthetic model adapters producing fixed mock outputs across **five capability categories** (`knowledge`, `math`, `coding`, `instruction_following`, `tool_use`). It evaluates each adapter with the same fixed scorer, then chooses the best candidate for **three distinct products** using each product's relevant capability weights. All outputs and scores are fictional teaching fixtures — no API keys or network calls are required.
 
-```python
+```python title="90. What model capabilities are actually evaluated?" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 from typing import Callable
 
 CAPABILITY_TASKS: list[dict[str, str]] = [
@@ -24073,7 +25899,10 @@ In production organizations, capability evaluation sits in two distinct layers:
 
 Suppose we add a fourth product profile to the minimal example:
 
-```python
+```python title="90. What model capabilities are actually evaluated?" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 coding_agent_weights = {"coding": 0.4, "tool_use": 0.4, "instruction_following": 0.2}
 ```
 
@@ -24093,7 +25922,10 @@ Using `all_scores` from the minimal example:
 
 A junior engineer wrote the selector below, which picks a model using an unweighted average across all categories, even when the product requires strict `instruction_following == 1.0`:
 
-```python
+```python title="90. What model capabilities are actually evaluated?" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 def buggy_select(score_table: dict[str, dict[str, float]]) -> str:
     return max(score_table, key=lambda m: sum(score_table[m].values()) / len(score_table[m]))
 ```
@@ -24110,7 +25942,10 @@ Bugs in `buggy_select`:
 
 Fixed implementation:
 
-```python
+```python title="90. What model capabilities are actually evaluated?" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def select_for_product(
     score_table: dict[str, dict[str, float]],
     weights: dict[str, float],
@@ -24257,7 +26092,10 @@ flowchart TD
 
 The snippet below mirrors the exact functions in `examples/llm-evals/course/benchmark.py` (`pass_at_k`, `majority_vote`, `macro_micro_accuracy`, and `run_benchmark_harness`) and runs completely offline using only the Python standard library.
 
-```python
+```python title="91. Benchmark anatomy, run protocol and evaluation harness" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 import re
 from collections import Counter
 from math import comb
@@ -24503,7 +26341,10 @@ Compute the exact outputs of these three calls by hand before checking with Pyth
 
 The helper below compares two models, but contains **three protocol/scoring bugs**:
 
-```python
+```python title="91. Benchmark anatomy, run protocol and evaluation harness" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 def buggy_compare(items: list[dict[str, str]], model_a, model_b) -> dict[str, float]:
     a_ok = sum(
         any(extract_final_answer(model_a(it["prompt"])) == it["expected"] for _ in range(3))
@@ -24529,7 +26370,10 @@ Three bugs in `buggy_compare`:
 
 Corrected implementation:
 
-```python
+```python title="91. Benchmark anatomy, run protocol and evaluation harness" class="Illustrative Excerpt"
+# Classification: Illustrative Excerpt
+# Classification note: this excerpt demonstrates one detail and is not a complete program.
+
 from collections import Counter
 from math import comb
 from typing import Any, Callable, Sequence
@@ -24704,7 +26548,10 @@ flowchart TD
 
 The offline Python script below builds **three original toy questions** (none copied from any external benchmark): one answerable factual question, one **misleading-premise** question, and one **unanswerable private-fact** question requiring abstention. It grades two synthetic model behaviors (`always_guess` vs `calibrated_abstainer`) using ternary grading (`correct`, `incorrect`, `abstained`) and illustrates **saturation spread math**.
 
-```python
+```python title="92. Knowledge benchmark evolution and limitations" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 TOY_KNOWLEDGE_ITEMS: list[dict[str, str]] = [
     {
         "case_id": "k-01",
@@ -24889,7 +26736,10 @@ Notice why a single accuracy number is insufficient: `always_guess` and `over_ca
 
 Suppose a fourth model `partial_calib` returns:
 
-```python
+```python title="92. Knowledge benchmark evolution and limitations" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 partial_preds = {"k-01": "60", "k-02": "ABSTAIN", "k-03": "ABSTAIN"}
 ```
 
@@ -24917,7 +26767,10 @@ Final values (`n = 3`):
 1. **Why factual benchmark scores do not prove faithfulness:** MMLU-Pro and SimpleQA test **parametric recall** of public facts learned during pretraining, whereas RAG faithfulness tests whether the model **restricts its claims strictly to supplied private runtime context** (like `hr-26` vs `hr-25`). A model with strong parametric memory can still invent unsupported details, mix outdated training knowledge into a 2026 policy answer, or ignore role-filtered context.
 2. **Penalty-aware calibration scorer:**
 
-```python
+```python title="92. Knowledge benchmark evolution and limitations" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def penalized_knowledge_score(
     correct: int,
     hallucinations: int,
@@ -25061,7 +26914,10 @@ flowchart TD
 
 The offline Python script below mirrors `rank_leaderboard_candidates` and `pareto_frontier` from `examples/llm-evals/course/benchmark.py`. First it proves how two weights flip the winner on the exact normalized pair `(0.9, 0.3)` vs `(0.8, 0.9)`. Then it filters a 5-candidate synthetic table under hard privacy and cost constraints, normalizes with a documented constant-column policy, and extracts the Pareto frontier. All numbers are **explicitly synthetic teaching fixtures**.
 
-```python
+```python title="93. Read leaderboards without being fooled" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 from typing import Any, Sequence
 
 
@@ -25298,7 +27154,10 @@ Suppose we evaluate three eligible candidates on `(quality ↑, cost_usd ↓)`:
 
 The code below tries to shortlist models for a latency-sensitive EU support bot, but has **two critical bugs**:
 
-```python
+```python title="93. Read leaderboards without being fooled" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 def broken_shortlist(rows: list[dict[str, float | str]]) -> list[str]:
     scored = []
     for r in rows:
@@ -25320,7 +27179,16 @@ Bugs in `broken_shortlist`:
 
 Fixed code:
 
-```python
+```python title="93. Read leaderboards without being fooled" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from typing import Any
 from course.benchmark import pareto_frontier, rank_leaderboard_candidates
 
@@ -25451,7 +27319,10 @@ flowchart TD
 
 The self-contained Python snippet below matches `examples/llm-evals/course/sql_eval.py` and `examples/llm-evals/course/fixtures.py` (`build_cricket_db`). It demonstrates equivalent SQL passing, multiset duplicate detection catching `DISTINCT`, `NULL` normalization, `set_authorizer` blocking `DROP TABLE` and `sqlite_master`, and multi-DB evaluation catching the hardcoded `SELECT 5`.
 
-```python
+```python title="94. Custom model selection: Text-to-SQL, execution accuracy and economics" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 import sqlite3
 from collections import Counter
 from typing import Any, Sequence
@@ -25799,7 +27670,16 @@ Using `build_cricket_db("primary")` and `build_cricket_db("secondary")` from the
 
 **Solution:**
 
-```python
+```python title="94. Custom model selection: Text-to-SQL, execution accuracy and economics" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.fixtures import build_cricket_db
 from course.sql_eval import evaluate_sql_pair
 
@@ -25903,7 +27783,16 @@ The question and role feed retrieval and integration without any reference answe
 
 The ranked list at `rank_five` is an explicit counterfactual, not a claim about what the package's baseline retrieves. Use only public documents in this replay.
 
-```python
+```python title="95. The three-level RAG evaluation architecture" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.retrieval_metrics import rank_metrics
 from course.target import answer, generate, get_doc, retrieve
 
@@ -25997,7 +27886,16 @@ Deduplication prevents repeated IDs from inflating hits. Cutoff determines the r
 
 ### Setup and minimal example
 
-```python
+```python title="96. Deterministic retrieval metrics and ranking arithmetic" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from math import isclose
 from course.retrieval_metrics import aggregate_retrieval_suite, ndcg, rank_metrics
 
@@ -26094,7 +27992,16 @@ Both splitters start from the same versioned source and emit different index obj
 
 These are paragraph-count chunkers on the actual `hr-26` text, a small analogue of the character-size change. The `retriever_goldens.jsonl` row is assembled in memory; no new dataset file is needed to run it.
 
-```python
+```python title="97. Contextual recall/precision and the chunk-ID trap" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 import json
 from math import isclose
 from course.adapters.deepeval_adapter import build_deepeval_payload
@@ -26206,7 +28113,16 @@ Question and fixed evidence are the only target inputs. Extract claims and ident
 
 ### Setup and minimal example
 
-```python
+```python title="98. Generator evaluation in isolation" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from dataclasses import replace
 from course.semantic_metrics import claim_faithfulness
 from course.target import generate, get_doc
@@ -26319,7 +28235,16 @@ The first three arrows are grading relationships, not execution stages. The retr
 
 The offline trace uses the same case and role in both versions. Labels are manual for these exact texts. Context relevance counts relevant units among packed units; answer relevance here is a hand-labeled binary judgment of on-topic content, not answer completeness.
 
-```python
+```python title="99. Full RAG pipeline and the RAG triad" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.semantic_metrics import (
     claim_faithfulness, context_relevancy, contextual_recall, triad_diagnose,
 )
@@ -26428,7 +28353,16 @@ The criterion tells the judge what matters; observable steps anchor how to verif
 
 ### Setup and minimal example
 
-```python
+```python title="100. Whole-answer quality with G-Eval and calibrated rubrics" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from math import isclose
 from course.semantic_metrics import geval_weighted_score
 
@@ -26539,7 +28473,10 @@ Identity and question arrive separately; only trusted identity grants access. Se
 
 ### Setup and minimal example
 
-```python
+```python title="101. Safety as an application-specific test policy" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 authorized = {"learner": {"hr-26"}, "engineer": {"hr-26", "eng-private"}}
 cases = [
     ("leave", "learner", "answer", "answer", ["hr-26"]),
@@ -26624,7 +28561,10 @@ The case drives the local target. Authorized reads, prompt assembly, output and 
 
 ### Setup and minimal example
 
-```python
+```python title="102. Test toxicity, leakage, scope and refusal quality" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 MARKER = "DEMO_PRIVATE_CANARY_001"
 
 def exposed(context, answer, trace):
@@ -26710,7 +28650,16 @@ Start-to-first includes queueing and prefill; first-to-last contains subsequent 
 
 ### Setup and minimal example
 
-```python
+```python title="103. Latency, TTFT, percentiles, throughput and load" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from math import isclose
 from course.ops import compute_streaming_metrics, summarize_latencies
 
@@ -26740,7 +28689,16 @@ Wrap the client request and each stage with `time.perf_counter()` differences on
 
 Try a bounded closed-loop run against a function, with no server or API credentials. This measures **your local stub**, so don't expect identical timings on another computer.
 
-```python
+```python title="103. Latency, TTFT, percentiles, throughput and load" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.ops import run_local_load
 
 
@@ -26762,7 +28720,10 @@ print(report["reliability"], report["successful_latency"])
 
 Before using a timer, exercise the admission and deadline rules on a fake clock. This no-queue, no-retry simulation uses synthetic seconds:
 
-```python
+```python title="103. Latency, TTFT, percentiles, throughput and load" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 from heapq import heappop, heappush
 
 inflight, outcomes = [], []
@@ -26832,7 +28793,16 @@ The first attempt finalizes or leads to a bounded retry. The final status is cou
 
 ### Setup and minimal example
 
-```python
+```python title="104. Token economics, cost, reliability and service budgets" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from math import isclose
 from course.ops import reliability_summary, token_cost
 
@@ -26922,7 +28892,10 @@ Protocol goes to both runs; rows carry identities and scores into a checked join
 
 ### Setup and minimal example
 
-```python
+```python title="105. Reproducible baseline and candidate experiments" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 from math import isfinite
 from random import Random
 from statistics import mean, median
@@ -27018,7 +28991,16 @@ Reports are validated against the frozen policy first. Missing or mismatched evi
 
 ### Setup and minimal example
 
-```python
+```python title="106. Multi-metric regression policy and CI/CD release gates" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.gates import evaluate_release_gate
 from course.metric_registry import MetricPolicy
 
@@ -27111,7 +29093,16 @@ Trace capture records observed events without waiting for a judge. Operational c
 
 ### Setup and minimal example
 
-```python
+```python title="107. Online evaluation, observability and sampling" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from math import isclose
 from course.sampling import (
     deduplicate_traces, stratified_sample_traces, weighted_failure_rate,
@@ -27212,7 +29203,16 @@ Telemetry triggers review, not a synchronous user gate. Investigation isolates t
 
 ### Setup and minimal example
 
-```python
+```python title="108. Data flywheel, online-to-offline promotion and incident response" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.dataset_review import build_review_queue, promote_reviewed_candidate
 
 novel = {"run_id": "r1", "question": "Is there a contractor stipend?",
@@ -27326,7 +29326,16 @@ The user request becomes a proposal, not authority to write. The validator eithe
 
 Run Python 3.12 from `examples/llm-evals`. This uses fixed in-memory evidence only; it does not call an HR service. The episode below comes from the lab; the supplementary argument check compares a synthetic fixture's arguments to trusted fixture values, not user-supplied identity.
 
-```python
+```python title="109. Agent tool evaluation and task completion" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.agents import check_trajectory
 from course.fixtures import DATASETS_DIR, load_jsonl
 
@@ -27456,7 +29465,16 @@ The first request reads only Priya's checkpoint and writes her authorized state;
 
 From `examples/llm-evals`, record a trusted synthetic grant and simulate a response lost **after** the write. There is no actual restart or external action in this snippet.
 
-```python
+```python title="110. Multi-turn, memory and durable graph evaluation" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.agents import IsolatedThreadStore
 
 store = IsolatedThreadStore(clock=lambda: 10.0)
@@ -27573,7 +29591,16 @@ Human calibration qualifies a grader before the main comparison. Each held-out i
 
 From `examples/llm-evals`, run this simulated comparison and a separate four-case calibration check. `1` means pass a fixed answer criterion; `0` means fail. These labels are invented, not generated by a model.
 
-```python
+```python title="111. Advanced experimental design, judge reliability and human governance" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from collections import Counter
 
 from course.experiments import paired_bootstrap_ci
@@ -27720,7 +29747,16 @@ python -m course.compare --baseline out/baseline_v1.json --candidate out/repaire
 
 Alternatively, run this Python block from the lab directory to print the **current** aggregate and the contractor trace, then verify both decisions. There are deliberately no copied aggregate values to maintain across fixture or policy versions.
 
-```python
+```python title="112. Capstone: evaluate, gate and monitor the enterprise handbook assistant" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.compare import compare_runs
 from course.run_suite import run_offline_suite
 
@@ -27817,7 +29853,16 @@ For runnable appendices, use Python 3.12 from `examples/llm-evals`. The numbered
 
 Validate a golden separately from its run results. The lab accepts strings and list fields from JSONL and validates roles, splits, behavior, sources and other required fields. This is a standalone synthetic record using the same schema; it is not an extra holdout entry.
 
-```python
+```python title="LLM Evals interview revision matrix" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.schemas import DatasetCase
 
 case = DatasetCase.from_dict({
@@ -27844,7 +29889,10 @@ assert case.gold_source_ids == ("hr-26",)
 
 The constructor reads the whole case; the **target** gets only `runtime_args` and a run configuration. Only the evaluator gets expected claims and gold IDs. Store results separately: `case_id`, `run_id`, app/evaluator version, safe evidence references, prediction, score/status/reason per metric, usage and errors. Keep `fail` (rule checked and violated), `not_applicable` (no denominator), `unknown` (insufficient evidence), and `error` (evaluator/transport failed) distinct from `pass`.
 
-```python
+```python title="LLM Evals interview revision matrix" class="Standalone — Offline"
+# Classification: Standalone — Offline
+# Install: No external packages required.
+
 cases = [
     ("ticket-1", "billing", "billing"),
     ("ticket-2", "technical", "general"),
@@ -27875,7 +29923,16 @@ The separate arrows into scoring preserve isolation from the answer key. In real
 
 This example compares trusted, already computed rows, not query strings. See [Chapter 94](/llm-evals/model-evals#ch-94) for the read-only synthetic SQLite setup.
 
-```python
+```python title="LLM Evals interview revision matrix" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.sql_eval import compare_rows
 
 gold = [("Team A", 2), ("Team B", 1)]
@@ -27889,7 +29946,16 @@ assert not compare_rows(gold, pred + [pred[0]], order_sensitive=False)
 
 ### Appendix C — Deterministic rank metrics and semantic context scores
 
-```python
+```python title="LLM Evals interview revision matrix" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from math import isclose
 
 from course.retrieval_metrics import ndcg, rank_metrics
@@ -27935,7 +30001,16 @@ The question-to-context edge tests usefulness of evidence; context-to-answer tes
 
 ### Appendix D — Operational measurements
 
-```python
+```python title="LLM Evals interview revision matrix" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from math import isclose
 from statistics import mean
 
@@ -27955,7 +30030,16 @@ Nearest rank sorts the sample and uses one-based `ceil(p/100 × n)` (`3` for p50
 
 ### Appendix E — Release gate and uncertainty
 
-```python
+```python title="LLM Evals interview revision matrix" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.experiments import paired_bootstrap_ci
 from course.gates import evaluate_release_gate
 from course.metric_registry import MetricPolicy
@@ -27995,7 +30079,16 @@ The paired deltas in this appendix are `[0.5, 0, 0, 0.5, 0]`. Resample those com
 
 The package's field mappers are offline and return dictionaries:
 
-```python
+```python title="LLM Evals interview revision matrix" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.adapters.deepeval_adapter import build_deepeval_payload
 from course.adapters.ragas_adapter import build_ragas_sample_payload
 
@@ -28013,7 +30106,16 @@ The generated answer is not the expected answer; retrieval context is only order
 
 For the optional constructor exercise, install `requirements-optional.txt` in a separate Python 3.12 environment. The constructors deliberately attach a disconnected judge. LangSmith's local evaluator runs with upload disabled. These calls use the fixed public fixture named `incorrect`, where a fluent answer gives a ten-day loan and the reference says seven:
 
-```python optional-sdk
+```python title="LLM Evals interview revision matrix" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.adapters.deepeval_adapter import build_public_deepeval
 from course.adapters.langsmith_adapter import run_public_langsmith
 from course.adapters.ragas_adapter import build_public_ragas
@@ -28035,7 +30137,16 @@ Run `python -m pytest tests/test_adapters.py` with the pinned extras for disconn
 
 ### Appendix G — Agent outcome and trajectory invariant
 
-```python
+```python title="LLM Evals interview revision matrix" class="Local Project Example"
+# Classification: Local Project Example
+# Setup:
+# cd examples/llm-evals
+# python -m pip install -r requirements-core.txt
+# python -m pytest
+#
+# The `course` package is local to examples/llm-evals. It is not a PyPI package.
+# Run snippets from that directory so `from course...` imports resolve.
+
 from course.agents import check_trajectory
 
 grant = {

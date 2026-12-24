@@ -51,6 +51,12 @@ import {
 import LLMEvalsOverview from './pages/llm-evals/LLMEvalsOverview'
 import { LLMEvalsModulePage } from './pages/llm-evals/LLMEvalsModulePage'
 import { llmEvalsModules, llmEvalsPath } from './lib/llmEvals'
+import {
+  SyntaxGuideAll,
+  SyntaxGuideCategory,
+  SyntaxGuideInterview,
+  SyntaxGuideOverview,
+} from './pages/syntax/SyntaxGuidePages'
 
 export default function App() {
   return (
@@ -102,6 +108,10 @@ export default function App() {
         {llmEvalsModules.map((mod) => (
           <Route key={mod.id} path={mod.path} element={<LLMEvalsModulePage moduleId={mod.id} />} />
         ))}
+        <Route path="syntax-guide" element={<SyntaxGuideOverview />} />
+        <Route path="syntax-guide/all" element={<SyntaxGuideAll />} />
+        <Route path="syntax-guide/interview" element={<SyntaxGuideInterview />} />
+        <Route path="syntax-guide/:categoryId" element={<SyntaxGuideCategory />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

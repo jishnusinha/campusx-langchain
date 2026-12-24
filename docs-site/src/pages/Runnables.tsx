@@ -87,11 +87,15 @@ export default function Runnables() {
         </p>
         <CodeBlock
           title="Old method names, manual adapters"
-          code={`filled = prompt.format(topic="AI")          # PromptTemplate API
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+filled = prompt.format(topic="AI")          # PromptTemplate API
 raw = llm.predict(filled)                    # legacy LLM API
 text = parser.parse(raw)                     # parser API
 
 docs = retriever.get_relevant_documents(query)  # yet another verb`}
+          classification="Continuation"
         />
         <p>
           Each line is clear in isolation. Composition is the tax. A helper that wants &quot;run
@@ -150,7 +154,11 @@ docs = retriever.get_relevant_documents(query)  # yet another verb`}
         </p>
         <CodeBlock
           title="A tiny Runnable world"
-          code={`from abc import ABC, abstractmethod
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install abc random
+
+from abc import ABC, abstractmethod
 import random
 
 class Runnable(ABC):
@@ -194,6 +202,7 @@ parser = NakliStrParser()
 
 chain = RunnableConnector([template, llm, parser])
 print(chain.invoke({"topic": "India"}))`}
+          classification="Standalone — Offline"
         />
         <h3>Dry run of the Nakli chain</h3>
         <ol>
@@ -262,7 +271,12 @@ print(chain.invoke({"topic": "India"}))`}
         </p>
         <CodeBlock
           title="Explicit sequence"
-          code={`from langchain_openai import ChatOpenAI
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai langchain-core
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_openai import ChatOpenAI
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableSequence
@@ -280,6 +294,7 @@ parser = StrOutputParser()
 
 chain = RunnableSequence(prompt1, model, parser, prompt2, model, parser)
 print(chain.invoke({"topic": "AI"}))`}
+          classification="Standalone — API Required"
         />
 
         <h3>Why six arguments, in that order</h3>
@@ -337,7 +352,14 @@ print(chain.invoke({"topic": "AI"}))`}
         </p>
         <CodeBlock
           title="Tweet + LinkedIn from one topic"
-          code={`from langchain_core.runnables import RunnableParallel, RunnableSequence
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import PromptTemplate
+
+from langchain_core.runnables import RunnableParallel, RunnableSequence
 
 prompt1 = PromptTemplate(
     template="Generate a tweet about {topic}",
@@ -356,6 +378,7 @@ parallel_chain = RunnableParallel({
 result = parallel_chain.invoke({"topic": "AI"})
 print(result["tweet"])
 print(result["linkedin"])`}
+          classification="Continuation"
         />
 
         <h3>What each branch returns</h3>
@@ -396,7 +419,12 @@ print(result["linkedin"])`}
         </p>
         <CodeBlock
           title="Keep joke + explanation"
-          code={`from langchain_core.runnables import RunnablePassthrough, RunnableParallel, RunnableSequence
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.runnables import RunnablePassthrough, RunnableParallel, RunnableSequence
 
 joke_gen_chain = RunnableSequence(prompt1, model, parser)
 
@@ -407,6 +435,7 @@ parallel_chain = RunnableParallel({
 
 final_chain = RunnableSequence(joke_gen_chain, parallel_chain)
 print(final_chain.invoke({"topic": "cricket"}))`}
+          classification="Continuation"
         />
         <Callout type="tip">
           After the first sequence, the pipeline carries the joke string forward.{' '}
@@ -450,7 +479,14 @@ print(final_chain.invoke({"topic": "cricket"}))`}
         </p>
         <CodeBlock
           title="Joke + word count"
-          code={`from langchain_core.runnables import RunnableLambda
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.runnables import RunnableParallel
+
+from langchain_core.runnables import RunnableLambda
 
 def word_count(text: str) -> int:
     return len(text.split())
@@ -465,6 +501,7 @@ parallel_chain = RunnableParallel({
 final_chain = joke_gen_chain | parallel_chain
 result = final_chain.invoke({"topic": "AI"})
 print(f"{result['joke']}\\nword count - {result['word_count']}")`}
+          classification="Continuation"
         />
 
         <h3>Line-by-line</h3>
@@ -511,7 +548,14 @@ print(f"{result['joke']}\\nword count - {result['word_count']}")`}
         </p>
         <CodeBlock
           title="Length-based branch"
-          code={`from langchain_core.runnables import RunnableBranch, RunnablePassthrough
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.runnables import RunnableSequence
+
+from langchain_core.runnables import RunnableBranch, RunnablePassthrough
 
 report_gen_chain = RunnableSequence(prompt1, model, parser)
 
@@ -522,6 +566,7 @@ branch_chain = RunnableBranch(
 
 final_chain = RunnableSequence(report_gen_chain, branch_chain)
 print(final_chain.invoke({"topic": "Russia vs Ukraine"}))`}
+          classification="Continuation"
         />
 
         <h3>How the predicate sees its input</h3>
@@ -610,7 +655,10 @@ print(final_chain.invoke({"topic": "Russia vs Ukraine"}))`}
         </p>
         <CodeBlock
           title="Branch example in LCEL"
-          code={`report_gen_chain = prompt1 | model | parser
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+report_gen_chain = prompt1 | model | parser
 
 branch_chain = RunnableBranch(
     (lambda x: len(x.split()) > 300, prompt2 | model | parser),
@@ -618,6 +666,7 @@ branch_chain = RunnableBranch(
 )
 
 final_chain = report_gen_chain | branch_chain`}
+          classification="Continuation"
         />
         <p>
           Compare this with the explicit branch demo. <code>prompt2 | model | parser</code> is
@@ -791,7 +840,15 @@ final_chain = report_gen_chain | branch_chain`}
         </Callout>
         <CodeBlock
           title="Solution 1"
-          code={`chain = RunnableSequence(prompt1, model, parser, prompt2, model, parser)`}
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.runnables import RunnableSequence
+
+chain = RunnableSequence(prompt1, model, parser, prompt2, model, parser)`}
+          classification="Continuation"
         />
 
         <Callout type="exercise" title="Exercise 2 — Keep the report and the summary">
@@ -800,7 +857,14 @@ final_chain = report_gen_chain | branch_chain`}
         </Callout>
         <CodeBlock
           title="Solution 2"
-          code={`summarize = prompt2 | model | parser
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.runnables import RunnableParallel
+
+summarize = prompt2 | model | parser
 
 long_path = RunnableParallel({
     "report": RunnablePassthrough(),
@@ -811,6 +875,7 @@ branch_chain = RunnableBranch(
     (lambda x: len(x.split()) > 300, long_path),
     RunnablePassthrough(),
 )`}
+          classification="Continuation"
         />
         <p>
           When the report is long, the branch now returns{' '}

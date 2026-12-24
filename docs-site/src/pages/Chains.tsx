@@ -84,17 +84,27 @@ export default function Chains() {
         </p>
         <CodeBlock
           title="Manual glue for five cricket facts"
-          code={`prompt = PromptTemplate(
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-core langchain-openai
+# Requires: OPENAI_API_KEY environment variable
+
+from langchain_core.prompts import PromptTemplate
+from langchain_openai import ChatOpenAI
+from langchain_core.output_parsers import StrOutputParser
+
+prompt = PromptTemplate(
     template="Generate 5 interesting facts about {topic}",
     input_variables=["topic"],
 )
-model = ChatOpenAI()
+model = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 parser = StrOutputParser()
 
 filled = prompt.invoke({"topic": "cricket"})   # prompt value
 message = model.invoke(filled)                 # AIMessage
 text = parser.invoke(message)                  # str
 print(text)`}
+          classification="Standalone — API Required"
         />
         <p>
           Three stations, three temporary variables. Now stretch the same style to the sequential
@@ -102,7 +112,10 @@ print(text)`}
         </p>
         <CodeBlock
           title="Manual sequential report → summary"
-          code={`report_prompt = prompt1.invoke({"topic": "Unemployment in India"})
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+report_prompt = prompt1.invoke({"topic": "Unemployment in India"})
 report_msg = model.invoke(report_prompt)
 report_text = parser.invoke(report_msg)
 
@@ -110,6 +123,7 @@ summary_prompt = prompt2.invoke({"text": report_text})
 summary_msg = model.invoke(summary_prompt)
 summary_text = parser.invoke(summary_msg)
 print(summary_text)`}
+          classification="Continuation"
         />
         <p>
           The failure mode is ordinary human error. Someone passes <code>report_msg</code> into{' '}
@@ -127,7 +141,11 @@ print(summary_text)`}
         </p>
         <CodeBlock
           title="The canonical three-step chain"
-          code={`chain = prompt | model | parser`}
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+chain = prompt | model | parser`}
+          classification="Continuation"
         />
         <p>
           Each piece (prompt template, chat model, output parser) is a <strong>Runnable</strong>{' '}
@@ -149,7 +167,10 @@ print(summary_text)`}
           To visualize any chain, LangChain can print an ASCII graph of the pipeline. This is handy
           when debugging parallel branches or conditional routes:
         </p>
-        <CodeBlock code={`chain.get_graph().print_ascii()`} />
+        <CodeBlock code={`chain.get_graph().print_ascii()`}
+          language="text"
+          classification="Illustrative Excerpt"
+        />
         <p>
           The playlist ends every chain script with that graph print. After you build a pipe, run
           it once and confirm the boxes match the diagram in your head.
@@ -171,7 +192,12 @@ print(summary_text)`}
         />
         <CodeBlock
           title="simple_chain.py"
-          code={`from dotenv import load_dotenv
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install python-dotenv langchain-openai langchain-core
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -189,6 +215,7 @@ chain = prompt | model | parser
 
 result = chain.invoke({"topic": "cricket"})
 print(result)`}
+          classification="Standalone — API Required"
         />
 
         <h3>Line-by-line</h3>
@@ -256,7 +283,12 @@ print(result)`}
         />
         <CodeBlock
           title="sequential_chain.py"
-          code={`from langchain_openai import ChatOpenAI
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai langchain-core
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_openai import ChatOpenAI
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
@@ -276,6 +308,7 @@ chain = prompt1 | model | parser | prompt2 | model | parser
 
 result = chain.invoke({"topic": "Unemployment in India"})
 print(result)`}
+          classification="Standalone — API Required"
         />
         <Callout type="tip">
           The middle <code>parser</code> turns the AIMessage into a string so <code>prompt2</code>{' '}
@@ -346,7 +379,14 @@ print(result)`}
         />
         <CodeBlock
           title="parallel_chain.py (core structure)"
-          code={`from langchain_openai import ChatOpenAI
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai langchain-anthropic langchain-core
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+svm_page_text = "Support vector machines find a maximum-margin boundary between classes."
+
+from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -378,6 +418,7 @@ chain = parallel_chain | prompt3 | model1 | parser
 
 result = chain.invoke({"text": svm_page_text})
 print(result)`}
+          classification="Standalone — API Required"
         />
 
         <h3>The playlist article text</h3>
@@ -388,7 +429,10 @@ print(result)`}
         </p>
         <CodeBlock
           title="svm_page_text from parallel_chain.py"
-          code={`svm_page_text = """
+          code={`# Classification: Standalone — Offline
+# Install: No external packages required.
+
+svm_page_text = """
 Support vector machines (SVMs) are a set of supervised learning methods used for classification, regression and outliers detection.
 
 The advantages of support vector machines are:
@@ -401,6 +445,7 @@ The disadvantages of support vector machines include:
 If the number of features is much greater than the number of samples, avoid over-fitting in choosing Kernel functions and regularization term is crucial.
 SVMs do not directly provide probability estimates, these are calculated using an expensive five-fold cross-validation.
 """`}
+          classification="Standalone — Offline"
         />
 
         <h3>What RunnableParallel returns</h3>
@@ -461,7 +506,12 @@ SVMs do not directly provide probability estimates, these are calculated using a
         </p>
         <CodeBlock
           title="Structured sentiment"
-          code={`from typing import Literal
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install pydantic langchain-core
+
+from typing import Literal
 from pydantic import BaseModel, Field
 from langchain_core.output_parsers import PydanticOutputParser
 
@@ -472,6 +522,7 @@ class Feedback(BaseModel):
 
 parser2 = PydanticOutputParser(pydantic_object=Feedback)
 classifier_chain = prompt1 | model | parser2`}
+          classification="Continuation"
         />
 
         <h3>Full classifier prompt from the playlist</h3>
@@ -482,7 +533,14 @@ classifier_chain = prompt1 | model | parser2`}
         </p>
         <CodeBlock
           title="prompt1 for classification"
-          code={`prompt1 = PromptTemplate(
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import PromptTemplate
+
+prompt1 = PromptTemplate(
     template=(
         "Classify the sentiment of the following feedback text "
         "into positive or negative\\n{feedback}\\n{format_instruction}"
@@ -494,6 +552,7 @@ classifier_chain = prompt1 | model | parser2`}
 classifier_chain = prompt1 | model | parser2
 parsed = classifier_chain.invoke({"feedback": "This is a beautiful phone"})
 # parsed is a Feedback object, e.g. Feedback(sentiment="positive")`}
+          classification="Continuation"
         />
         <p>
           Intermediate value: <code>classifier_chain</code> returns a <code>Feedback</code>{' '}
@@ -509,7 +568,12 @@ parsed = classifier_chain.invoke({"feedback": "This is a beautiful phone"})
         </p>
         <CodeBlock
           title="conditional_chain.py"
-          code={`from langchain_core.runnables import RunnableBranch, RunnableLambda
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.runnables import RunnableBranch, RunnableLambda
 
 branch_chain = RunnableBranch(
     (lambda x: x.sentiment == "positive", prompt2 | model | parser),
@@ -519,6 +583,7 @@ branch_chain = RunnableBranch(
 
 chain = classifier_chain | branch_chain
 print(chain.invoke({"feedback": "This is a beautiful phone"}))`}
+          classification="Continuation"
         />
         <FlowDiagram
           nodes={[
@@ -536,7 +601,13 @@ print(chain.invoke({"feedback": "This is a beautiful phone"}))`}
         </p>
         <CodeBlock
           title="prompt2 and prompt3"
-          code={`prompt2 = PromptTemplate(
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import PromptTemplate
+
+prompt2 = PromptTemplate(
     template="Write an appropriate response to this positive feedback\\n{feedback}",
     input_variables=["feedback"],
 )
@@ -544,6 +615,7 @@ prompt3 = PromptTemplate(
     template="Write an appropriate response to this negative feedback\\n{feedback}",
     input_variables=["feedback"],
 )`}
+          classification="Standalone — Offline"
         />
         <p>
           After classification, the branch receives a <code>Feedback</code> object. That object
@@ -558,7 +630,12 @@ prompt3 = PromptTemplate(
         </p>
         <CodeBlock
           title="Working handoff: keep the original feedback text"
-          code={`from langchain_core.runnables import (
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.runnables import (
     RunnableBranch,
     RunnableLambda,
     RunnableParallel,
@@ -584,6 +661,7 @@ branch_chain = RunnableBranch(
 
 chain = keep_text_and_label | branch_chain
 print(chain.invoke({"feedback": "This is a beautiful phone"}))`}
+          classification="Continuation"
         />
         <p>
           Dry-run this working version. Invoke input is{' '}

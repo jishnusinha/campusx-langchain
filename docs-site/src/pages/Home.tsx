@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { advancedNavItems, campusNavItems, langgraphNavItems, langsmithNavItems, lessonCounts, llmEvalsNavItems } from '../data/nav'
+import { advancedNavItems, campusNavItems, langgraphNavItems, langsmithNavItems, lessonCounts, llmEvalsNavItems, syntaxGuideNavItems } from '../data/nav'
 import { FlowDiagram } from '../components/Diagram'
 import { llmEvalsChapterCount, llmEvalsPath, llmEvalsTitle } from '../lib/llmEvals'
 
@@ -34,6 +34,12 @@ const pathways = [
     body: `${llmEvalsChapterCount} chapters on evaluating models, RAG and agents, with release gates and production monitoring.`,
     to: llmEvalsPath,
   },
+  {
+    step: 'Reference',
+    title: 'Syntax Guide',
+    body: 'A searchable interview handbook of copyable Python, RAG, LangGraph, agent and evaluation patterns.',
+    to: '/syntax-guide',
+  },
 ]
 
 export default function Home() {
@@ -66,6 +72,9 @@ export default function Home() {
           <Link className="btn btn-ghost" to={llmEvalsPath}>
             {llmEvalsTitle}
           </Link>
+          <Link className="btn btn-ghost" to="/syntax-guide">
+            Syntax Guide
+          </Link>
         </div>
       </section>
 
@@ -96,6 +105,7 @@ export default function Home() {
           { label: 'LangGraph', tone: 'warm' },
           { label: 'LangSmith', tone: 'ink' },
           { label: 'LLM Evals', tone: 'accent' },
+          { label: 'Syntax Guide', tone: 'warm' },
         ]}
         caption="From LangChain foundations to production LLM evaluation"
       />
@@ -140,6 +150,13 @@ export default function Home() {
             <div>
               <h3>{llmEvalsTitle}</h3>
               <p>Evaluation datasets, model selection, RAG metrics, safety, release gates and agent experiments.</p>
+            </div>
+          </article>
+          <article className="roadmap-item">
+            <div className="roadmap-index">R</div>
+            <div>
+              <h3>Syntax Guide</h3>
+              <p>Searchable interview patterns, copyable snippets and timed revision paths.</p>
             </div>
           </article>
         </div>
@@ -232,6 +249,25 @@ export default function Home() {
           {llmEvalsNavItems.map((item) => (
             <Link key={item.path} to={item.path} className="topic-card">
               <div className="num">{item.id} · {item.video}</div>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="section" id="syntax-guide">
+        <h2>Syntax Guide — AI Engineering Interview Handbook</h2>
+        <p>
+          After the numbered lessons, use this reference to find a pattern quickly, copy a verified
+          snippet, and practice interview coding challenges.
+        </p>
+        <div className="topic-grid">
+          {syntaxGuideNavItems.map((item) => (
+            <Link key={item.path} to={item.path} className="topic-card">
+              <div className="num">
+                {item.id} · {item.video}
+              </div>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
             </Link>

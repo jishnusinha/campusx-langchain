@@ -90,7 +90,10 @@ export default function StructuredOutput() {
         </p>
         <CodeBlock
           title="Naive extraction (breaks in production)"
-          code={`reply = model.invoke(review_text).content
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+reply = model.invoke(review_text).content
 
 sentiment = "pos" if "great" in reply.lower() else "neg"
 # "The battery is great, but the camera is disappointing."
@@ -100,6 +103,7 @@ sentiment = "pos" if "great" in reply.lower() else "neg"
 import json, re
 match = re.search(r"\\{.*\\}", reply, re.S)
 data = json.loads(match.group())  # fails if the model wrapped JSON in prose`}
+          classification="Continuation"
         />
         <p>
           Three things go wrong, in order:
@@ -217,7 +221,12 @@ data = json.loads(match.group())  # fails if the model wrapped JSON in prose`}
 
         <CodeBlock
           title="End-to-end pattern"
-          code={`from typing import Annotated, Literal, Optional, TypedDict
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from typing import Annotated, Literal, Optional, TypedDict
 from langchain_openai import ChatOpenAI
 
 class Review(TypedDict):
@@ -230,6 +239,7 @@ structured_model = model.with_structured_output(Review)
 review_text = "Great battery life but the camera struggles in low light."
 result = structured_model.invoke(review_text)
 print(result["summary"], result["sentiment"])`}
+          classification="Standalone — API Required"
         />
 
         <h3>What each line does</h3>
@@ -304,7 +314,10 @@ print(result["summary"], result["sentiment"])`}
         </p>
         <CodeBlock
           title="typeddict_demo.py — hints are not checks"
-          code={`from typing import TypedDict
+          code={`# Classification: Standalone — Offline
+# Install: No external packages required.
+
+from typing import TypedDict
 
 class Person(TypedDict):
     name: str
@@ -314,6 +327,7 @@ new_person: Person = {"name": "nitish", "age": "35"}
 print(new_person)
 # {'name': 'nitish', 'age': '35'}
 # The annotation said int. The runtime stored a string.`}
+          classification="Standalone — Offline"
         />
         <p>
           That is why TypedDict is pleasant for editor autocomplete and still a weak gate for LLM
@@ -343,7 +357,10 @@ print(new_person)
 
         <CodeBlock
           title="Full Review TypedDict (playlist example)"
-          code={`from typing import Annotated, Literal, Optional, TypedDict
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+from typing import Annotated, Literal, Optional, TypedDict
 
 class Review(TypedDict):
     key_themes: Annotated[list[str], "Write down all key themes discussed in the review"]
@@ -356,6 +373,7 @@ class Review(TypedDict):
 structured_model = model.with_structured_output(Review)
 result = structured_model.invoke(long_review_text)
 # result is a plain dict: result["summary"], result["sentiment"]`}
+          classification="Continuation"
         />
 
         <h3>Playlist dry run: Samsung Galaxy S24 Ultra review</h3>
@@ -404,7 +422,11 @@ result = structured_model.invoke(long_review_text)
         </p>
         <CodeBlock
           title="pydantic_demo.py — coercion, defaults, constraints"
-          code={`from pydantic import BaseModel, EmailStr, Field
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install pydantic
+
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 
 class Student(BaseModel):
@@ -423,6 +445,7 @@ student = Student(**new_student)
 
 print(dict(student)["age"])   # 32  (string coerced to int)
 print(student.model_dump_json())`}
+          classification="Standalone — Offline"
         />
         <p>
           Read the constructor call slowly. <code>name</code> is missing, so the default{' '}
@@ -440,7 +463,12 @@ print(student.model_dump_json())`}
 
         <CodeBlock
           title="Review as Pydantic model"
-          code={`from typing import Literal, Optional
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install pydantic
+
+from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 class Review(BaseModel):
@@ -454,6 +482,7 @@ class Review(BaseModel):
 structured_model = model.with_structured_output(Review)
 result = structured_model.invoke(long_review_text)
 print(result.model_dump_json(indent=2))`}
+          classification="Continuation"
         />
 
         <h3>Line-by-line</h3>
@@ -517,7 +546,10 @@ print(result.model_dump_json(indent=2))`}
 
         <CodeBlock
           title="JSON Schema definition (sketch)"
-          code={`review_schema = {
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+review_schema = {
     "title": "Review",
     "description": "Structured product review extraction",
     "type": "object",
@@ -531,6 +563,7 @@ print(result.model_dump_json(indent=2))`}
 
 structured_model = model.with_structured_output(review_schema)
 result = structured_model.invoke(long_review_text)  # returns dict`}
+          classification="Continuation"
         />
 
         <h3>Full playlist schema</h3>
@@ -541,7 +574,10 @@ result = structured_model.invoke(long_review_text)  # returns dict`}
         </p>
         <CodeBlock
           title="with_structured_output_json.py schema"
-          code={`json_schema = {
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+json_schema = {
   "title": "Review",
   "type": "object",
   "properties": {
@@ -580,6 +616,7 @@ result = structured_model.invoke(long_review_text)  # returns dict`}
 structured_model = model.with_structured_output(json_schema)
 result = structured_model.invoke(long_review_text)
 print(result)  # dict, same access pattern as TypedDict`}
+          classification="Continuation"
         />
         <p>
           Parameter rationale: <code>enum</code> is JSON Schema&apos;s version of{' '}
@@ -697,7 +734,18 @@ print(result)  # dict, same access pattern as TypedDict`}
 
         <CodeBlock
           title="TinyLlama path from the playlist (expected to fail)"
-          code={`from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
+          code={`# Classification: Expected Failure
+# Setup: Review comes from the Pydantic lesson above. This call is expected to fail.
+# Install:
+# python -m pip install langchain-huggingface pydantic
+# Requires: Hugging Face credentials if the endpoint is remote.
+
+from typing import Optional
+from pydantic import BaseModel, Field
+from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
+
+class Review(BaseModel):
+    name: Optional[str] = Field(default=None, description="Name of the reviewer")
 
 llm = HuggingFaceEndpoint(
     repo_id="TinyLlama/TinyLlama-1.1B-Chat-v1.0",
@@ -706,6 +754,7 @@ llm = HuggingFaceEndpoint(
 model = ChatHuggingFace(llm=llm)
 structured_model = model.with_structured_output(Review)  # typically raises
 # Next page: keep this model, add an output parser instead.`}
+          classification="Expected Failure"
         />
 
         <Callout type="warn" title="Unsupported models">
@@ -817,7 +866,17 @@ structured_model = model.with_structured_output(Review)  # typically raises
         </Callout>
         <CodeBlock
           title="Solution 2"
-          code={`name: Optional[str] = Field(default=None, description="Name of the reviewer")`}
+          code={`# Classification: Illustrative Excerpt
+# Setup: this excerpt continues the Review model from the Pydantic lesson.
+# Install:
+# python -m pip install pydantic
+
+from typing import Optional
+from pydantic import BaseModel, Field
+
+class Review(BaseModel):
+    name: Optional[str] = Field(default=None, description="Name of the reviewer")`}
+          classification="Illustrative Excerpt"
         />
 
         <Callout type="exercise" title="Exercise 3 — Catch a TinyLlama failure">
@@ -838,7 +897,10 @@ structured_model = model.with_structured_output(Review)  # typically raises
         </Callout>
         <CodeBlock
           title="Solution 4"
-          code={`movie_schema = {
+          code={`# Classification: Standalone — Offline
+# Install: No external packages required.
+
+movie_schema = {
     "title": "MovieRating",
     "type": "object",
     "properties": {
@@ -849,6 +911,7 @@ structured_model = model.with_structured_output(Review)  # typically raises
     "required": ["title", "score"],
 }
 # with_structured_output(movie_schema).invoke(...) returns a dict`}
+          classification="Standalone — Offline"
         />
 
         <Callout type="tip" title="Next in the playlist">

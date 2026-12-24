@@ -150,7 +150,12 @@ export default function Components() {
 
         <CodeBlock
           title="Same invoke pattern, different provider"
-          code={`from langchain_openai import ChatOpenAI
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai langchain-anthropic
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
 
 # ChatOpenAI / ChatAnthropic read API keys from the environment.
@@ -167,6 +172,7 @@ result = model.invoke("Explain RAG in one paragraph.")
 print(result.content)
 # Conceptual output:
 # "RAG (retrieval-augmented generation) retrieves relevant documents..."`}
+          classification="Standalone — API Required"
         />
 
         <h3>Dry run: one model call</h3>
@@ -233,7 +239,12 @@ print(result.content)
 
         <CodeBlock
           title="Few-shot style classification (sketch)"
-          code={`from langchain_core.prompts import ChatPromptTemplate
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import ChatPromptTemplate
 
 # from_messages: each tuple is (role, template_string).
 # "system" sets standing rules. "human" is the current user turn.
@@ -252,6 +263,7 @@ chain.invoke({"ticket_text": "I was charged twice for my subscription."})
 #   system: Classify support tickets into: Billing Issue, ...
 #   human:  Ticket: I was charged twice for my subscription.
 # Conceptual model output: "Billing Issue"`}
+          classification="Continuation"
         />
 
         <h3>Dry run: classifying one ticket</h3>
@@ -344,7 +356,12 @@ chain.invoke({"ticket_text": "I was charged twice for my subscription."})
 
         <CodeBlock
           title="LCEL sequential chain"
-          code={`from langchain_core.prompts import ChatPromptTemplate
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
 translate_prompt = ChatPromptTemplate.from_template(
@@ -369,6 +386,7 @@ sequential = (
 # input:  {"english": "Linear regression assumes..."}
 # after translate parser: "लीनियर रिग्रेशन यह मानता है..."
 # after summarize parser: a <100 word Hindi summary`}
+          classification="Continuation"
         />
 
         <h3>Why each adapter exists</h3>
@@ -425,7 +443,15 @@ sequential = (
 
         <CodeBlock
           title="Indexes in practice: retriever + prompt"
-          code={`from langchain_core.runnables import RunnablePassthrough
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+from langchain_core.runnables import RunnablePassthrough
 
 rag_prompt = ChatPromptTemplate.from_template(
     "Context:\\n{context}\\n\\nQuestion: {question}"
@@ -448,6 +474,7 @@ rag_chain = (
 # join_docs(...) → "Casual leave: 12 days...\\nSick leave: ..."
 # rag_prompt fills Context and Question
 # model answers from that context; parser returns a plain string`}
+          classification="Continuation"
         />
 
         <h3>Dry run: leave-policy question</h3>
@@ -520,7 +547,12 @@ rag_chain = (
 
         <CodeBlock
           title="Manual message history (concept matches Memory)"
-          code={`from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
 # history is the conversation notebook. It starts with standing instructions.
 history = [SystemMessage(content="You are a helpful assistant.")]
@@ -539,6 +571,7 @@ chat("Who is Narendra Modi?")
 
 chat("How old is he?")
 # model sees prior Q&A in history, so "he" can resolve to Narendra Modi`}
+          classification="Continuation"
         />
 
         <h3>Dry run: two turns</h3>
@@ -625,7 +658,11 @@ chat("How old is he?")
 
         <CodeBlock
           title="Tool definitions (modern LangChain shape)"
-          code={`from langchain_core.tools import tool
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.tools import tool
 
 @tool
 def get_temperature(city: str) -> float:
@@ -647,6 +684,7 @@ def multiply(a: float, b: float) -> float:
 #   description: Return current temperature in Celsius for a city.
 
 # Agents bind tools to a model and loop until the model produces a final answer.`}
+          classification="Standalone — Offline"
         />
 
         <Callout type="tip" title="Where to go next">

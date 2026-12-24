@@ -150,7 +150,11 @@ $env:OPENAI_API_KEY="your-key-here"`}
         <h3>2. Fetch captions and join them into one transcript</h3>
         <CodeBlock
           title="Setup & transcript ingestion"
-          code={`import os
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install python-dotenv youtube-transcript-api
+
+import os
 from dotenv import load_dotenv
 from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled
 
@@ -165,6 +169,7 @@ try:
     transcript = " ".join(chunk["text"] for chunk in transcript_list)
 except TranscriptsDisabled:
     print("No captions available for this video.")`}
+          classification="Standalone — Offline"
         />
         <p>
           <code>video_id</code> is the string after <code>v=</code> in a YouTube URL, not the full
@@ -175,7 +180,10 @@ except TranscriptsDisabled:
         </p>
         <CodeBlock
           title="Intermediate value after the join"
-          code={`# transcript_list (shape)
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+# transcript_list (shape)
 # [
 #   {"text": "the following is a conversation with", "start": 0.08, "duration": 3.2},
 #   {"text": "demis hassabis", "start": 3.28, "duration": 1.4},
@@ -187,6 +195,7 @@ except TranscriptsDisabled:
 
 print(type(transcript_list), len(transcript_list))  # list, hundreds or thousands of cues
 print(type(transcript), len(transcript))            # str, tens of thousands of characters`}
+          classification="Continuation"
         />
         <p>
           If captions are disabled, the <code>except</code> branch runs and <code>transcript</code>{' '}
@@ -197,7 +206,12 @@ print(type(transcript), len(transcript))            # str, tens of thousands of 
         <h3>3. Chunk the transcript</h3>
         <CodeBlock
           title="Chunking, embeddings, retriever"
-          code={`from langchain.text_splitter import RecursiveCharacterTextSplitter
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain langchain-openai langchain-community
+
+from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings
 from langchain_community.vectorstores import FAISS
 
@@ -212,6 +226,7 @@ retriever = vector_store.as_retriever(
     search_type="similarity",
     search_kwargs={"k": 4},
 )`}
+          classification="Continuation"
         />
         <p>
           <code>create_documents([transcript])</code> takes a list of strings and returns a list of{' '}
@@ -230,10 +245,14 @@ retriever = vector_store.as_retriever(
         </p>
         <CodeBlock
           title="Intermediate value after chunking"
-          code={`print(len(chunks))                 # e.g. 162
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+print(len(chunks))                 # e.g. 162
 print(chunks[0].page_content[:120])
 # "the following is a conversation with demis hassabis ..."
 print(len(chunks[0].page_content)) # <= ~1000`}
+          classification="Continuation"
         />
 
         <h3>4. Embed chunks and build FAISS</h3>
@@ -253,7 +272,12 @@ print(len(chunks[0].page_content)) # <= ~1000`}
         <h3>5. Retrieve, format, prompt, generate — by hand</h3>
         <CodeBlock
           title="Augmentation + generation (manual steps)"
-          code={`from langchain_openai import ChatOpenAI
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-openai langchain-core
+
+from langchain_openai import ChatOpenAI
 from langchain_core.prompts import PromptTemplate
 
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.2)
@@ -278,6 +302,7 @@ context_text = "\\n\\n".join(doc.page_content for doc in retrieved_docs)
 final_prompt = prompt.invoke({"context": context_text, "question": question})
 answer = llm.invoke(final_prompt)
 print(answer.content)`}
+          classification="Continuation"
         />
         <p>
           <code>retriever.invoke(question)</code> embeds the question with the same embedding model,
@@ -295,7 +320,10 @@ print(answer.content)`}
         </p>
         <CodeBlock
           title="Intermediate values on the fusion question"
-          code={`# retrieved_docs: 4 Document objects
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+# retrieved_docs: 4 Document objects
 # retrieved_docs[0].page_content ≈ "...fusion is interesting but we are focused on..."
 # retrieved_docs[1].page_content ≈ "...the energy problem and nuclear..."
 # (exact wording depends on the video)
@@ -305,6 +333,7 @@ print(context_text[:200])   # first chunk, blank line, start of second chunk
 
 # final_prompt.to_string() contains the instruction, the four chunks, and the question
 # answer.content ≈ "Yes. The transcript mentions ... "   OR   "I don't know."`}
+          classification="Continuation"
         />
       </Section>
 
@@ -321,7 +350,12 @@ print(context_text[:200])   # first chunk, blank line, start of second chunk
         </p>
         <CodeBlock
           title="main_chain.invoke(question)"
-          code={`from langchain_core.runnables import RunnableParallel, RunnablePassthrough, RunnableLambda
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.runnables import RunnableParallel, RunnablePassthrough, RunnableLambda
 from langchain_core.output_parsers import StrOutputParser
 
 def format_docs(retrieved_docs):
@@ -336,6 +370,7 @@ parser = StrOutputParser()
 main_chain = parallel_chain | prompt | llm | parser
 
 print(main_chain.invoke("Can you summarize the video in five bullet points?"))`}
+          classification="Continuation"
         />
         <Callout type="tip" title="Runnable mental model">
           Each pipe stage is a Runnable—same interface whether it is a retriever, lambda, or chat model.
@@ -388,7 +423,10 @@ print(main_chain.invoke("Can you summarize the video in five bullet points?"))`}
 
         <CodeBlock
           title="Intermediate values inside the LCEL chain"
-          code={`question = "Can you summarize the video in five bullet points?"
+          code={`# Classification: Standalone — Offline
+# Install: No external packages required.
+
+question = "Can you summarize the video in five bullet points?"
 
 # After retriever.invoke(question)
 # [Document(page_content="..."), Document(...), Document(...), Document(...)]
@@ -410,6 +448,7 @@ print(main_chain.invoke("Can you summarize the video in five bullet points?"))`}
 
 # After parser.invoke(...)
 # "- bullet one\\n- bullet two\\n..."`}
+          classification="Standalone — Offline"
         />
         <Callout type="info" title="Summary questions still retrieve only k chunks">
           “Summarize the video” is a hard query for top-k similarity: no single chunk represents a

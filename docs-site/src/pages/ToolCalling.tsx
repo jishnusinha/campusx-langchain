@@ -88,7 +88,12 @@ export default function ToolCalling() {
           and which arguments it expects (JSON schema from type hints). In LangChain:
         </p>
         <CodeBlock
-          code={`from langchain_openai import ChatOpenAI
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai langchain-core
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool
 
 @tool
@@ -98,6 +103,7 @@ def multiply(a: int, b: int) -> int:
 
 llm = ChatOpenAI()
 llm_with_tools = llm.bind_tools([multiply])`}
+          classification="Standalone — API Required"
         />
         <p>
           <code>ChatOpenAI()</code> reads <code>OPENAI_API_KEY</code> from the environment. Load it
@@ -144,7 +150,10 @@ llm_with_tools = llm.bind_tools([multiply])`}
         </p>
         <CodeBlock
           title="Illustrative tool_calls payload"
-          code={`result = llm_with_tools.invoke("Multiply 3 with 10")
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+
+result = llm_with_tools.invoke("Multiply 3 with 10")
 
 result.content
 # ""
@@ -158,6 +167,7 @@ result.tool_calls
 #     "type": "tool_call",
 #   }
 # ]`}
+          classification="Continuation"
         />
         <p>
           <code>name</code> must match a bound tool. <code>args</code> must match that tool’s
@@ -191,7 +201,12 @@ result.tool_calls
         </p>
         <CodeBlock
           title="Three-step loop"
-          code={`from langchain_core.messages import HumanMessage
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.messages import HumanMessage
 
 messages = [HumanMessage("can you multiply 3 with 1000")]
 
@@ -205,6 +220,7 @@ messages.append(tool_result)
 final_response = llm_with_tools.invoke(messages)
 print(final_response.content)
 # "The product of 3 and 1000 is 3000."`}
+          classification="Continuation"
         />
         <p>
           Walk the list. After the first invoke, <code>messages</code> holds the human question and
@@ -227,6 +243,8 @@ print(final_response.content)
 
 multiply.invoke(result.tool_calls[0])
 # ToolMessage(content="3000", tool_call_id="call_abc123", name="multiply")`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
         <p>
           Use the dict-of-args form when you are unit-testing the function. Use the full tool-call
@@ -247,7 +265,11 @@ multiply.invoke(result.tool_calls[0])
         </p>
         <CodeBlock
           title="Fetch rate + convert"
-          code={`import json
+          code={`# Classification: Standalone — Offline
+# Install:
+# python -m pip install requests langchain-core
+
+import json
 import requests
 from typing import Annotated
 from langchain_core.tools import tool, InjectedToolArg
@@ -268,6 +290,7 @@ def convert(
 ) -> float:
     """Calculates the target currency value using a given conversion rate."""
     return base_currency_value * conversion_rate`}
+          classification="Standalone — Offline"
         />
         <p>
           Replace <code>&lt;YOUR_API_KEY&gt;</code> with a key loaded from the environment, for
@@ -304,11 +327,21 @@ def convert(
 #   },
 # ]
 # 74.53 is a remembered guess. The live API might return 83.12 today.`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
 
         <CodeBlock
           title="Manual loop with injection"
-          code={`llm_with_tools = llm.bind_tools([get_conversion_factor, convert])
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-core
+
+from langchain_core.messages import HumanMessage
+import json
+
+llm_with_tools = llm.bind_tools([get_conversion_factor, convert])
 messages = [HumanMessage("Convert 10 USD to INR using the live rate.")]
 
 ai_message = llm_with_tools.invoke(messages)
@@ -326,6 +359,7 @@ for tool_call in ai_message.tool_calls:
         messages.append(tool_message2)
 
 print(llm_with_tools.invoke(messages).content)`}
+          classification="Continuation"
         />
         <p>
           The loop is deliberately sequential. First it runs the rate tool and parses JSON from{' '}

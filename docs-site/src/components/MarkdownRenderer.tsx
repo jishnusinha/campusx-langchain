@@ -164,7 +164,13 @@ function renderBlock(block: Block, index: number, hideFirstH1: boolean, isFirstH
       )
     case 'code':
       return (
-        <CodeBlock key={index} code={block.code} language={block.language} title={block.language} />
+        <CodeBlock
+          key={index}
+          code={block.code}
+          language={block.language}
+          title={block.title ?? block.language}
+          classification={block.classification}
+        />
       )
     case 'mermaid':
       return (

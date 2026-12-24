@@ -239,7 +239,12 @@ export default function Introduction() {
 
         <CodeBlock
           title="Mini illustration: embed query + documents (conceptual)"
-          code={`from langchain_openai import OpenAIEmbeddings
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-openai
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_openai import OpenAIEmbeddings
 
 # OpenAIEmbeddings is LangChain's wrapper around OpenAI's embedding API.
 # model= chooses which embedding network to call. text-embedding-3-small
@@ -268,6 +273,7 @@ query_vector = embedding.embed_query(query)
 
 # In production you compare query_vector to doc_vectors
 # (cosine similarity) and take the top-k matches.`}
+          classification="Standalone — API Required"
         />
 
         <h3>What those operations actually do</h3>
@@ -307,6 +313,8 @@ query_vector = embedding.embed_query(query)
 #
 # Nearest neighbor = paragraph 0. That chunk is what you would
 # paste into the LLM prompt for this question.`}
+          language="text"
+          classification="Illustrative Excerpt"
         />
 
         <h3>Dry run: three paragraphs, one query</h3>
@@ -405,7 +413,12 @@ query_vector = embedding.embed_query(query)
 
         <CodeBlock
           title="Sketch: load, split, embed, store (LangChain-style)"
-          code={`from langchain_community.document_loaders import PyPDFLoader
+          code={`# Classification: Standalone — API Required
+# Install:
+# python -m pip install langchain-community langchain-text-splitters langchain-openai
+# Requires: OPENAI_API_KEY or the provider key named in the lesson.
+
+from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings
 from langchain_community.vectorstores import FAISS
@@ -445,6 +458,7 @@ docs = retriever.invoke("What are the assumptions of linear regression?")
 #   docs[0].page_content → "...linear regression assumes a linear relationship..."
 #   docs[1].page_content → "...homoscedasticity means constant variance..."
 #   len(docs) == 4`}
+          classification="Standalone — API Required"
         />
 
         <h3>Dry run: from PDF path to four chunks</h3>
@@ -518,7 +532,12 @@ docs = retriever.invoke("What are the assumptions of linear regression?")
 
         <CodeBlock
           title="Orchestration in one LCEL chain (preview)"
-          code={`from langchain_openai import ChatOpenAI
+          code={`# Classification: Continuation
+# Setup: this excerpt continues an earlier lesson example or shows one detail.
+# Install:
+# python -m pip install langchain-openai langchain-core
+
+from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
@@ -554,6 +573,7 @@ answer = chain.invoke("What are the assumptions of linear regression?")
 # answer is a Python str, e.g. "Linear regression assumes..."
 # Without StrOutputParser(), llm.invoke would return a message object
 # and you would read answer.content instead.`}
+          classification="Continuation"
         />
 
         <h3>Dry run of the LCEL chain</h3>
