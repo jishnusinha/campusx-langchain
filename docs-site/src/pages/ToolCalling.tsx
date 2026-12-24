@@ -2,6 +2,7 @@ import { DocHero, Section, FeatureGrid, DocPager } from '../components/DocPrimit
 import { Callout } from '../components/Callout'
 import { CodeBlock } from '../components/CodeBlock'
 import { FlowDiagram, DiagramFrame } from '../components/Diagram'
+import { UnderstandPython } from '../dsa-with-python/components'
 
 const toc = [
   { id: 'story', label: 'The proposal, not the product' },
@@ -105,6 +106,10 @@ llm = ChatOpenAI()
 llm_with_tools = llm.bind_tools([multiply])`}
           classification="Standalone — API Required"
         />
+        <UnderstandPython decoderId="decorator" repoId="tool-calls">
+          @tool wraps multiply. The typed arguments become the tool schema. A bare function has no
+          schema for bind_tools to send.
+        </UnderstandPython>
         <p>
           <code>ChatOpenAI()</code> reads <code>OPENAI_API_KEY</code> from the environment. Load it
           from a <code>.env</code> file or your shell; keep the raw key out of the notebook.{' '}

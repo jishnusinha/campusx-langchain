@@ -57,6 +57,8 @@ import {
   SyntaxGuideInterview,
   SyntaxGuideOverview,
 } from './pages/syntax/SyntaxGuidePages'
+import DsaOverview from './pages/dsa/DsaOverview'
+import DsaSlugPage from './pages/dsa/DsaSlugPage'
 
 export default function App() {
   return (
@@ -108,6 +110,8 @@ export default function App() {
         {llmEvalsModules.map((mod) => (
           <Route key={mod.id} path={mod.path} element={<LLMEvalsModulePage moduleId={mod.id} />} />
         ))}
+        <Route path="dsa-with-python" element={<DsaOverview />} />
+        <Route path="dsa-with-python/:slug" element={<DsaSlugPage />} />
         <Route path="syntax-guide" element={<SyntaxGuideOverview />} />
         <Route path="syntax-guide/all" element={<SyntaxGuideAll />} />
         <Route path="syntax-guide/interview" element={<SyntaxGuideInterview />} />

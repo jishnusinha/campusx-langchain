@@ -2,6 +2,7 @@ import { DocHero, Section, FeatureGrid, DocPager } from '../components/DocPrimit
 import { Callout } from '../components/Callout'
 import { CodeBlock } from '../components/CodeBlock'
 import { FlowDiagram } from '../components/Diagram'
+import { UnderstandPython } from '../dsa-with-python/components'
 
 export default function StructuredOutput() {
   return (
@@ -484,6 +485,10 @@ result = structured_model.invoke(long_review_text)
 print(result.model_dump_json(indent=2))`}
           classification="Continuation"
         />
+        <UnderstandPython decoderId="list-str" repoId="structured-output">
+          Review is a Pydantic model. Field descriptions become schema metadata. A type hint alone
+          would not reject an out-of-range rating; BaseModel validation does.
+        </UnderstandPython>
 
         <h3>Line-by-line</h3>
         <ol>

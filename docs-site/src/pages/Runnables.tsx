@@ -2,6 +2,7 @@ import { DocHero, Section, FeatureGrid, DocPager } from '../components/DocPrimit
 import { Callout } from '../components/Callout'
 import { CodeBlock } from '../components/CodeBlock'
 import { FlowDiagram } from '../components/Diagram'
+import { UnderstandPython } from '../dsa-with-python/components'
 
 const toc = [
   { id: 'history', label: 'Why runnables?' },
@@ -437,6 +438,10 @@ final_chain = RunnableSequence(joke_gen_chain, parallel_chain)
 print(final_chain.invoke({"topic": "cricket"}))`}
           classification="Continuation"
         />
+        <UnderstandPython decoderId="pipe" repoId="document-formatting">
+          RunnableParallel sends the same input down each named branch. RunnablePassthrough copies
+          that input into the joke key. The pipe then feeds the parallel dict into the next stage.
+        </UnderstandPython>
         <Callout type="tip">
           After the first sequence, the pipeline carries the joke string forward.{' '}
           <code>RunnablePassthrough</code> copies it into the <code>joke</code> key while the

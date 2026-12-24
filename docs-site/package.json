@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check:docs": "node --test scripts/curriculum-split.test.mjs && node scripts/check-advanced-rag.mjs && node scripts/check-langgraph.mjs && node scripts/check-langsmith.mjs && node scripts/check-llm-evals.mjs && node scripts/check-mermaid.mjs && node scripts/check-syntax-guide.mjs"
+    "check:dsa": "node scripts/check-dsa.mjs",
+    "check:docs": "node --test scripts/curriculum-split.test.mjs && node scripts/check-advanced-rag.mjs && node scripts/check-langgraph.mjs && node scripts/check-langsmith.mjs && node scripts/check-llm-evals.mjs && node scripts/check-mermaid.mjs && node scripts/check-syntax-guide.mjs && node scripts/check-dsa.mjs"
   },
   "dependencies": {
     "mermaid": "^13.0.0",

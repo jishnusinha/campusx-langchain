@@ -2,6 +2,7 @@ import { DocHero, Section, FeatureGrid, DocPager } from '../components/DocPrimit
 import { Callout } from '../components/Callout'
 import { CodeBlock } from '../components/CodeBlock'
 import { FlowDiagram, DiagramFrame } from '../components/Diagram'
+import { UnderstandPython } from '../dsa-with-python/components'
 
 const toc = [
   { id: 'story', label: 'The three-hour podcast' },
@@ -372,6 +373,10 @@ main_chain = parallel_chain | prompt | llm | parser
 print(main_chain.invoke("Can you summarize the video in five bullet points?"))`}
           classification="Continuation"
         />
+        <UnderstandPython decoderId="pipe" repoId="document-formatting">
+          format_docs joins Document.page_content values. RunnableParallel builds context and
+          question. RunnablePassthrough keeps the original question for the prompt.
+        </UnderstandPython>
         <Callout type="tip" title="Runnable mental model">
           Each pipe stage is a Runnable—same interface whether it is a retriever, lambda, or chat model.
           That uniformity is what makes swapping retrievers or LLMs a one-line change later.

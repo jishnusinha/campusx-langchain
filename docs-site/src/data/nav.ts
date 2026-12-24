@@ -1,4 +1,5 @@
 import { llmEvalsDescription, llmEvalsModules, llmEvalsPath, llmEvalsTitle } from '../lib/llmEvals'
+import { dsaDurationLabel, dsaPages, dsaTitle } from '../lib/dsaWithPython'
 
 export type NavChapter = { id: string; label: string }
 
@@ -689,7 +690,18 @@ export const syntaxGuideNavItems: NavItem[] = [
   },
 ]
 
+export const dsaNavItems: NavItem[] = dsaPages.map((page) => ({
+  id: page.id,
+  path: page.path,
+  title: page.title,
+  short: page.short,
+  group: dsaTitle,
+  video: page.kind === 'day' ? '225 min' : page.kind === 'overview' ? dsaDurationLabel : 'Reference',
+  description: page.description,
+}))
+
 export const navItems: NavItem[] = [
+  ...dsaNavItems,
   ...campusNavItems,
   ...advancedNavItems,
   ...langgraphNavItems,
@@ -699,6 +711,7 @@ export const navItems: NavItem[] = [
 ]
 
 export const navGroups = [
+  dsaTitle,
   'Foundations',
   'Core Building Blocks',
   'Orchestration',
@@ -712,9 +725,11 @@ export const navGroups = [
   'Syntax Guide',
 ] as const
 
-const numberedChapters = navItems.flatMap((item) =>
-  (item.chapters ?? []).map((chapter) => ({ ...chapter, path: item.path })),
-)
+const numberedChapters = navItems
+  .filter((item) => item.group !== dsaTitle)
+  .flatMap((item) => (item.chapters ?? []).map((chapter) => ({ ...chapter, path: item.path })))
+
+const pagerNavItems = navItems.filter((item) => item.group !== dsaTitle)
 
 export const lessonCounts = {
   foundations: campusNavItems.length,
@@ -727,10 +742,10 @@ export function getItemByPath(path: string) {
 }
 
 export function getNeighbors(path: string) {
-  const index = navItems.findIndex((item) => item.path === path)
+  const index = pagerNavItems.findIndex((item) => item.path === path)
   return {
-    prev: index > 0 ? navItems[index - 1] : null,
-    next: index >= 0 && index < navItems.length - 1 ? navItems[index + 1] : null,
+    prev: index > 0 ? pagerNavItems[index - 1] : null,
+    next: index >= 0 && index < pagerNavItems.length - 1 ? pagerNavItems[index + 1] : null,
   }
 }
 

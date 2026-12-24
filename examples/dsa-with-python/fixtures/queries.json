@@ -1,0 +1,19 @@
+{
+  "queries": [
+    {
+      "id": "q1",
+      "text": "copper coil sample tray",
+      "relevant": ["lab-1", "lab-2"]
+    },
+    {
+      "id": "q2",
+      "text": "north dock crane",
+      "relevant": ["dock-1"]
+    },
+    {
+      "id": "q3",
+      "text": "orbital mango treaty",
+      "relevant": []
+    }
+  ]
+}
