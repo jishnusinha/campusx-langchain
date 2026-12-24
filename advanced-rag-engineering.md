@@ -30106,15 +30106,16 @@ The generated answer is not the expected answer; retrieval context is only order
 
 For the optional constructor exercise, install `requirements-optional.txt` in a separate Python 3.12 environment. The constructors deliberately attach a disconnected judge. LangSmith's local evaluator runs with upload disabled. These calls use the fixed public fixture named `incorrect`, where a fluent answer gives a ten-day loan and the reference says seven:
 
-```python title="LLM Evals interview revision matrix" class="Local Project Example"
+```python optional-sdk title="LLM Evals interview revision matrix" class="Local Project Example"
 # Classification: Local Project Example
 # Setup:
 # cd examples/llm-evals
-# python -m pip install -r requirements-core.txt
-# python -m pytest
+# python -m pip install -r requirements-optional.txt
 #
+# Requires: optional DeepEval, Ragas and LangSmith packages from requirements-optional.txt.
 # The `course` package is local to examples/llm-evals. It is not a PyPI package.
 # Run snippets from that directory so `from course...` imports resolve.
+# Default offline CI syntax-checks this constructor exercise and does not execute it.
 
 from course.adapters.deepeval_adapter import build_public_deepeval
 from course.adapters.langsmith_adapter import run_public_langsmith

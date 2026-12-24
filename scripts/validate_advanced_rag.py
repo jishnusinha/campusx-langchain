@@ -22,7 +22,8 @@ def extract_python_blocks(markdown: str) -> list[str]:
     lines = markdown.splitlines()
     i = 0
     while i < len(lines):
-        if lines[i].strip() == "```python":
+        opening = lines[i].strip()
+        if opening == "```python" or opening.startswith("```python "):
             i += 1
             body: list[str] = []
             while i < len(lines) and lines[i].strip() != "```":

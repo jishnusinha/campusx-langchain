@@ -30,7 +30,7 @@ def blocks(markdown):
         if fence is not None:
             if re.fullmatch(rf" {{0,3}}{fence[0]}{{{len(fence)},}}[ \t]*", line):
                 if label.startswith("python") and active:
-                    yield chapter, start, label, "\n".join(body)
+                    yield chapter, start, label, info or "", "\n".join(body)
                 fence = None
             else:
                 body.append(line)
@@ -43,7 +43,8 @@ def blocks(markdown):
             chapter = match[1]
         opening = OPEN.fullmatch(line)
         if opening:
-            fence, label = opening.groups()
+            fence, info = opening.groups()
+            label = (info or "").split(None, 1)[0]
             body = []
             start = line_no
 
@@ -52,7 +53,7 @@ def main():
     checked = ran = skipped = 0
     covered = set()
     errors = []
-    for chapter, line, label, source in blocks((ROOT / "advanced-rag-engineering.md").read_text(encoding="utf-8")):
+    for chapter, line, label, info, source in blocks((ROOT / "advanced-rag-engineering.md").read_text(encoding="utf-8")):
         checked += 1
         try:
             tree = ast.parse(source, filename=f"chapter {chapter}, line {line}")
@@ -67,7 +68,8 @@ def main():
                 else [node.module or ""] if isinstance(node, ast.ImportFrom) else []
             )
         }
-        if label != "python" or imports - sys.stdlib_module_names - {"course"}:
+        tokens = set(info.split())
+        if label != "python" or "optional-sdk" in tokens or imports - sys.stdlib_module_names - {"course"}:
             skipped += 1
             continue
         completed = subprocess.run(
