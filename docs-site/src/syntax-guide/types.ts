@@ -4,6 +4,21 @@ export type SyntaxCategory = {
   path: string
 }
 
+export type SyntaxImplementation = {
+  label: string
+  code: string
+  expected: string
+  setup: string
+  classification: string
+  language?: string
+}
+
+export type SyntaxImplementations = {
+  beginner: SyntaxImplementation
+  industry: SyntaxImplementation
+  compact?: SyntaxImplementation
+}
+
 export type SyntaxEntry = {
   id: string
   category: string
@@ -21,6 +36,7 @@ export type SyntaxEntry = {
   lesson: string
   classification: string
   language: string
+  implementations?: SyntaxImplementations
 }
 
 export type SyntaxChallenge = {
@@ -36,6 +52,9 @@ export type SyntaxChallenge = {
   followups: string
   related: string[]
   lesson: string
+  whenToUse?: string
+  interviewContrast?: string
+  implementations?: SyntaxImplementations
 }
 
 export type SyntaxCatalog = {

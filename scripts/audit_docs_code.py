@@ -665,6 +665,28 @@ def main():
     # recount python more carefully
     summary["python_blocks"] = sum(1 for e in inventory if e["language"] in {"python", "py"})
 
+    catalog_path = ROOT / "docs-site" / "src" / "syntax-guide" / "catalog.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    catalog_failures = []
+    catalog_checked = 0
+    for item in catalog["entries"] + catalog["challenges"]:
+        if item.get("language", "python") != "python":
+            continue
+        implementations = item.get("implementations") or {}
+        variants = implementations or {"default": {"code": item.get("code") or item.get("solution") or ""}}
+        for key, variant in variants.items():
+            code = variant["code"] if isinstance(variant, dict) else str(variant)
+            catalog_checked += 1
+            try:
+                ast.parse(code)
+            except SyntaxError as exc:
+                catalog_failures.append(f"{item['id']}:{key}: {exc}")
+            classification = str(variant.get("classification", item.get("classification", "")))
+            if classification.startswith("Standalone") and "# Install" not in code:
+                catalog_failures.append(f"{item['id']}:{key}: missing install comment")
+    summary["syntax_guide_variants_checked"] = catalog_checked
+    summary["syntax_guide_variant_failures"] = catalog_failures
+
     (OUT_DIR / "inventory.json").write_text(json.dumps(inventory, indent=2), encoding="utf-8")
     (OUT_DIR / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 

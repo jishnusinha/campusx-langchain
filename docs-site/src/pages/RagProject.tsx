@@ -167,7 +167,10 @@ video_id = "Gfr50f6ZBvo"  # example: long-form interview
 
 try:
     transcript_list = YouTubeTranscriptApi.get_transcript(video_id, languages=["en"])
-    transcript = " ".join(chunk["text"] for chunk in transcript_list)
+    transcript_parts = []
+    for chunk in transcript_list:
+        transcript_parts.append(chunk["text"])
+    transcript = " ".join(transcript_parts)
 except TranscriptsDisabled:
     print("No captions available for this video.")`}
           classification="Standalone — Offline"
@@ -298,7 +301,10 @@ Question: {question}
 
 question = "Is nuclear fusion discussed in this video?"
 retrieved_docs = retriever.invoke(question)
-context_text = "\\n\\n".join(doc.page_content for doc in retrieved_docs)
+context_parts = []
+for doc in retrieved_docs:
+    context_parts.append(doc.page_content)
+context_text = "\\n\\n".join(context_parts)
 
 final_prompt = prompt.invoke({"context": context_text, "question": question})
 answer = llm.invoke(final_prompt)
@@ -360,7 +366,10 @@ from langchain_core.runnables import RunnableParallel, RunnablePassthrough, Runn
 from langchain_core.output_parsers import StrOutputParser
 
 def format_docs(retrieved_docs):
-    return "\\n\\n".join(doc.page_content for doc in retrieved_docs)
+    context_parts = []
+    for doc in retrieved_docs:
+        context_parts.append(doc.page_content)
+    return "\\n\\n".join(context_parts)
 
 parallel_chain = RunnableParallel({
     "context": retriever | RunnableLambda(format_docs),

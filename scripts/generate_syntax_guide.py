@@ -4,7 +4,10 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs-site" / "src" / "syntax-guide" / "catalog.json"
@@ -1850,7 +1853,8 @@ def rank_metrics(gold, ranked, k):
     for rank, doc_id in enumerate(ranked, start=1):
         if doc_id in gold:
             hits += 1
-            rr = rr or 1 / rank
+            if rr == 0.0:
+                rr = 1 / rank
             ap += hits / rank
     return {
         "hit": int(hits > 0),
@@ -1956,6 +1960,84 @@ print(release_gate({"recall": 0.8}, {"recall": 0.82, "acl_failures": 0, "latency
         keywords=["release gate", "TTFT", "latency", "cost", "citation", "trajectory"],
         lesson="/llm-evals",
     ),
+    entry(
+        id="hyde-offline",
+        category="retrieval",
+        title="HyDE with an offline hypothetical passage",
+        when="A short query needs a richer retrieval probe.",
+        setup="Python 3.11+. No external packages.",
+        code='''# Classification: Standalone — Offline
+# Install: No external packages required.
+
+docs = {
+    "eng-token": "Scoped tokens expire after 60 minutes.",
+    "hr-26": "India employees receive 20 leave days in 2026.",
+}
+
+def retrieve(text):
+    tokens = set(text.lower().replace(".", "").split())
+    scored = []
+    for doc_id, passage in docs.items():
+        score = len(tokens & set(passage.lower().replace(".", "").split()))
+        scored.append((score, doc_id))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    return [doc_id for score, doc_id in scored if score]
+
+question = "Why do short-lived credentials help?"
+hypothesis = "Scoped tokens expire after 60 minutes."
+hits = retrieve(hypothesis)
+print({"hypothesis": hypothesis, "hits": hits, "answer_from": docs[hits[0]]})
+# Cite the real document. Never present the hypothesis as evidence.
+''',
+        expected="hits ['eng-token'] and an answer taken from the real handbook sentence.",
+        types="question -> hypothesis -> real document IDs",
+        params="Keep the hypothesis out of the citation list.",
+        interview="HyDE embeds a fake passage to search, then answers from retrieved real documents.",
+        mistake="Returning the hypothetical passage to the user as if it were retrieved evidence.",
+        keywords=["HyDE", "hypothetical", "query expansion"],
+        related=["rerank-multiquery-hyde"],
+        lesson="/advanced-rag/query#ch-14",
+    ),
+    entry(
+        id="sql-rag-readonly",
+        category="rag",
+        title="Read-only SQL RAG",
+        when="The interviewer asks for structured-data question answering.",
+        setup="Python sqlite3. Keep queries parameterized and allowlisted.",
+        code='''# Classification: Standalone — Offline
+# Install: No external packages required.
+
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE trips(dept TEXT, amount INTEGER, approved INTEGER)")
+db.executemany(
+    "INSERT INTO trips VALUES (?, ?, ?)",
+    [("engineering", 1200, 1), ("engineering", 800, 0), ("hr", 600, 1)],
+)
+ALLOWED = {"engineering", "hr", "finance"}
+
+def approved_total(dept):
+    if dept not in ALLOWED:
+        raise ValueError("Unknown department")
+    value = db.execute(
+        "SELECT COALESCE(SUM(amount), 0) FROM trips WHERE dept=? AND approved=1",
+        (dept,),
+    ).fetchone()[0]
+    return {"department": dept, "approved_total_inr": value, "source": "trips rollup"}
+
+print(approved_total("engineering"))
+print(approved_total("finance"))
+''',
+        expected="engineering 1200, then finance 0.",
+        types="department str -> metric dict",
+        params="Allowlist the metric. Bind values. Never execute arbitrary generated SQL.",
+        interview="The clean approach is a named read-only function, not a free-form SQL agent.",
+        mistake="Interpolating the user string into SQL.",
+        keywords=["SQL RAG", "sqlite", "allowlist", "read-only"],
+        related=["rag-variants"],
+        lesson="/advanced-rag/beyond-text#ch-23",
+    ),
 ]
 
 CHALLENGES = [
@@ -1997,13 +2079,22 @@ print(cosine([1, 0], [1, 0]), cosine([1, 0], [0, 1]))
 import numpy as np
 
 sentences = ["leave policy", "contractor terms", "token expiry"]
-vec = np.array([[3, 4], [4, 3], [0, 1]], dtype=float)
-vec /= np.maximum(np.linalg.norm(vec, axis=1, keepdims=True), 1e-12)
+vectors = np.array([[3, 4], [4, 3], [0, 1]], dtype=float)
+normalized = []
+for row in vectors:
+    length = float(np.linalg.norm(row))
+    if length == 0.0:
+        length = 1e-12
+    normalized.append(row / length)
 groups = [[sentences[0]]]
-for i in range(1, len(sentences)):
-    if 1 - float(vec[i - 1] @ vec[i]) > 0.35:
+for index in range(1, len(sentences)):
+    previous_vector = normalized[index - 1]
+    current_vector = normalized[index]
+    similarity = float(previous_vector @ current_vector)
+    distance = 1.0 - similarity
+    if distance > 0.35:
         groups.append([])
-    groups[-1].append(sentences[i])
+    groups[-1].append(sentences[index])
 print([" ".join(group) for group in groups])
 ''',
         "explanation": "The first two teaching vectors are close; the third is not.",
@@ -2045,11 +2136,26 @@ print(top_k([("b", 0.5), ("a", 0.5), ("c", 0.9)], 2))
 import re
 from rank_bm25 import BM25Okapi
 
-docs = ["e403 permission failure", "india leave 2026"]
-tok = lambda text: re.findall(r"[a-z0-9]+", text.lower())
-bm25 = BM25Okapi([tok(doc) for doc in docs])
-scores = bm25.get_scores(tok("e403"))
-print(docs[max(range(len(scores)), key=lambda i: scores[i])])
+docs = [
+    "E403 means an access permission failure.",
+    "E404 means the requested resource was not found.",
+    "India employees receive 20 annual leave days in 2026.",
+    "Scoped API tokens expire after sixty minutes.",
+]
+
+def tokenize(text):
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+tokenized_corpus = []
+for document in docs:
+    tokenized_corpus.append(tokenize(document))
+bm25 = BM25Okapi(tokenized_corpus)
+scores = bm25.get_scores(tokenize("e403"))
+best_index = 0
+for index, score in enumerate(scores):
+    if score > scores[best_index]:
+        best_index = index
+print(docs[best_index])
 ''',
         "explanation": "The rare token e403 dominates the lexical score.",
         "complexity": "Index build is linear in tokens; query scoring is linear in documents for this library path.",
@@ -2183,15 +2289,26 @@ from langgraph.graph import END, START, StateGraph
 class State(TypedDict):
     question: str
     route: str
+    evidence: str
 
-def route(state: State) -> dict:
-    return {"route": "sparse" if len(state["question"]) < 8 else "dense"}
+def choose(state: State) -> str:
+    if len(state["question"]) < 8:
+        return "sparse"
+    return "dense"
+
+def sparse_node(state: State) -> dict:
+    return {"route": "sparse", "evidence": "BM25 hit for " + state["question"]}
+
+def dense_node(state: State) -> dict:
+    return {"route": "dense", "evidence": "embedding hit for " + state["question"]}
 
 builder = StateGraph(State)
-builder.add_node("route", route)
-builder.add_edge(START, "route")
-builder.add_edge("route", END)
-print(builder.compile().invoke({"question": "E403", "route": ""}))
+builder.add_node("sparse", sparse_node)
+builder.add_node("dense", dense_node)
+builder.add_conditional_edges(START, choose, {"sparse": "sparse", "dense": "dense"})
+builder.add_edge("sparse", END)
+builder.add_edge("dense", END)
+print(builder.compile().invoke({"question": "E403", "route": "", "evidence": ""}))
 ''',
         "explanation": "The route is state, so later nodes and tests can inspect it.",
         "complexity": "O(1) for this teaching router.",
@@ -2334,10 +2451,13 @@ REVISION = {
 
 
 def main():
+    from syntax_guide_dual import attach_all
+
     OUT.parent.mkdir(parents=True, exist_ok=True)
     ids = [item["id"] for item in ENTRIES] + [item["id"] for item in CHALLENGES]
     if len(ids) != len(set(ids)):
         raise SystemExit("duplicate syntax-guide identifiers")
+    attach_all(ENTRIES, CHALLENGES)
     payload = {
         "title": "Syntax Guide — AI Engineering Interview Handbook",
         "path": "/syntax-guide",

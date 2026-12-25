@@ -1482,6 +1482,22 @@ samp,
   background: var(--paper-elevated);
 }
 
+.impl-switcher {
+  margin: 0.7rem 0 1rem;
+}
+
+.impl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.7rem;
+}
+
+.impl-setup {
+  color: var(--ink-soft);
+  margin: 0 0 0.7rem;
+}
+
 @media (max-width: 420px) {
   .topbar {
     padding: 0.5rem 0.75rem;

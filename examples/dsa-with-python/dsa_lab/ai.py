@@ -33,7 +33,13 @@ def a02_build_prompt(chunks: list[tuple[str, str]]) -> str:
 
 
 def a03_filter_docs(docs: list[dict], field: str, expected: object) -> list[dict]:
-    return [doc for doc in docs if doc.get("metadata", {}).get(field) == expected]
+    kept: list[dict] = []
+    for document in docs:
+        metadata = document.get("metadata", {})
+        field_value = metadata.get(field)
+        if field_value == expected:
+            kept.append(document)
+    return kept
 
 
 def a04_group_chunks(chunks: list[dict]) -> dict[str, list[str]]:
@@ -50,13 +56,22 @@ class FakeDocument:
 
 
 def a05_format_docs(retrieved_docs: list[FakeDocument]) -> str:
-    return "\n\n".join(doc.page_content for doc in retrieved_docs)
+    blocks: list[str] = []
+    for document in retrieved_docs:
+        blocks.append(document.page_content)
+    return "\n\n".join(blocks)
 
 
 def a06_rank_pairs(pairs: list[tuple[str, float]], k: int) -> list[tuple[str, float]]:
     if k <= 0:
         return []
-    ordered = sorted(pairs, key=lambda item: (-item[1], item[0]))
+
+    def ranking_key(item: tuple[str, float]) -> tuple[float, str]:
+        document_id = item[0]
+        score = item[1]
+        return (-score, document_id)
+
+    ordered = sorted(pairs, key=ranking_key)
     return ordered[:k]
 
 
@@ -137,9 +152,15 @@ def a10_rank_vectors(
     safe_rows = np.divide(matrix, row_norms, out=np.zeros_like(matrix), where=row_norms != 0)
     safe_query = query / query_norm if query_norm != 0 else np.zeros_like(query)
     scores = safe_rows @ safe_query
-    order = sorted(range(len(ids)), key=lambda i: (-float(scores[i]), ids[i]))
+    scored_indexes: list[tuple[float, str, int]] = []
+    for index, document_id in enumerate(ids):
+        scored_indexes.append((-float(scores[index]), document_id, index))
+    scored_indexes.sort()
     limit = min(k, len(ids))
-    return [(ids[i], float(scores[i])) for i in order[:limit]]
+    ranked: list[tuple[str, float]] = []
+    for _neg_score, document_id, index in scored_indexes[:limit]:
+        ranked.append((document_id, float(scores[index])))
+    return ranked
 
 
 class _HeapItem:
@@ -167,8 +188,14 @@ def a11_top_k_chunks(
             heapq.heappush(heap, item)
         elif heap[0] < item:
             heapq.heapreplace(heap, item)
-    ranked = sorted(heap, key=lambda item: (-item.score, item.chunk_id))
-    return [(item.chunk_id, item.score, item.payload) for item in ranked]
+    def ranking_key(item: _HeapItem) -> tuple[float, str]:
+        return (-item.score, item.chunk_id)
+
+    ranked = sorted(heap, key=ranking_key)
+    result: list[tuple[str, float, str]] = []
+    for item in ranked:
+        result.append((item.chunk_id, item.score, item.payload))
+    return result
 
 
 def a12_bfs_workflow(graph: dict[str, list[str]], start: str) -> list[str]:

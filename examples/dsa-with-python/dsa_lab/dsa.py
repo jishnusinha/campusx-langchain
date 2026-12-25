@@ -103,7 +103,10 @@ def p09_binary_search(nums: list[int], target: int) -> int:
 def p10_merge_intervals(intervals: list[list[int]]) -> list[list[int]]:
     if not intervals:
         return []
-    ordered = sorted(intervals, key=lambda item: item[0])
+    def start_key(interval: list[int]) -> int:
+        return interval[0]
+
+    ordered = sorted(intervals, key=start_key)
     merged = [ordered[0][:]]
     for start, end in ordered[1:]:
         last = merged[-1]
@@ -262,7 +265,13 @@ def p21_is_valid_parentheses(s: str) -> bool:
 
 def p22_top_k_frequent(nums: list[int], k: int) -> list[int]:
     counts = Counter(nums)
-    ranked = sorted(counts, key=lambda value: (-counts[value], value))
+
+    def ranking_key(value: int) -> tuple[int, int]:
+        frequency = counts[value]
+        # Higher frequency first. Smaller numbers win remaining ties.
+        return (-frequency, value)
+
+    ranked = sorted(counts, key=ranking_key)
     return ranked[:k]
 
 

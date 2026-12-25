@@ -29,6 +29,23 @@ for (const entry of catalog.entries) {
   if (entry.language === 'python' && entry.classification.startsWith('Standalone') && !entry.code.includes('# Install')) {
     errors.push(`${entry.id} missing install comment`)
   }
+  if (!entry.implementations?.beginner?.code || !entry.implementations?.industry?.code) {
+    errors.push(`${entry.id} missing dual implementations`)
+  } else {
+    for (const key of ['beginner', 'industry', 'compact']) {
+      const variant = entry.implementations[key]
+      if (!variant) continue
+      if (entry.language === 'python' && variant.classification.startsWith('Standalone') && !variant.code.includes('# Install')) {
+        errors.push(`${entry.id} ${key} missing install comment`)
+      }
+    }
+  }
+}
+
+for (const challenge of catalog.challenges) {
+  if (!challenge.implementations?.beginner?.code || !challenge.implementations?.industry?.code) {
+    errors.push(`${challenge.id} missing dual solutions`)
+  }
 }
 
 if (catalog.challenges.length < 16) errors.push('Expected at least 16 interview challenges')

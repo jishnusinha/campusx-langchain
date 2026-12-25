@@ -67,11 +67,23 @@ def rewrite(state: CapstoneState) -> dict:
 
 def answer(state: CapstoneState) -> dict:
     docs = state.get("evidence") or []
-    allowed = {doc["id"] for doc in retrieve(state["question"], state["role"])}
-    citations = [doc_id for doc_id in cite(docs) if doc_id in allowed]
+    allowed = set()
+    for document in retrieve(state["question"], state["role"]):
+        allowed.add(document["id"])
+
+    citations = []
+    for document_id in cite(docs):
+        if document_id in allowed:
+            citations.append(document_id)
+
     if not citations:
         return {"answer": "Insufficient authorized evidence.", "citations": [], "status": "abstain", "audit": ["abstain"]}
-    text = " ".join(doc["text"] for doc in docs if doc["id"] in citations)
+
+    cited_texts = []
+    for document in docs:
+        if document["id"] in citations:
+            cited_texts.append(document["text"])
+    text = " ".join(cited_texts)
     return {"answer": text, "citations": citations, "status": "answered", "audit": ["answer"]}
 
 

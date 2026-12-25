@@ -3,10 +3,20 @@ import { Link, useParams } from 'react-router-dom'
 import { CodeBlock } from '../../components/CodeBlock'
 import { DocHero, DocPager } from '../../components/DocPrimitives'
 import catalogJson from '../../syntax-guide/catalog.json'
-import type { SyntaxCatalog, SyntaxChallenge, SyntaxEntry } from '../../syntax-guide/types'
+import type {
+  SyntaxCatalog,
+  SyntaxChallenge,
+  SyntaxEntry,
+  SyntaxImplementation,
+  SyntaxImplementations,
+} from '../../syntax-guide/types'
 
 const catalog = catalogJson as SyntaxCatalog
 const FAVORITE_KEY = 'campusx-syntax-favorites'
+
+type VariantKey = 'beginner' | 'industry' | 'compact'
+
+const VARIANT_ORDER: VariantKey[] = ['beginner', 'industry', 'compact']
 
 function readFavorites(): string[] {
   try {
@@ -17,20 +27,138 @@ function readFavorites(): string[] {
   }
 }
 
+function fallbackImplementation(
+  label: string,
+  code: string,
+  expected: string,
+  setup: string,
+  classification: string,
+  language: string,
+): SyntaxImplementation {
+  return { label, code, expected, setup, classification, language }
+}
+
+function entryImplementations(entry: SyntaxEntry): SyntaxImplementations {
+  if (entry.implementations?.beginner && entry.implementations?.industry) {
+    return entry.implementations
+  }
+  return {
+    beginner: fallbackImplementation(
+      'From scratch — Beginner-friendly',
+      entry.code,
+      entry.expected,
+      entry.setup,
+      entry.classification,
+      entry.language,
+    ),
+    industry: fallbackImplementation(
+      'Industry implementation — Framework or library',
+      entry.code,
+      entry.expected,
+      entry.setup,
+      entry.classification,
+      entry.language,
+    ),
+  }
+}
+
+function challengeImplementations(challenge: SyntaxChallenge): SyntaxImplementations {
+  if (challenge.implementations?.beginner && challenge.implementations?.industry) {
+    return challenge.implementations
+  }
+  return {
+    beginner: fallbackImplementation(
+      'From scratch — Beginner-friendly',
+      challenge.solution,
+      'See the worked solution output.',
+      'Python 3.11+.',
+      'Standalone — Offline',
+      'python',
+    ),
+    industry: fallbackImplementation(
+      'Industry implementation — Framework or library',
+      challenge.solution,
+      'See the worked solution output.',
+      'Python 3.11+.',
+      'Standalone — Offline',
+      'python',
+    ),
+  }
+}
+
+function implementationHaystack(implementations?: SyntaxImplementations) {
+  if (!implementations) return ''
+  return VARIANT_ORDER.map((key) => {
+    const variant = implementations[key]
+    if (!variant) return ''
+    return [variant.label, variant.code, variant.expected, variant.setup, variant.classification].join(' ')
+  }).join(' ')
+}
+
 function matchesQuery(entry: SyntaxEntry, query: string) {
   const haystack = [
     entry.title,
     entry.when,
     entry.setup,
     entry.code,
+    entry.expected,
     entry.interview,
     entry.mistake,
     entry.keywords.join(' '),
     entry.classification,
+    implementationHaystack(entry.implementations),
   ]
     .join(' ')
     .toLowerCase()
   return haystack.includes(query)
+}
+
+function ImplementationSwitcher({
+  implementations,
+  title,
+}: {
+  implementations: SyntaxImplementations
+  title: string
+}) {
+  const available = VARIANT_ORDER.filter((key) => implementations[key])
+  const [active, setActive] = useState<VariantKey>('beginner')
+  const selected = implementations[active] ?? implementations.beginner
+  const language = selected.language ?? 'python'
+
+  return (
+    <div className="impl-switcher">
+      <div className="impl-tabs" role="tablist" aria-label={`${title} implementations`}>
+        {available.map((key) => {
+          const variant = implementations[key]
+          if (!variant) return null
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={active === key}
+              className={`syntax-chip${active === key ? ' active' : ''}`}
+              onClick={() => setActive(key)}
+            >
+              {variant.label}
+            </button>
+          )
+        })}
+      </div>
+      <p className="impl-setup">
+        <strong>This variant:</strong> {selected.setup}
+      </p>
+      <CodeBlock
+        code={selected.code}
+        language={language}
+        title={`${title} — ${selected.label}`}
+        classification={selected.classification}
+      />
+      <p>
+        <strong>Expected output:</strong> {selected.expected}
+      </p>
+    </div>
+  )
 }
 
 function EntryCard({
@@ -43,6 +171,7 @@ function EntryCard({
   onToggle: (id: string) => void
 }) {
   const saved = favorites.includes(entry.id)
+  const implementations = entryImplementations(entry)
   return (
     <article className="syntax-entry" id={entry.id}>
       <h2>{entry.title}</h2>
@@ -63,15 +192,7 @@ function EntryCard({
         </button>
         <Link to={entry.lesson}>Open detailed lesson</Link>
       </div>
-      <CodeBlock
-        code={entry.code}
-        language={entry.language}
-        title={entry.title}
-        classification={entry.classification}
-      />
-      <p>
-        <strong>Expected output:</strong> {entry.expected}
-      </p>
+      <ImplementationSwitcher implementations={implementations} title={entry.title} />
       <p>
         <strong>Input/output types:</strong> {entry.types}
       </p>
@@ -102,6 +223,7 @@ function EntryCard({
 function ChallengeCard({ challenge }: { challenge: SyntaxChallenge }) {
   const [hint, setHint] = useState(false)
   const [revealed, setRevealed] = useState(false)
+  const implementations = challengeImplementations(challenge)
   return (
     <article className="syntax-entry" id={challenge.id}>
       <h2>{challenge.title}</h2>
@@ -111,6 +233,11 @@ function ChallengeCard({ challenge }: { challenge: SyntaxChallenge }) {
       <p>
         <strong>Input and expected output:</strong> {challenge.io}
       </p>
+      {challenge.interviewContrast ? (
+        <p>
+          <strong>From-scratch versus production:</strong> {challenge.interviewContrast}
+        </p>
+      ) : null}
       <div className="syntax-actions">
         <button type="button" className="btn btn-ghost" onClick={() => setHint((value) => !value)}>
           {hint ? 'Hide hint' : 'Show hint'}
@@ -127,12 +254,7 @@ function ChallengeCard({ challenge }: { challenge: SyntaxChallenge }) {
       ) : null}
       {revealed ? (
         <div className="reveal-panel">
-          <CodeBlock
-            code={challenge.solution}
-            language="python"
-            title={`${challenge.title} solution`}
-            classification="Standalone — Offline"
-          />
+          <ImplementationSwitcher implementations={implementations} title={`${challenge.title} solution`} />
           <p>
             <strong>Explanation:</strong> {challenge.explanation}
           </p>
@@ -145,6 +267,11 @@ function ChallengeCard({ challenge }: { challenge: SyntaxChallenge }) {
           <p>
             <strong>Follow-up questions:</strong> {challenge.followups}
           </p>
+          {challenge.whenToUse ? (
+            <p>
+              <strong>When to use each approach:</strong> {challenge.whenToUse}
+            </p>
+          ) : null}
           <p>
             <strong>Related syntax:</strong>{' '}
             {challenge.related.map((id, index) => (

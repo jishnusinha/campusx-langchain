@@ -41,18 +41,37 @@ HANDBOOK = [
 
 def allowed_docs(role: str) -> list[dict]:
     """Server-derived role. Never trust a role string supplied only by the browser."""
-    return [doc for doc in HANDBOOK if doc["access"] in {"all", role}]
+    visible = []
+    for document in HANDBOOK:
+        access = document["access"]
+        if access == "all" or access == role:
+            visible.append(document)
+    return visible
 
 
 def retrieve(query: str, role: str) -> list[dict]:
-    words = {part.lower() for part in query.replace("?", " ").split() if len(part) > 2}
+    words = set()
+    cleaned_query = query.replace("?", " ")
+    for part in cleaned_query.split():
+        word = part.lower()
+        if len(word) > 2:
+            words.add(word)
+
     hits = []
-    for doc in allowed_docs(role):
-        text = doc["text"].lower()
-        if any(word in text or word in doc["id"] for word in words):
-            hits.append(doc)
+    for document in allowed_docs(role):
+        text = document["text"].lower()
+        matched = False
+        for word in words:
+            if word in text or word in document["id"]:
+                matched = True
+                break
+        if matched:
+            hits.append(document)
     return hits
 
 
 def cite(docs: list[dict]) -> list[str]:
-    return [doc["id"] for doc in docs]
+    citation_ids = []
+    for document in docs:
+        citation_ids.append(document["id"])
+    return citation_ids

@@ -87,10 +87,12 @@ def top_k_positive(
 ) -> list[tuple[Chunk, float]]:
     if k <= 0:
         return []
-    ranked = sorted(
-        range(len(chunks)),
-        key=lambda i: (-float(scores[i]), chunks[i].chunk_id),
-    )
+    def ranking_key(index: int) -> tuple[float, str]:
+        score = float(scores[index])
+        chunk_id = chunks[index].chunk_id
+        return (-score, chunk_id)
+
+    ranked = sorted(range(len(chunks)), key=ranking_key)
     chosen: list[tuple[Chunk, float]] = []
     for i in ranked:
         if scores[i] <= 0:

@@ -70,8 +70,8 @@ export const dayLessons: DayLesson[] = [
     ],
     compare: {
       js: 'const kept = segments.map(s => s.trim()).filter(Boolean)\nconsole.log(Boolean([])) // true',
-      py: 'kept = [segment.strip() for segment in segments if segment.strip()]\nprint(bool([]))  # False',
-      note: 'JavaScript treats an empty array as truthy. Python does not. Filter after trim in both languages, but do not copy the Boolean([]) habit.',
+      py: 'kept = []\nfor segment in segments:\n    text = segment.strip()\n    if text:\n        kept.append(text)\nprint(bool([]))  # False\n# Compact equivalent after the loop is clear:\n# kept = [segment.strip() for segment in segments if segment.strip()]',
+      note: 'JavaScript treats an empty array as truthy. Python does not. Filter after trim in both languages, but do not copy the Boolean([]) habit. Learn the loop first, then the comprehension.',
     },
     trace: {
       caption: 'Two-pointer reverse of ["h","e","l","l","o"]',
@@ -191,15 +191,15 @@ export const dayLessons: DayLesson[] = [
         id: 'model-lesson',
         title: 'Model lesson: score dict from retrieval rows',
         paragraphs: [
-          'results = [("doc1", 0.9), ("doc2", 0.7), ("doc1", 0.6)]. The comprehension {doc_id: score for doc_id, score in results if score >= 0.7} keeps doc1 at 0.9 and doc2 at 0.7. The last row is skipped, so doc1 stays 0.9.',
-          'JavaScript can filter then Object.fromEntries for these string keys. The explicit Python loop unpacks each tuple, tests the score, and assigns.',
+          'results = [("doc1", 0.9), ("doc2", 0.7), ("doc1", 0.6)]. The explicit loop unpacks each tuple, tests the score, and assigns. The last row is skipped, so doc1 stays 0.9.',
+          'JavaScript can filter then Object.fromEntries for these string keys. After the loop is clear, the compact equivalent is {doc_id: score for doc_id, score in results if score >= 0.7}.',
           'If you remove the condition, doc1 becomes 0.6 and keeps its original insertion position. Maximum score per ID cannot initialize unseen keys to 0 when scores may be negative.',
           'Average time is O(n). Extra space is O(u) for u retained unique keys. Retrieval deduplication and hash-map interview questions use the same move.',
         ],
         code: [
           {
             title: 'Threshold dict and max per ID',
-            code: 'results = [("doc1", 0.9), ("doc2", 0.7), ("doc1", 0.6)]\nscores = {doc_id: score for doc_id, score in results if score >= 0.7}\nprint(scores)',
+            code: 'results = [("doc1", 0.9), ("doc2", 0.7), ("doc1", 0.6)]\nscores = {}\nfor doc_id, score in results:\n    if score >= 0.7:\n        scores[doc_id] = score\nprint(scores)\n# Compact equivalent after the loop is clear:\n# scores = {doc_id: score for doc_id, score in results if score >= 0.7}',
           },
         ],
       },
@@ -477,7 +477,7 @@ export const dayLessons: DayLesson[] = [
     ],
     compare: {
       js: 'function recallAtK(gold, retrieved, k) {\n  const hits = new Set(retrieved.slice(0, k).filter(id => gold.has(id)))\n  return hits.size / gold.size\n}',
-      py: 'def recall_at_k(gold, retrieved, k):\n    unique = []\n    for item in retrieved[:k]:\n        if item not in unique:\n            unique.append(item)\n    return sum(item in set(gold) for item in unique) / len(set(gold))',
+      py: 'def recall_at_k(gold, retrieved, k):\n    unique = []\n    for item in retrieved[:k]:\n        if item not in unique:\n            unique.append(item)\n    gold_ids = set(gold)\n    if not gold_ids:\n        raise ValueError("empty gold")\n    hits = 0\n    for item in unique:\n        if item in gold_ids:\n            hits += 1\n    return hits / len(gold_ids)',
       note: 'Both versions must define the empty-gold case. This course raises ValueError rather than dividing by zero.',
     },
     trace: {
