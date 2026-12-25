@@ -2,18 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { getItemByPath, navItems } from '../data/nav'
 import { llmEvalsTitle } from '../lib/llmEvals'
-import { dsaTitle } from '../lib/dsaWithPython'
 import { OnThisPage, usePageToc } from './OnThisPage'
 
 const GROUP_STATE_KEY = 'campusx-notebook-nav-groups'
 const BOOKMARK_KEY = 'campusx-notebook-bookmarks'
 
 const curricula = [
-  {
-    id: 'dsa-with-python',
-    title: dsaTitle,
-    groups: [dsaTitle],
-  },
   {
     id: 'langchain',
     title: 'LangChain Foundations',

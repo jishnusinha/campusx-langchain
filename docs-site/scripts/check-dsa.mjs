@@ -37,9 +37,9 @@ const requiredPages = [
 if (!registry.includes("export const dsaTitle = 'DSA with Python'")) errors.push('Missing exact module title')
 if (!app.includes('path="dsa-with-python"')) errors.push('App missing overview route')
 if (!app.includes('path="dsa-with-python/:slug"')) errors.push('App missing slug route')
-if (!nav.includes("dsaTitle")) errors.push('Nav missing DSA group')
-if (!layout.includes("id: 'dsa-with-python'")) errors.push('Layout missing DSA curriculum')
-if (!home.includes('7 days · 26 h 15 min') && !home.includes('dsaDurationLabel')) errors.push('Home missing duration entry')
+if (nav.includes('...dsaNavItems')) errors.push('Nav still lists the DSA group in the public curriculum')
+if (layout.includes("id: 'dsa-with-python'")) errors.push('Layout still lists the DSA curriculum')
+if (home.includes('dsaDurationLabel') || home.includes('id="dsa-with-python"')) errors.push('Home still features the DSA module')
 if (!pkg.scripts['check:dsa']) errors.push('package.json missing check:dsa')
 if (!pkg.scripts['check:docs'].includes('check-dsa.mjs')) errors.push('check:docs missing check-dsa')
 

@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import { advancedNavItems, campusNavItems, langgraphNavItems, langsmithNavItems, lessonCounts, llmEvalsNavItems, syntaxGuideNavItems } from '../data/nav'
 import { FlowDiagram } from '../components/Diagram'
 import { llmEvalsChapterCount, llmEvalsPath, llmEvalsTitle } from '../lib/llmEvals'
-import { dsaDurationLabel, dsaLearningGoals, dsaPath, dsaTitle } from '../lib/dsaWithPython'
 
 const pathways = [
   {
@@ -76,20 +75,7 @@ export default function Home() {
           <Link className="btn btn-ghost" to="/syntax-guide">
             Syntax Guide
           </Link>
-          <Link className="btn btn-ghost" to={dsaPath}>
-            {dsaTitle}
-          </Link>
         </div>
-      </section>
-
-      <section className="section" id="dsa-with-python">
-        <h2>{dsaTitle}</h2>
-        <p>
-          {dsaDurationLabel}. {dsaLearningGoals[0]} {dsaLearningGoals[1]}
-        </p>
-        <p>
-          <Link to={dsaPath}>Open the seven-day overview</Link>
-        </p>
       </section>
 
       <section className="section" id="pathways">

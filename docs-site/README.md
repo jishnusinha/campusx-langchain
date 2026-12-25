@@ -22,7 +22,6 @@ npm run preview
 ## What's inside
 
 - 17 CampusX topic pages covering Videos 1–18
-- DSA with Python: `/dsa-with-python`, seven days plus reference pages
 - Advanced RAG Engineering: overview plus modules A–G covering all 28 chapters
 - Explanations, diagrams, comparison tables, and Python code snippets
 - Searchable sidebar and previous/next navigation

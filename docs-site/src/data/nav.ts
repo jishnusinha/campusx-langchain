@@ -701,7 +701,6 @@ export const dsaNavItems: NavItem[] = dsaPages.map((page) => ({
 }))
 
 export const navItems: NavItem[] = [
-  ...dsaNavItems,
   ...campusNavItems,
   ...advancedNavItems,
   ...langgraphNavItems,
@@ -711,7 +710,6 @@ export const navItems: NavItem[] = [
 ]
 
 export const navGroups = [
-  dsaTitle,
   'Foundations',
   'Core Building Blocks',
   'Orchestration',
@@ -725,11 +723,11 @@ export const navGroups = [
   'Syntax Guide',
 ] as const
 
-const numberedChapters = navItems
-  .filter((item) => item.group !== dsaTitle)
-  .flatMap((item) => (item.chapters ?? []).map((chapter) => ({ ...chapter, path: item.path })))
+const numberedChapters = navItems.flatMap((item) =>
+  (item.chapters ?? []).map((chapter) => ({ ...chapter, path: item.path })),
+)
 
-const pagerNavItems = navItems.filter((item) => item.group !== dsaTitle)
+const pagerNavItems = navItems
 
 export const lessonCounts = {
   foundations: campusNavItems.length,
@@ -738,7 +736,7 @@ export const lessonCounts = {
 }
 
 export function getItemByPath(path: string) {
-  return navItems.find((item) => item.path === path)
+  return navItems.find((item) => item.path === path) ?? dsaNavItems.find((item) => item.path === path)
 }
 
 export function getNeighbors(path: string) {
