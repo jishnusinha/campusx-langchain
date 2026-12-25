@@ -21,6 +21,7 @@ npm run preview
 
 ## What's inside
 
+- Python Refresher for AI Engineering: overview plus Lesson 1, Python Foundations for RAG Coding
 - 17 CampusX topic pages covering Videos 1–18
 - Advanced RAG Engineering: overview plus modules A–G covering all 28 chapters
 - Explanations, diagrams, comparison tables, and Python code snippets

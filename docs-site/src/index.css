@@ -1554,12 +1554,22 @@ samp,
   color: var(--ink);
 }
 
+.lesson-disclosure {
+  margin: 1rem 0 1.4rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-elevated);
+}
+
+.lesson-disclosure summary,
 .dsa-understand summary,
 .dsa-hidden summary {
   cursor: pointer;
   font-weight: 700;
 }
 
+.lesson-disclosure summary:focus-visible,
 .dsa-understand summary:focus-visible,
 .dsa-hidden summary:focus-visible,
 .dsa-exercise-actions button:focus-visible,

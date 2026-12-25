@@ -59,12 +59,16 @@ import {
 } from './pages/syntax/SyntaxGuidePages'
 import DsaOverview from './pages/dsa/DsaOverview'
 import DsaSlugPage from './pages/dsa/DsaSlugPage'
+import PythonRefresherOverview from './pages/python-refresher/PythonRefresherOverview'
+import PythonRefresherLessonPage from './pages/python-refresher/PythonRefresherLessonPage'
 
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
+        <Route path="python-refresher" element={<PythonRefresherOverview />} />
+        <Route path="python-refresher/:lessonSlug" element={<PythonRefresherLessonPage />} />
         <Route path="introduction" element={<Introduction />} />
         <Route path="components" element={<Components />} />
         <Route path="models" element={<Models />} />

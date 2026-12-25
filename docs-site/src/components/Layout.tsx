@@ -9,6 +9,11 @@ const BOOKMARK_KEY = 'campusx-notebook-bookmarks'
 
 const curricula = [
   {
+    id: 'python-refresher',
+    title: 'Python Refresher for AI Engineering',
+    groups: ['Python Refresher for AI Engineering'],
+  },
+  {
     id: 'langchain',
     title: 'LangChain Foundations',
     groups: [
@@ -201,6 +206,7 @@ export function Layout() {
         item.short,
         item.description,
         item.video,
+        item.keywords ?? '',
         ...(item.chapters?.map((chapter) => chapter.label) ?? []),
       ]
         .join(' ')

@@ -1,9 +1,16 @@
 import { Link } from 'react-router-dom'
-import { advancedNavItems, campusNavItems, langgraphNavItems, langsmithNavItems, lessonCounts, llmEvalsNavItems, syntaxGuideNavItems } from '../data/nav'
+import { advancedNavItems, campusNavItems, langgraphNavItems, langsmithNavItems, lessonCounts, llmEvalsNavItems, pythonRefresherNavItems, syntaxGuideNavItems } from '../data/nav'
 import { FlowDiagram } from '../components/Diagram'
 import { llmEvalsChapterCount, llmEvalsPath, llmEvalsTitle } from '../lib/llmEvals'
+import { pythonRefresherPath, pythonRefresherTitle } from '../lib/pythonRefresher'
 
 const pathways = [
+  {
+    step: 'Start here',
+    title: pythonRefresherTitle,
+    body: 'Python collections, retrieval helpers, Top-K ranking and Reciprocal Rank Fusion for JavaScript developers preparing for RAG coding interviews.',
+    to: pythonRefresherPath,
+  },
   {
     step: 'Path 01',
     title: 'LangChain Foundations',
@@ -49,12 +56,15 @@ export default function Home() {
         <div className="doc-kicker">CampusX · Generative AI using LangChain</div>
         <h1>An AI engineer&apos;s notebook for LangChain.</h1>
         <p className="lead">
-          A calm, complete study companion for the CampusX LangChain series. The notes keep the original
-          teaching path, then continue through Advanced RAG, LangGraph, LangSmith and LLM Evaluation
-          Engineering so you can learn the ideas slowly and revise them for interviews.
+          A calm, complete study companion for the CampusX LangChain series. Start with the Python
+          refresher if you are coming from JavaScript, then follow the original teaching path through
+          Advanced RAG, LangGraph, LangSmith and LLM Evaluation Engineering.
         </p>
         <div className="home-actions">
-          <Link className="btn btn-primary" to="/introduction">
+          <Link className="btn btn-primary" to={pythonRefresherPath}>
+            Start with Python Refresher
+          </Link>
+          <Link className="btn btn-ghost" to="/introduction">
             Start with Introduction
           </Link>
           <Link className="btn btn-ghost" to="/rag">
@@ -81,8 +91,8 @@ export default function Home() {
       <section className="section" id="pathways">
         <h2>Choose a learning path</h2>
         <p>
-          Begin with the playlist foundations, then move into the later engineering curricula when the
-          earlier ideas feel familiar.
+          Begin with the Python refresher if the coding patterns are new, then continue through the
+          playlist foundations and the later engineering curricula.
         </p>
         <div className="pathway-grid">
           {pathways.map((path) => (
@@ -97,6 +107,7 @@ export default function Home() {
 
       <FlowDiagram
         nodes={[
+          { label: 'Python Refresher', tone: 'warm' },
           { label: 'Models & Prompts', tone: 'ink' },
           { label: 'Chains / LCEL', tone: 'accent' },
           { label: 'RAG Pipeline', tone: 'warm' },
@@ -107,7 +118,7 @@ export default function Home() {
           { label: 'LLM Evals', tone: 'accent' },
           { label: 'Syntax Guide', tone: 'warm' },
         ]}
-        caption="From LangChain foundations to production LLM evaluation"
+        caption="From Python refresher and LangChain foundations to production LLM evaluation"
       />
 
       <section className="section" id="roadmap">
@@ -117,6 +128,13 @@ export default function Home() {
           from first principles to production systems.
         </p>
         <div className="roadmap">
+          <article className="roadmap-item">
+            <div className="roadmap-index">0</div>
+            <div>
+              <h3>{pythonRefresherTitle}</h3>
+              <p>Collections, retrieve, Top-K, lambda and Reciprocal Rank Fusion for RAG coding interviews.</p>
+            </div>
+          </article>
           <article className="roadmap-item">
             <div className="roadmap-index">1</div>
             <div>
@@ -159,6 +177,25 @@ export default function Home() {
               <p>Searchable interview patterns, copyable snippets and timed revision paths.</p>
             </div>
           </article>
+        </div>
+      </section>
+
+      <section className="section" id="python-refresher">
+        <h2>{pythonRefresherTitle}</h2>
+        <p>
+          A short revision path for experienced JavaScript developers. Lesson 1 covers the Python
+          patterns used to filter, retrieve, rank and fuse documents before the later RAG courses.
+        </p>
+        <div className="topic-grid">
+          {pythonRefresherNavItems.map((item) => (
+            <Link key={item.path} to={item.path} className="topic-card">
+              <div className="num">
+                {item.id} · {item.video}
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </Link>
+          ))}
         </div>
       </section>
 

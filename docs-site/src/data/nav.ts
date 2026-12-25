@@ -1,5 +1,11 @@
 import { llmEvalsDescription, llmEvalsModules, llmEvalsPath, llmEvalsTitle } from '../lib/llmEvals'
 import { dsaDurationLabel, dsaPages, dsaTitle } from '../lib/dsaWithPython'
+import {
+  pythonRefresherDescription,
+  pythonRefresherLessons,
+  pythonRefresherPath,
+  pythonRefresherTitle,
+} from '../lib/pythonRefresher'
 
 export type NavChapter = { id: string; label: string }
 
@@ -11,8 +17,32 @@ export type NavItem = {
   group: string
   video: string
   description: string
+  keywords?: string
   chapters?: NavChapter[]
 }
+
+export const pythonRefresherNavItems: NavItem[] = [
+  {
+    id: 'PR',
+    path: pythonRefresherPath,
+    title: `${pythonRefresherTitle} overview`,
+    short: 'Overview',
+    group: pythonRefresherTitle,
+    video: 'Start here',
+    description: pythonRefresherDescription,
+    keywords: 'RRF Python sets Top-K lambda retrieve',
+  },
+  ...pythonRefresherLessons.map((lesson) => ({
+    id: lesson.id,
+    path: lesson.path,
+    title: lesson.title,
+    short: lesson.short,
+    group: pythonRefresherTitle,
+    video: lesson.short,
+    description: lesson.description,
+    keywords: 'RRF Python sets Top-K lambda retrieve enumerate zip deduplication',
+  })),
+]
 
 export const campusNavItems: NavItem[] = [
   {
@@ -701,6 +731,7 @@ export const dsaNavItems: NavItem[] = dsaPages.map((page) => ({
 }))
 
 export const navItems: NavItem[] = [
+  ...pythonRefresherNavItems,
   ...campusNavItems,
   ...advancedNavItems,
   ...langgraphNavItems,
@@ -710,6 +741,7 @@ export const navItems: NavItem[] = [
 ]
 
 export const navGroups = [
+  pythonRefresherTitle,
   'Foundations',
   'Core Building Blocks',
   'Orchestration',
